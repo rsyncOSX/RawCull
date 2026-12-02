@@ -1,6 +1,8 @@
 # Plan: Make Vision calls safe to run concurrently
 
-Status: phases 1–3 done (PhotoAnalysisKit 1.4.0, PhotoAIKit 3.1.0); real-catalog checks passed; phase 1 cap removed · open: end-to-end burst run · 2026-11-21 · branch `version-3.4.9`
+> **Status (2 December 2026, 3.5.1 build 472):** Done. Phases 1–3 shipped (PhotoAnalysisKit 1.4.0, PhotoAIKit 3.1.0), real-catalog checks passed and the phase 1 cap is removed. One check is still open: an end-to-end burst analysis through the installed app over MCP.
+>
+> **Why kept:** It explains the process-wide Vision gate. Comments in `SharpnessScoringModel`, `RawCullVisionSimilarityService` and `BurstDetectedFacesView` point here, and the published performance documentation links to it.
 
 ## Summary
 

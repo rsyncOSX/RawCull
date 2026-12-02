@@ -1,5 +1,9 @@
 # RawCull 3.4.9 engineering review
 
+> **Status (2 December 2026, 3.5.1 build 472):** Open. None of the seven findings (RC-01 to RC-07) has been fixed; the published update notes list them as open at build 472. The product question about **Clear caches** erasing review decisions is undecided.
+>
+> **Why kept:** It is the bug list and fix order for the next code-quality work, and the published update notes link to it.
+
 Reviewed November 23, 2026, against app commit `0513a30e`, the revision recorded in the supplied graph. Source references below are relative to the RawCull repository. Links to sibling packages use the local multi-repository layout.
 
 ## Executive summary

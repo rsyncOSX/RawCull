@@ -1,7 +1,8 @@
 # Decision: One AI review feature
 
-Status: accepted · 2026-11-21 · migration done on branch `version-3.4.9` (the `version-3.5.0` work is merged into it) · steps 1 and 3–6 done, step 2 open, step 7 dropped
-Answers [code-quality-followups-plan.md, finding 4.3](code-quality-followups-plan.md#43-product-decision-yours-not-a-refactor).
+> **Status (2 December 2026, 3.5.1 build 472):** Done. The decision is accepted and the migration shipped in 3.4.9: the three AI Analysis tabs are deleted and Review is the only in-app AI review. Step 2 (comparing outputs) can no longer be run because the old tabs are gone; the known differences are listed under step 2. Step 7 was dropped. Open: four follow-ups from the code review (masks from saved runs, a test for the rating keys, a message when a rating key hits a changed file, leftover names and the unused `SAM3Masks` store), and `periphery scan` has not been run.
+>
+> **Why kept:** It records why Review replaced four AI features, the published AI documentation links to it, and the open follow-ups are tracked only here. It began as finding 4.3 of the 3.4.9 code-quality plan, which has since been removed.
 
 ## Summary
 
@@ -93,7 +94,7 @@ As the AI Assessments window already does for MCP results: opening, running or c
 | Step | What | Size | Risk | Status |
 |---|---|---|---|---|
 | 1 | Accept this decision; update finding 4.3 | XS | none | done |
-| 2 | Compare outputs: presets against the old tabs | S | none | not started |
+| 2 | Compare outputs: presets against the old tabs | S | none | not possible: old tabs deleted in step 6 |
 | 3 | Add the presets to Combined Review | M | medium | done |
 | 4 | Add Tag, Rate and Mark Reviewed to the review results | S | low | done |
 | 5 | Make Review the default; hide the old tabs behind a setting | S | low | done |

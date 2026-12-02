@@ -6,8 +6,7 @@ import Testing
 
 /// Characterization tests for `MCPAnalysisController` transitions, driven one
 /// `tick()` at a time against temporary stores. They pin today's behaviour
-/// before the controller's state becomes explicit
-/// (Docs/code-quality-followups-plan.md, Finding 3, step 3.2).
+/// before the controller's state becomes explicit.
 @Suite("MCP analysis controller", .serialized)
 @MainActor
 struct MCPAnalysisControllerTests {

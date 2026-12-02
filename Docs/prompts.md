@@ -1,5 +1,9 @@
 # RawCull MCP prompts
 
+> **Status (2 December 2026, 3.5.1 build 472):** Current. The prompts were last revised on 18 November 2026 and have not been rechecked against the 3.5.x MCP tools.
+>
+> **Why kept:** It is the user-facing prompt library, linked from the README, [mcpserver.md](mcpserver.md) and the published MCP documentation.
+
 Connect the installed app’s `rawcull` MCP helper first. See [MCP setup](mcpserver.md#connect-codex-to-the-bundled-helper). Replace `<placeholders>`. Run analysis before assessment, and finish follow-ups before another analysis replaces the shared result.
 
 RawCull analyzes photos locally. Your MCP client receives metadata and findings and may send them to its model provider. Photo assessments require Qwen3-VL-2B in **Settings → AI** and **Enable MCP photo assessments** in **Settings → MCP**.

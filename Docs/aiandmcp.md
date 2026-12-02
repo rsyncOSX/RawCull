@@ -1,6 +1,8 @@
 # Follow-up AI analysis over RawCull MCP
 
-> **Note (version 3.4.9):** Deep AI Review, Qwen Vision and Object Analysis were removed from the app in favour of Review (see [ai-features-decision.md](ai-features-decision.md)). Steps below that route MCP to those features are superseded.
+> **Status (2 December 2026, 3.5.1 build 472):** Steps 1–4 are implemented, and MCP photo assessments (explicit photos and `burstId`) are in the app. Step 1 is accepted. The signed TestFlight gates for steps 3, 4 and 5 are still recorded as open in [mcpserver.md](mcpserver.md#step-5-release-gate). Step 6 is superseded: Deep AI Review, Qwen Vision and Object Analysis were removed in 3.4.9 in favour of Review (see [ai-features-decision.md](ai-features-decision.md)).
+>
+> **Why kept:** It is the design and contract for MCP photo assessments (limits, storage, compatibility), and it defines the release gates that [mcpserver.md](mcpserver.md) records results against.
 
 ## Proposed workflow
 

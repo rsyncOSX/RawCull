@@ -1,5 +1,9 @@
 # RawCull MCP server
 
+> **Status (2 December 2026, 3.5.1 build 472):** Current reference. Setup and tool descriptions match the released MCP helper. Release tests were recorded on TestFlight 3.4.6 (452) and local builds up to 455 with helper 0.7.0; the release verdict is ready for release. Open: the last-window-close variant, automated quit-versus-deny coverage, and the signed TestFlight gates for follow-up steps 3–5.
+>
+> **Why kept:** It is the MCP setup guide and tool reference, linked from the README and the published MCP documentation, and the only record of the release test evidence.
+
 RawCull bundles a local MCP helper for reading authorized catalog metadata, requesting burst analysis, and retrieving ranked frames. The TestFlight release validation used RawCull 3.4.6 (452) and helper 0.7.0.
 
 ## How a local MCP call works

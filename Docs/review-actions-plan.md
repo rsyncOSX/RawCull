@@ -1,6 +1,8 @@
 # Plan: Review actions 1–5 (CI, lint, Vision, history, coverage)
 
-Status: draft · 2026-11-21 · branch `version-3.4.9` · steps 5–6 done (Vision phases 2–3), except the end-to-end burst run
+> **Status (2 December 2026, 3.5.1 build 472):** Mostly open. Done: steps 5–6 (Vision phases 2–3, except the end-to-end burst run) and the release-tag check from step 8 (`make release-check`). SwiftLint analyzer rules run with `make analyze`. Not started: the lint and format baseline, CI for the app and packages (there is no `.github/workflows`), the Vision regression test, lint pay-down, the rest of commit hygiene, and coverage. Carried over from the removed code-quality plan: an optional shared MCP IPC module (`RawCullMCPShared` in `Tools/RawCullMCP/Package.swift`), not started.
+>
+> **Why kept:** It is the open plan for build, CI and code-quality work.
 
 ## Why
 
