@@ -33,7 +33,7 @@ function_body_length: 80
 custom_rules:
   # A `try?` that falls back to empty data turns every encoding failure into
   # one shared value (for example one cache key for every input). Throw or
-  # handle the error instead. See Docs/contributing.md.
+  # handle the error instead. See https://github.com/rsyncOSX/RawCull/blob/e32a93faee7f9e4f3f7de52ef0068e905b85c862/Docs/contributing.md.
   try_optional_empty_data_fallback:
     name: "try? with empty Data fallback"
     regex: 'try\?[^\n]*\?\?\s*Data\(\)'

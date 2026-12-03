@@ -12,7 +12,7 @@ import VisionFeaturePrintBackend
 
 /// Runs PhotoAIKit's Vision work through PhotoAnalysisKit's process-wide gate,
 /// so every Vision request in the app shares one queue. Pass it to every
-/// `VisionFeaturePrintBackend`. See Docs/visionupdate.md.
+/// `VisionFeaturePrintBackend`. See https://github.com/rsyncOSX/RawCull/blob/e32a93faee7f9e4f3f7de52ef0068e905b85c862/Docs/visionupdate.md.
 nonisolated struct RawCullVisionWorkSerializer: VisionWorkSerializing {
     func run<T: Sendable>(_ body: @escaping @Sendable () throws -> T) async throws -> T {
         try await VisionRequestGate.shared.run(body)
@@ -121,7 +121,7 @@ nonisolated struct RawCullVisionSimilarityService: RawCullSimilarityServicing {
         )
         // Decoding runs `concurrencyLimit` wide. Feature prints run one at a
         // time through `RawCullVisionWorkSerializer`, the app-wide Vision gate:
-        // see Docs/visionupdate.md.
+        // see https://github.com/rsyncOSX/RawCull/blob/e32a93faee7f9e4f3f7de52ef0068e905b85c862/Docs/visionupdate.md.
         let indexer = SimilarityArtifactIndexer(
             primaryProvider: backend,
             decoder: RawCullSimilarityImageDecoder(maxPixelSize: maxPixelSize),

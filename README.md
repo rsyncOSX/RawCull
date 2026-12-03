@@ -47,7 +47,7 @@ The bundled Model Context Protocol (MCP) server lets you work with an authorized
 
 You choose which catalog to share and whether the client can start analysis in **Settings → MCP**. The helper runs locally and returns authorized catalog metadata and analysis results. The AI client may send those results to its configured model provider.
 
-A prompt can ask RawCull to set up a catalog, and each job asks for your approval, either for that job only or remembered for later jobs. [Copy-ready prompts](Docs/prompts.md) · [MCP server setup and supported tools](Docs/mcpserver.md)
+A prompt can ask RawCull to set up a catalog, and each job asks for your approval, either for that job only or remembered for later jobs. [Copy-ready prompts](https://github.com/rsyncOSX/RawCull/blob/e32a93faee7f9e4f3f7de52ef0068e905b85c862/Docs/prompts.md) · [MCP server setup and supported tools](https://github.com/rsyncOSX/RawCull/blob/e32a93faee7f9e4f3f7de52ef0068e905b85c862/Docs/mcpserver.md)
 
 ## Review
 

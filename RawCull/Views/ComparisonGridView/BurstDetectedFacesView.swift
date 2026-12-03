@@ -121,7 +121,7 @@ actor BurstDetectedFaceLoader {
 
     /// One shared analyzer. Its Vision passes, like every Vision request in
     /// PhotoAnalysisKit, run one at a time through `VisionRequestGate.shared`:
-    /// see Docs/visionupdate.md.
+    /// see https://github.com/rsyncOSX/RawCull/blob/e32a93faee7f9e4f3f7de52ef0068e905b85c862/Docs/visionupdate.md.
     private static let faceAnalyzer = FaceEvidenceAnalyzer()
 
     @concurrent private nonisolated static func analyzeFaces(_ preview: CGImage) async throws -> FaceEvidenceResult {

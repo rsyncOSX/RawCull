@@ -112,7 +112,7 @@ final class SharpnessScoringModel {
 
     /// No Vision-specific cap: PhotoAnalysisKit runs each task's saliency
     /// request through `VisionRequestGate`, so waiting tasks suspend instead
-    /// of blocking pool threads. See Docs/visionupdate.md.
+    /// of blocking pool threads. See https://github.com/rsyncOSX/RawCull/blob/e32a93faee7f9e4f3f7de52ef0068e905b85c862/Docs/visionupdate.md.
     var effectiveMaxConcurrentScoringTasks: Int {
         switch scoringSource {
         case .embeddedPreview:
