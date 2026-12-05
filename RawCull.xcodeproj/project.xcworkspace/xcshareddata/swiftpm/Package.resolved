@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/rsyncOSX/ParseRsyncOutput",
       "state" : {
-        "revision" : "e079e0c9d34bf07f7f2a4312b40feea79ae14847",
-        "version" : "1.0.0"
+        "revision" : "919711d2eedb56b48cbf199d47cd5d828a96694f",
+        "version" : "1.0.2"
       }
     },
     {

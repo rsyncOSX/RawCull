@@ -1475,7 +1475,7 @@
 			repositoryURL = "https://github.com/rsyncOSX/ParseRsyncOutput";
 			requirement = {
 				kind = exactVersion;
-				version = 1.0.0;
+				version = 1.0.2;
 			};
 		};
 		E95349CE2FF9902900A4C0C3 /* XCRemoteSwiftPackageReference "RawParserKit" */ = {
