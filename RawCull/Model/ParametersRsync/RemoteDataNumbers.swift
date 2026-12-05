@@ -101,6 +101,14 @@ struct RemoteDataNumbers: Identifiable, Hashable {
                 preparedoutputfromrsync,
                 (config?.rsyncVersion3 == true) ? .ver3 : .openrsync,
             )
+            // getstats() writes a parse_rsync_error_<timestamp>.txt debug file to the
+            // home folder whenever it fails. Skip it when nothing parsed, so a missing
+            // stats summary falls back to defaults without leaving files behind.
+            guard parsersyncoutput.numbersonly != nil else {
+                Logger.process.errorMessageOnly("RemoteDataNumbers: no rsync stats summary in output")
+                self.defaultvalues()
+                return
+            }
             do {
                 stats = try parsersyncoutput.getstats()
                 Logger.process.debugMessageOnly("RemoteDataNumbers: getstats() SUCCESS")
