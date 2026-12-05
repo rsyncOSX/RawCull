@@ -271,6 +271,7 @@ extension CatalogController {
             preloadedSaliency: sharpnessModel.saliencyInfo,
             preloadedAFPointScores: sharpnessModel.afPointScores,
         )
+        onCatalogRatingsReady?(url)
 
         await prepareCatalogThumbnails(at: url)
         guard isActiveCatalogLoad(url), !Task.isCancelled else { return }

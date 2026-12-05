@@ -14,6 +14,8 @@ struct MenuCommands: Commands {
     @FocusedBinding(\.extractJPGs) private var extractJPGs
     @FocusedBinding(\.copyTaggedFiles) private var copyTaggedFiles
     @FocusedValue(\.canCopyTaggedFiles) private var canCopyTaggedFiles
+    @FocusedBinding(\.xmpExport) private var xmpExport
+    @FocusedBinding(\.xmpImport) private var xmpImport
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
@@ -29,6 +31,20 @@ struct MenuCommands: Commands {
                 copyTaggedFiles = true
             }
             .disabled(copyTaggedFiles == nil || canCopyTaggedFiles != true)
+
+            Divider()
+
+            Button("Export Ratings to XMP…") {
+                xmpExport = true
+            }
+            .keyboardShortcut("e", modifiers: [.command, .shift])
+            .disabled(xmpExport == nil || canCopyTaggedFiles != true)
+
+            Button("Import Ratings from XMP…") {
+                xmpImport = true
+            }
+            .keyboardShortcut("i", modifiers: [.command, .shift])
+            .disabled(xmpImport == nil || canCopyTaggedFiles != true)
         }
 
         CommandMenu("Actions") {
@@ -91,6 +107,14 @@ struct FocusedCanCopyTaggedFiles: FocusedValueKey {
     typealias Value = Bool
 }
 
+struct FocusedXMPExport: FocusedValueKey {
+    typealias Value = Binding<Bool>
+}
+
+struct FocusedXMPImport: FocusedValueKey {
+    typealias Value = Binding<Bool>
+}
+
 extension FocusedValues {
     var addCatalog: FocusedAddCatalog.Value? {
         get { self[FocusedAddCatalog.self] }
@@ -115,5 +139,15 @@ extension FocusedValues {
     var canCopyTaggedFiles: FocusedCanCopyTaggedFiles.Value? {
         get { self[FocusedCanCopyTaggedFiles.self] }
         set { self[FocusedCanCopyTaggedFiles.self] = newValue }
+    }
+
+    var xmpExport: FocusedXMPExport.Value? {
+        get { self[FocusedXMPExport.self] }
+        set { self[FocusedXMPExport.self] = newValue }
+    }
+
+    var xmpImport: FocusedXMPImport.Value? {
+        get { self[FocusedXMPImport.self] }
+        set { self[FocusedXMPImport.self] = newValue }
     }
 }

@@ -87,6 +87,9 @@ final class ExecuteCopyFiles {
     let dryrun: Bool
     let rating: Int
     let copyTaggedFiles: Bool
+    /// Adds the names of existing XMP sidecars for the selected files to the
+    /// copy list. Called while the source folder's access is held.
+    private let sidecarNames: (([String], URL) -> [String])?
     private let includeListDirectoryOverride: URL?
     private let fileManager: FileManager
     private let bookmarkStore: CopyBookmarkStore
@@ -141,9 +144,23 @@ final class ExecuteCopyFiles {
             return .failure(.noMatchingFiles)
         }
 
+        guard let selectedSourceURL = catalogController.catalog.selectedSource?.url,
+              let sourceAccess = try? bookmarkStore.acquireSource(selectedSourceURL)
+        else {
+            Logger.process.errorMessageOnly("Failed to access folders")
+            cleanup()
+            return .failure(.sourceAccessFailed)
+        }
+
+        self.sourceAccess = sourceAccess
+
+        // RAW names first, then the sidecars that exist for them; one rsync
+        // run copies both.
+        let copyList = filelist + (sidecarNames?(filelist, sourceAccess.url) ?? [])
+
         let savePath: URL
         do {
-            savePath = try writeUniqueIncludeFile(filelist)
+            savePath = try writeUniqueIncludeFile(copyList)
         } catch let failure as CopyStartupFailure {
             cleanup()
             return .failure(failure)
@@ -160,16 +177,6 @@ final class ExecuteCopyFiles {
         arguments.append(itemizedParameter)
         let updateParameter = "--update"
         arguments.append(updateParameter)
-
-        guard let selectedSourceURL = catalogController.catalog.selectedSource?.url,
-              let sourceAccess = try? bookmarkStore.acquireSource(selectedSourceURL)
-        else {
-            Logger.process.errorMessageOnly("Failed to access folders")
-            cleanup()
-            return .failure(.sourceAccessFailed)
-        }
-
-        self.sourceAccess = sourceAccess
 
         guard let destinationAccess = try? bookmarkStore.acquireDestination() else {
             Logger.process.errorMessageOnly("Failed to access folders")
@@ -212,6 +219,7 @@ final class ExecuteCopyFiles {
         dryrun: Bool = true,
         rating: Int = 0,
         copyTaggedFiles: Bool = true,
+        sidecarNames: (([String], URL) -> [String])? = nil,
         catalogController: CatalogController,
         includeListDirectory: URL? = nil,
         fileManager: FileManager = .default,
@@ -222,6 +230,7 @@ final class ExecuteCopyFiles {
         self.rating = rating
         self.catalogController = catalogController
         self.copyTaggedFiles = copyTaggedFiles
+        self.sidecarNames = sidecarNames
         self.includeListDirectoryOverride = includeListDirectory
         self.fileManager = fileManager
         self.bookmarkStore = bookmarkStore

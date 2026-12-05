@@ -55,6 +55,8 @@ enum ActiveSheet: String, Identifiable {
     case stats
     case scoringParams
     case extractJPGs
+    case xmpExport
+    case xmpImport
 
     var id: String {
         rawValue
@@ -125,6 +127,9 @@ final class RawCullViewModel {
     /// Rating updates, clearing and culling-store recovery.
     let culling: CullingController
 
+    /// Rating exchange with XMP sidecars (XMPSidecarKit).
+    let xmpExchange: XMPExchangeController
+
     init(
         similarityModel: SimilarityScoringModel,
         similarityFeature: RawCullSimilarityFeature,
@@ -178,6 +183,16 @@ final class RawCullViewModel {
             semanticSearchFeature: semanticSearchFeature,
         )
         culling = CullingController(catalogController: catalogController)
+        let xmpExchange = XMPExchangeController(
+            catalog: catalog,
+            ratings: ratings,
+            culling: culling,
+            catalogLifecycle: catalogLifecycle,
+        )
+        self.xmpExchange = xmpExchange
+        catalogController.onCatalogRatingsReady = { [weak xmpExchange] url in
+            xmpExchange?.checkSidecars(in: url)
+        }
 
         assert(similarityFeature.sharesSimilarityModelIdentity(with: similarityModel))
         assert(

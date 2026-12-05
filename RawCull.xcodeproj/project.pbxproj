@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		E9A70C0130B0000000000004 /* XMPSidecarKit in Frameworks */ = {isa = PBXBuildFile; productRef = E9A70C0130B0000000000002 /* XMPSidecarKit */; };
+		E9A70C0130B0000000000005 /* XMPSidecarUI in Frameworks */ = {isa = PBXBuildFile; productRef = E9A70C0130B0000000000003 /* XMPSidecarUI */; };
 		068827806CC45B0D9C34F205 /* CoreAIQwenBackend in Frameworks */ = {isa = PBXBuildFile; productRef = E9B1426C305826C5000D8EBA /* CoreAIQwenBackend */; };
 		0FE4BD8BD6185D1FA071B65D /* PhotoAIWorkflows in Frameworks */ = {isa = PBXBuildFile; productRef = E9B14268305826C5000D8EBA /* PhotoAIWorkflows */; };
 		1D3345C59C355555A427EA0D /* RawCull/Intelligence/ObjectAnalysis/ObjectInstanceDeduplicator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BDE79C0E17D5065AEE1D1A0 /* RawCull/Intelligence/ObjectAnalysis/ObjectInstanceDeduplicator.swift */; };
@@ -253,6 +255,8 @@
 				E9B14269305826C5000D8EBA /* PhotoAIWorkflows in Frameworks */,
 				E9B14265305826C5000D8EBA /* PhotoAIContracts in Frameworks */,
 				E95349D02FF9902900A4C0C3 /* RawParserKit in Frameworks */,
+				E9A70C0130B0000000000004 /* XMPSidecarKit in Frameworks */,
+				E9A70C0130B0000000000005 /* XMPSidecarUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -432,6 +436,8 @@
 			);
 			name = RawCull;
 			packageProductDependencies = (
+				E9A70C0130B0000000000002 /* XMPSidecarKit */,
+				E9A70C0130B0000000000003 /* XMPSidecarUI */,
 				E9B609842F28FA3600704081 /* DecodeEncodeGeneric */,
 				E9C5897C2F2CA0AC00D8B063 /* RsyncProcessStreaming */,
 				E92712B22F2CF57E00A681D0 /* RsyncArguments */,
@@ -564,6 +570,7 @@
 				E95349CE2FF9902900A4C0C3 /* XCRemoteSwiftPackageReference "RawParserKit" */,
 				E9B1425D305826C5000D8EBA /* XCRemoteSwiftPackageReference "PhotoAIKit" */,
 				E9FF6C1B30A3026500DEF266 /* XCRemoteSwiftPackageReference "PhotoEvidenceKit" */,
+				E9A70C0130B0000000000001 /* XCRemoteSwiftPackageReference "XMPSidecarKit" */,
 				E91BF22630A3A243008B0C1B /* XCRemoteSwiftPackageReference "PhotoAnalysisKit" */,
 				E9AC00112F40000000000010 /* XCRemoteSwiftPackageReference "swift-sdk" */,
 			);
@@ -1534,6 +1541,14 @@
 				version = 1.1.5;
 			};
 		};
+		E9A70C0130B0000000000001 /* XCRemoteSwiftPackageReference "XMPSidecarKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/rsyncOSX/XMPSidecarKit.git";
+			requirement = {
+				kind = exactVersion;
+				version = 1.0.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -1641,6 +1656,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = E9C5897B2F2CA0AC00D8B063 /* XCRemoteSwiftPackageReference "RsyncProcessStreaming" */;
 			productName = RsyncProcessStreaming;
+		};
+		E9A70C0130B0000000000002 /* XMPSidecarKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E9A70C0130B0000000000001 /* XCRemoteSwiftPackageReference "XMPSidecarKit" */;
+			productName = XMPSidecarKit;
+		};
+		E9A70C0130B0000000000003 /* XMPSidecarUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E9A70C0130B0000000000001 /* XCRemoteSwiftPackageReference "XMPSidecarKit" */;
+			productName = XMPSidecarUI;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

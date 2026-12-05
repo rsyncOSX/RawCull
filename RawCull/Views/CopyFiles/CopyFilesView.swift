@@ -12,6 +12,8 @@ struct CopyFilesView: View {
     @Environment(\.dismiss) var dismiss
     @Environment(CatalogWorkspace.self) private var catalog
     @Environment(CatalogController.self) private var catalogController
+    @Environment(XMPExchangeController.self) private var xmp
+    @Environment(WorkspacePresentationModel.self) private var presentation
 
     @Binding var remoteDataNumbers: RemoteDataNumbers?
     @Binding var sheetType: SheetType?
@@ -24,6 +26,10 @@ struct CopyFilesView: View {
     @State private var dryrun: Bool = true
     @State private var copyTaggedFiles: Bool = true
     @State private var copyratedfiles: Int = 1
+    @AppStorage("copyXMPSidecars") private var copySidecars: Bool = true
+    @AppStorage("writeXMPSidecarsBeforeCopy") private var writeSidecarsFirst: Bool = true
+    @State private var writingSidecars = false
+    @State private var sidecarsNeedingExport: [String]?
 
     @State private var copyFilesinProgress: Bool = false
     @State private var showResult: Bool = false
@@ -36,8 +42,10 @@ struct CopyFilesView: View {
                 copyTaggedFiles: $copyTaggedFiles,
                 copyratedfiles: $copyratedfiles,
                 dryrun: $dryrun,
+                copySidecars: $copySidecars,
+                writeSidecarsFirst: $writeSidecarsFirst,
             )
-            .disabled(copyFilesinProgress)
+            .disabled(copyFilesinProgress || writingSidecars)
 
             Divider()
 
@@ -46,7 +54,16 @@ struct CopyFilesView: View {
                 destinationCatalog: $destinationCatalog,
                 bookmarkStore: bookmarkStore,
             )
-            .disabled(copyFilesinProgress)
+            .disabled(copyFilesinProgress || writingSidecars)
+
+            if writingSidecars {
+                ProgressView("Writing ratings to XMP sidecars…")
+                    .padding(.vertical, 4)
+            }
+
+            if let sidecarsNeedingExport {
+                needsExportView(sidecarsNeedingExport)
+            }
 
             if copyFilesinProgress {
                 ProgressView("Copying files…")
@@ -60,7 +77,7 @@ struct CopyFilesView: View {
             Spacer()
         }
         .padding()
-        .frame(width: 560, height: 400)
+        .frame(width: 560, height: 540)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Close") {
@@ -73,9 +90,9 @@ struct CopyFilesView: View {
                     guard catalog.selectedSource != nil,
                           !destinationCatalog.isEmpty else { return }
                     showResult = false
-                    executeCopyFiles()
+                    startCopy()
                 }
-                .disabled(copyFilesinProgress || catalog.selectedSource == nil || destinationCatalog.isEmpty)
+                .disabled(copyFilesinProgress || writingSidecars || catalog.selectedSource == nil || destinationCatalog.isEmpty)
             }
         }
         .onDisappear {
@@ -137,16 +154,70 @@ struct CopyFilesView: View {
         .background(color.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
     }
 
+    private func needsExportView(_ names: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(
+                "Copy stopped: \(names.count) sidecars need a decision first (\(names.prefix(5).joined(separator: ", "))\(names.count > 5 ? ", …" : "")).",
+                systemImage: "exclamationmark.triangle.fill",
+            )
+            .foregroundStyle(.orange)
+            .font(.callout)
+            Button("Open Export Ratings to XMP…") {
+                presentation.openXMPExportAfterCopySheet = true
+                closeExecutionManager()
+                dismiss()
+            }
+        }
+        .padding()
+        .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    /// Writes changed ratings to sidecars first when asked to (never in a dry
+    /// run), then starts rsync.
+    private func startCopy() {
+        startupErrorMessage = nil
+        sidecarsNeedingExport = nil
+        guard writeSidecarsFirst, !dryrun, let folder = catalog.selectedSource?.url else {
+            executeCopyFiles()
+            return
+        }
+        let fileNames = copyTaggedFiles
+            ? catalogController.extractTaggedfilenames()
+            : catalogController.extractRatedfilenames(copyratedfiles)
+        guard !fileNames.isEmpty else {
+            executeCopyFiles()
+            return
+        }
+        writingSidecars = true
+        Task {
+            defer { writingSidecars = false }
+            do {
+                switch try await xmp.writeSidecarsBeforeCopy(fileNames: fileNames, folder: folder) {
+                case .ready:
+                    executeCopyFiles()
+                case let .needsExport(names):
+                    sidecarsNeedingExport = names
+                }
+            } catch is CancellationError {
+                startupErrorMessage = "Writing sidecars was stopped. Nothing was copied."
+            } catch {
+                startupErrorMessage = "Ratings could not be written to XMP sidecars, so nothing was copied. \(error.localizedDescription)"
+            }
+        }
+    }
+
     private func executeCopyFiles() {
         startupErrorMessage = nil
 
         let configuration = SynchronizeConfiguration()
+        let xmp = xmp
 
         executionManager = ExecuteCopyFiles(
             configuration: configuration,
             dryrun: dryrun,
             rating: copyratedfiles,
             copyTaggedFiles: copyTaggedFiles,
+            sidecarNames: copySidecars ? { xmp.existingSidecarNames(for: $0, in: $1) } : nil,
             catalogController: catalogController,
             bookmarkStore: bookmarkStore,
         )

@@ -1,5 +1,5 @@
 {
-  "originHash" : "56674d192d421d7dcfd3562fcc876c9ff8385a02130185ecb96efb062520ebc1",
+  "originHash" : "7054139eb488c6fb83aa9654791e82c0961413cf9945c536386e76b00bc281d5",
   "pins" : [
     {
       "identity" : "coreai-models",
@@ -206,6 +206,15 @@
       "state" : {
         "revision" : "4d145cc13d878c751ebeed36af1c013074be76bc",
         "version" : "0.2.2"
+      }
+    },
+    {
+      "identity" : "xmpsidecarkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/rsyncOSX/XMPSidecarKit.git",
+      "state" : {
+        "revision" : "11c3cb0d0ffb1e855def9fe8e5bdb541f5fd7eb3",
+        "version" : "1.0.0"
       }
     },
     {

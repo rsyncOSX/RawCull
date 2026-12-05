@@ -34,6 +34,10 @@ final class CatalogController: FileOperationsCatalog {
     /// Advances when the catalog the similarity feature works on changes.
     @ObservationIgnored var similarityCatalogGeneration: UInt64 = 0
 
+    /// Called once a loaded catalog's ratings are in the rating cache; the
+    /// XMP import check starts here.
+    @ObservationIgnored var onCatalogRatingsReady: ((URL) -> Void)?
+
     init(
         catalogLifecycle: CatalogLifecycleCoordinator,
         catalog: CatalogWorkspace,

@@ -4,6 +4,8 @@ struct CopyOptionsSection: View {
     @Binding var copyTaggedFiles: Bool
     @Binding var copyratedfiles: Int
     @Binding var dryrun: Bool
+    @Binding var copySidecars: Bool
+    @Binding var writeSidecarsFirst: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -29,6 +31,19 @@ struct CopyOptionsSection: View {
                         .font(.caption)
                         .foregroundStyle(.orange)
                 }
+            }
+
+            GroupBox {
+                VStack(alignment: .leading, spacing: 6) {
+                    Toggle("Copy XMP sidecars with the RAW files", isOn: $copySidecars)
+                    Toggle("Write changed ratings to sidecars before copying", isOn: $writeSidecarsFirst)
+                    Text("Writing is skipped in a dry run. If a sidecar conflicts or is newer, Copy stops and opens Export.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } label: {
+                Text("XMP Sidecars").bold()
             }
         }
     }

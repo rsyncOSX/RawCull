@@ -107,9 +107,28 @@ struct RawCullMainView: View {
 
             case .extractJPGs:
                 ExtractJPGsSheetView()
+
+            case .xmpExport:
+                XMPExchangeSheet(direction: .export)
+
+            case .xmpImport:
+                XMPExchangeSheet(direction: .import)
             }
         }
-        .sheet(isPresented: Bindable(viewModel.presentation).showCopyARWFilesView) {
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if assessmentNavigation.presentedID == nil,
+               let banner = viewModel.xmpExchange.banner,
+               banner.folder == viewModel.catalog.selectedSource?.url {
+                XMPImportBannerView(banner: banner) {
+                    viewModel.presentation.activeSheet = .xmpImport
+                }
+            }
+        }
+        .sheet(isPresented: Bindable(viewModel.presentation).showCopyARWFilesView, onDismiss: {
+            guard viewModel.presentation.openXMPExportAfterCopySheet else { return }
+            viewModel.presentation.openXMPExportAfterCopySheet = false
+            viewModel.presentation.activeSheet = .xmpExport
+        }) {
             CopyARWFilesView(
                 sheetType: Bindable(viewModel.presentation).sheetType,
                 remoteDataNumbers: Bindable(viewModel.fileOperations).remoteDataNumbers,
@@ -190,6 +209,8 @@ struct RawCullMainView: View {
         .focusedSceneValue(\.aborttask, Bindable(viewModel.presentation).focusAbortTask)
         .focusedSceneValue(\.addCatalog, Bindable(viewModel.presentation).isShowingPicker)
         .focusedSceneValue(\.copyTaggedFiles, Bindable(viewModel.presentation).focusCopyTaggedFiles)
+        .focusedSceneValue(\.xmpExport, Bindable(viewModel.presentation).focusXMPExport)
+        .focusedSceneValue(\.xmpImport, Bindable(viewModel.presentation).focusXMPImport)
         .focusedSceneValue(
             \.canCopyTaggedFiles,
             viewModel.catalog.selectedSource != nil && !viewModel.catalog.isCreatingThumbnails,
@@ -204,6 +225,16 @@ struct RawCullMainView: View {
             viewModel.presentation.focusCopyTaggedFiles = false
             viewModel.presentation.sheetType = .copytasksview
             viewModel.presentation.showCopyARWFilesView = true
+        }
+        .onChange(of: viewModel.presentation.focusXMPExport) { _, shouldPresent in
+            guard shouldPresent else { return }
+            viewModel.presentation.focusXMPExport = false
+            viewModel.presentation.activeSheet = .xmpExport
+        }
+        .onChange(of: viewModel.presentation.focusXMPImport) { _, shouldPresent in
+            guard shouldPresent else { return }
+            viewModel.presentation.focusXMPImport = false
+            viewModel.presentation.activeSheet = .xmpImport
         }
     }
 

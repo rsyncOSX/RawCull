@@ -22,6 +22,12 @@ final class WorkspacePresentationModel {
     var focusAbortTask = false
     var focusExtractJPGs = false
     var focusCopyTaggedFiles = false
+    var focusXMPExport = false
+    var focusXMPImport = false
+
+    /// Set by the Copy sheet when sidecars need a decision before copying;
+    /// Export opens once the Copy sheet has closed.
+    var openXMPExportAfterCopySheet = false
 
     var alertTitle: String {
         switch alertType {
