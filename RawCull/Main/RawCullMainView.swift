@@ -33,65 +33,18 @@ struct RawCullMainView: View {
     }
 
     var body: some View {
-        ZStack {
-            if assessmentNavigation.presentedID != nil {
-                AIAssessmentWorkspace(
-                    navigation: assessmentNavigation,
-                    photoAccess: assessmentPhotoAccess,
-                )
-                .navigationTitle("AI Assessment")
-            } else {
-                switch viewModel.navigation.mainViewMode {
-                case .loupe:
-                    loupeSplit
-
-                case .grid:
-                    gridSplit
-
-                case .similarityGrid:
-                    similarityGridSplit
-
-                case .ratedGrid:
-                    ratedGridSplit
-
-                case .comparisonGrid:
-                    comparisonGridSplit
-
-                case .combinedReview:
-                    combinedReviewSplit
+        // The banner sits above the split view so it takes its own space
+        // instead of overlapping the sidebar and the photo.
+        VStack(spacing: 0) {
+            if let banner = visibleXMPImportBanner {
+                XMPImportBannerView(banner: banner) {
+                    viewModel.presentation.activeSheet = .xmpImport
                 }
+                Divider()
             }
-
-            if viewModel.zoomOverlay.isVisible {
-                ZoomOverlayView()
-                    .transition(.opacity)
-                    .zIndex(10)
-            }
-
-            if showsJPGExtractionProgressOverlay {
-                VStack {
-                    Spacer()
-
-                    ProgressCount(
-                        completed: viewModel.fileOperations.fileOperationCompleted,
-                        total: viewModel.fileOperations.fileOperationTotal,
-                        estimatedSeconds: viewModel.fileOperations.fileOperationEstimatedSeconds,
-                        statusText: "Extracting JPGs",
-                    )
-                    .frame(maxWidth: 480)
-                    .padding(16)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(Color.primary.opacity(0.12), lineWidth: 1),
-                    )
-                    .shadow(color: .black.opacity(0.25), radius: 12, y: 4)
-                    .padding(.bottom, 24)
-                }
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-                .zIndex(12)
-            }
+            mainContent
         }
+        .animation(reduceMotion ? nil : .default, value: visibleXMPImportBanner)
         .sheet(item: Bindable(viewModel.presentation).activeSheet) { sheet in
             switch sheet {
             case .stats:
@@ -113,15 +66,6 @@ struct RawCullMainView: View {
 
             case .xmpImport:
                 XMPExchangeSheet(direction: .import)
-            }
-        }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if assessmentNavigation.presentedID == nil,
-               let banner = viewModel.xmpExchange.banner,
-               banner.folder == viewModel.catalog.selectedSource?.url {
-                XMPImportBannerView(banner: banner) {
-                    viewModel.presentation.activeSheet = .xmpImport
-                }
             }
         }
         .sheet(isPresented: Bindable(viewModel.presentation).showCopyARWFilesView, onDismiss: {
@@ -235,6 +179,76 @@ struct RawCullMainView: View {
             guard shouldPresent else { return }
             viewModel.presentation.focusXMPImport = false
             viewModel.presentation.activeSheet = .xmpImport
+        }
+    }
+
+    private var visibleXMPImportBanner: XMPImportBanner? {
+        guard assessmentNavigation.presentedID == nil,
+              let banner = viewModel.xmpExchange.banner,
+              banner.folder == viewModel.catalog.selectedSource?.url
+        else { return nil }
+        return banner
+    }
+
+    private var mainContent: some View {
+        ZStack {
+            if assessmentNavigation.presentedID != nil {
+                AIAssessmentWorkspace(
+                    navigation: assessmentNavigation,
+                    photoAccess: assessmentPhotoAccess,
+                )
+                .navigationTitle("AI Assessment")
+            } else {
+                switch viewModel.navigation.mainViewMode {
+                case .loupe:
+                    loupeSplit
+
+                case .grid:
+                    gridSplit
+
+                case .similarityGrid:
+                    similarityGridSplit
+
+                case .ratedGrid:
+                    ratedGridSplit
+
+                case .comparisonGrid:
+                    comparisonGridSplit
+
+                case .combinedReview:
+                    combinedReviewSplit
+                }
+            }
+
+            if viewModel.zoomOverlay.isVisible {
+                ZoomOverlayView()
+                    .transition(.opacity)
+                    .zIndex(10)
+            }
+
+            if showsJPGExtractionProgressOverlay {
+                VStack {
+                    Spacer()
+
+                    ProgressCount(
+                        completed: viewModel.fileOperations.fileOperationCompleted,
+                        total: viewModel.fileOperations.fileOperationTotal,
+                        estimatedSeconds: viewModel.fileOperations.fileOperationEstimatedSeconds,
+                        statusText: "Extracting JPGs",
+                    )
+                    .frame(maxWidth: 480)
+                    .padding(16)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12)
+                            .stroke(Color.primary.opacity(0.12), lineWidth: 1),
+                    )
+                    .shadow(color: .black.opacity(0.25), radius: 12, y: 4)
+                    .padding(.bottom, 24)
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .zIndex(12)
+            }
         }
     }
 

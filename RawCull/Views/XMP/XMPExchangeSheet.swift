@@ -280,6 +280,9 @@ struct XMPImportBannerView: View {
             Button("Not Now") { xmp.dismissBanner() }
         }
         .padding(10)
-        .background(.blue.opacity(0.08))
+        .background {
+            Rectangle().fill(.bar)
+                .overlay(Color.blue.opacity(0.08))
+        }
     }
 }

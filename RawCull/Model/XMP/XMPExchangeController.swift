@@ -16,10 +16,14 @@ struct XMPImportBanner: Equatable {
     let firstTime: Bool
 
     var message: String {
+        let total = changed + conflicts
+        let photos = total == 1 ? "1 photo has" : "\(total) photos have"
         if firstTime {
-            return "\(changed + conflicts) photos have ratings in XMP sidecars."
+            return "\(photos) ratings in XMP sidecars."
         }
-        return "\(changed + conflicts) photos have new ratings in their XMP sidecars."
+        return total == 1
+            ? "\(photos) a new rating in its XMP sidecar."
+            : "\(photos) new ratings in their XMP sidecars."
     }
 
     var detail: String {
