@@ -1,6 +1,6 @@
 # RawCull
 
-Current project version: **3.5.1**. Build **472**.
+Current project version: **3.5.2**. Build **474**.
 
 **Cull faster. Keep the sharpest frame. Keep your photos private.**
 
@@ -159,7 +159,7 @@ Remote dependencies are pinned in [`Package.resolved`](RawCull.xcodeproj/project
 | `coreai-models` | `1.0.0` |
 | `decodeencodegeneric` | `1.0.0` |
 | `eventsource` | `1.6.0` |
-| `parsersyncoutput` | `1.0.0` |
+| `parsersyncoutput` | `1.0.2` |
 | `photoaikit` | `3.1.0` |
 | `photoanalysiskit` | `1.4.1` |
 | `photoevidencekit` | `1.1.5` |
@@ -179,6 +179,7 @@ Remote dependencies are pinned in [`Package.resolved`](RawCull.xcodeproj/project
 | `swift-system` | `1.8.1` |
 | `swift-transformers` | `1.4.0` |
 | `xgrammar` | `0.2.2` |
+| `xmpsidecarkit` | `1.0.0` |
 | `yyjson` | `0.13.0` |
 
 Model manifests, licence notices, and provenance records live in [`ModelAssets`](ModelAssets/README.md).
@@ -305,8 +306,7 @@ Use only `rebuild.py`. `/graphify` and `graphify update` scan the app folder alo
 ### Release checklist
 
 RawCull is released through the App Store. The AI models download as Apple-hosted
-Managed Background Assets, which work only in a TestFlight or App Store build, so a
-Developer ID DMG cannot download them (see [Developer ID DMG](#developer-id-dmg-not-for-releases)).
+Managed Background Assets, which work only in a TestFlight or App Store build.
 
 Follow these steps for every release:
 
@@ -316,7 +316,7 @@ Follow these steps for every release:
    local until step 5, so you can move it if a fix is needed.
 
    ```bash
-   git tag -a v3.5.0 -m "RawCull 3.5.0"
+   git tag -a v3.5.2 -m "RawCull 3.5.2"
    ```
 
    ```bash
@@ -378,7 +378,7 @@ Follow these steps for every release:
    the upload commands do not do that. Then push the tag:
 
    ```bash
-   git push origin v3.5.0
+   git push origin v3.5.2
    ```
 
 ### App Store Connect and TestFlight uploads
@@ -406,24 +406,6 @@ After Apple processes the upload, check the build in App Store Connect and assig
 it to an internal TestFlight group if automatic distribution is not enabled.
 An `internal` upload cannot be used for external TestFlight or App Store submission;
 use `appstore` if you want to submit that same tested build later.
-
-### Developer ID DMG (not for releases)
-
-`make build` creates a signed, notarized and stapled app and DMG for direct
-download. Don't use it for releases: outside the App Store, the app cannot download
-the AI models. It requires the configured Developer ID identity, notarytool keychain
-profile, and `create-dmg` at `../create-dmg/create-dmg`.
-
-```bash
-make build
-```
-
-To verify a downloaded DMG against the generated SHA-256 file:
-
-```bash
-make verify-downloaded-dmg \
-  DOWNLOADED_DMG=/path/to/downloaded/RawCull.3.5.0.dmg
-```
 
 ### Local release integration tests
 
