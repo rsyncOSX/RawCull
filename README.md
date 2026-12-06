@@ -25,6 +25,7 @@ RawCull is a native macOS app for reviewing and culling RAW photographs. It comb
 | 🤖 | **Burst AI assessment** | Run a local Qwen assessment of the recommended and alternate frame in every burst, with progress and cancel. Results open in the AI Assessments window. |
 | ⭐️ | **A complete culling flow** | Tag, reject, rate, filter, compare, and persist your decisions. |
 | 📦 | **Flexible export** | Export JPEG previews or copy selected RAW files with live rsync progress. |
+| 🏷️ | **XMP ratings** | Exchange star ratings with other apps through XMP sidecar files, with a preview and conflict choices. |
 | 🔌 | **MCP server** | Query an authorized catalog and retrieve ranked burst recommendations from a compatible desktop AI client. |
 
 RawCull also reads core EXIF data, supports developed RAW previews, caches compatible analysis across sessions, and monitors cache usage and memory pressure.
@@ -73,6 +74,35 @@ resolution. Completed previews share a 256 MiB memory cache, and compatible
 persisted developed JPEGs can be reused across launches. The current image stays
 visible while a higher-resolution preview loads.
 
+## Sharpness sort
+
+**Sort by sharpness** orders the catalog by the AF-center score: how much fine detail
+sits in a small patch at the camera's recorded AF point. It ignores the wider subject on
+purpose, so sharp feathers or background next to a soft eye do not lift a frame. Frames
+without a valid AF point go to the end, and ties keep the catalog order.
+
+The info panel's Culling section shows the related numbers:
+
+- **Sharpness**: the whole-subject score relative to the catalog's 90th percentile
+  (the highest score when there are fewer than 10 images), capped at 100 %. Several
+  frames can show 100 %, so it groups the sharpest frames rather than ranking them.
+- **AF Point**: where the AF point is in the frame and the detail score around it.
+- **AF Center**: the sort key itself and the frame's place in the sharpness sort,
+  for example `42 % · #1 of 29 in sharpness sort`.
+
+A high-contrast patch, such as black-and-white wing feathers, can score higher than a
+smooth grey patch that is just as well focused. Check where the AF point landed when
+two frames are close. The histogram in the info panel describes exposure only and
+plays no part in sharpness scoring.
+
+## XMP ratings
+
+**File → Export Ratings to XMP…** and **Import Ratings from XMP…** exchange star
+ratings and reject state with XMP sidecar files, with a preview, conflict choices and a results summary.
+When a catalog opens, RawCull checks its sidecars and shows a banner if they hold new
+ratings. The copy options can also copy sidecars with the RAW files and write changed
+ratings to sidecars first.
+
 ## Workflow
 
 ```text
@@ -106,6 +136,7 @@ The app keeps UI, workflow, caching, persistence, and culling policy in RawCull 
 | [PhotoAIKit](https://github.com/rsyncOSX/PhotoAIKit) | CLIP, SAM 3, Qwen, model validation, similarity, and mask storage |
 | [RawCullCore](https://github.com/rsyncOSX/RawCullCore) | Shared catalog, EXIF, burst grouping, ranking, and review models |
 | [RsyncArguments](https://github.com/rsyncOSX/RsyncArguments) + [RsyncProcessStreaming](https://github.com/rsyncOSX/RsyncProcessStreaming) | Safe copy configuration and streaming execution |
+| [XMPSidecarKit](https://github.com/rsyncOSX/XMPSidecarKit) | Star rating and reject exchange through XMP sidecar files |
 | [DecodeEncodeGeneric](https://github.com/rsyncOSX/DecodeEncodeGeneric) | Codable persistence helpers |
 
 Inside the app, `RawCullViewModel` creates and owns the workspace models. Each model

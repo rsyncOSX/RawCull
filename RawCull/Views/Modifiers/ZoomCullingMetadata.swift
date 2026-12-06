@@ -9,6 +9,14 @@ struct ZoomCullingMetadata: Equatable {
         let breakdown: SharpnessBreakdown?
     }
 
+    /// The AF-center detail score used as the key for "sort by sharpness",
+    /// with this file's position among all files that have one.
+    struct AFCenterSortKey: Equatable {
+        let score: Float
+        let rank: Int
+        let count: Int
+    }
+
     struct BurstDecision: Equatable {
         let rank: Int
         let count: Int
@@ -31,6 +39,7 @@ struct ZoomCullingMetadata: Equatable {
     let burstDecision: BurstDecision?
     let clipSemanticMatch: CLIPSemanticMatch?
     let clipSimilarity: CLIPSimilarity?
+    var afCenterSortKey: AFCenterSortKey? = nil
 
     @MainActor
     static func make(
@@ -69,7 +78,19 @@ struct ZoomCullingMetadata: Equatable {
                 for: file,
                 similarityFeature: similarityFeature,
             ),
+            afCenterSortKey: afCenterSortKey(for: file, sharpnessModel: sharpnessModel),
         )
+    }
+
+    @MainActor
+    private static func afCenterSortKey(
+        for file: FileItem,
+        sharpnessModel: SharpnessScoringModel,
+    ) -> AFCenterSortKey? {
+        let scores = sharpnessModel.afPointScores
+        guard let score = scores[file.id], score.isFinite else { return nil }
+        let rank = scores.values.reduce(1) { $1 > score ? $0 + 1 : $0 }
+        return AFCenterSortKey(score: score, rank: rank, count: scores.count)
     }
 
     @MainActor
@@ -101,6 +122,7 @@ extension ZoomCullingMetadata {
             focusIssueRow,
             subjectDetailRow,
             afPointRow,
+            afCenterSortRow,
             burstDecisionRow,
             clipSemanticMatchRow,
             clipSimilarityRow
@@ -172,6 +194,16 @@ extension ZoomCullingMetadata {
             id: "afPoint",
             label: "AF Point",
             value: parts.joined(separator: " · "),
+            allowsMultipleLines: true,
+        )
+    }
+
+    private var afCenterSortRow: MetadataRow? {
+        guard let afCenterSortKey else { return nil }
+        return MetadataRow(
+            id: "afCenterSort",
+            label: "AF Center",
+            value: "\(percent(afCenterSortKey.score)) · #\(afCenterSortKey.rank) of \(afCenterSortKey.count) in sharpness sort",
             allowsMultipleLines: true,
         )
     }

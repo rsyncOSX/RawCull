@@ -7,8 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		E9A70C0130B0000000000004 /* XMPSidecarKit in Frameworks */ = {isa = PBXBuildFile; productRef = E9A70C0130B0000000000002 /* XMPSidecarKit */; };
-		E9A70C0130B0000000000005 /* XMPSidecarUI in Frameworks */ = {isa = PBXBuildFile; productRef = E9A70C0130B0000000000003 /* XMPSidecarUI */; };
 		068827806CC45B0D9C34F205 /* CoreAIQwenBackend in Frameworks */ = {isa = PBXBuildFile; productRef = E9B1426C305826C5000D8EBA /* CoreAIQwenBackend */; };
 		0FE4BD8BD6185D1FA071B65D /* PhotoAIWorkflows in Frameworks */ = {isa = PBXBuildFile; productRef = E9B14268305826C5000D8EBA /* PhotoAIWorkflows */; };
 		1D3345C59C355555A427EA0D /* RawCull/Intelligence/ObjectAnalysis/ObjectInstanceDeduplicator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BDE79C0E17D5065AEE1D1A0 /* RawCull/Intelligence/ObjectAnalysis/ObjectInstanceDeduplicator.swift */; };
@@ -52,6 +50,8 @@
 		E9634D6C2FD1D1A0009E567D /* RawCullCore in Frameworks */ = {isa = PBXBuildFile; productRef = E9634D6B2FD1D1A0009E567D /* RawCullCore */; };
 		E97E976C2F210EAB001A4239 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E97E975C2F210EAB001A4239 /* Assets.xcassets */; };
 		E97E976D2F210EAB001A4239 /* RawCullicon.icon in Resources */ = {isa = PBXBuildFile; fileRef = E97E975D2F210EAB001A4239 /* RawCullicon.icon */; };
+		E9A70C0130B0000000000004 /* XMPSidecarKit in Frameworks */ = {isa = PBXBuildFile; productRef = E9A70C0130B0000000000002 /* XMPSidecarKit */; };
+		E9A70C0130B0000000000005 /* XMPSidecarUI in Frameworks */ = {isa = PBXBuildFile; productRef = E9A70C0130B0000000000003 /* XMPSidecarUI */; };
 		E9AC00112F40000000000001 /* rawcull-mcp in Embed MCP Helper */ = {isa = PBXBuildFile; fileRef = E9AC00112F40000000000002 /* rawcull-mcp */; };
 		E9AC00112F40000000000003 /* MCP in Frameworks */ = {isa = PBXBuildFile; productRef = E9AC00112F40000000000004 /* MCP */; };
 		E9AC00122F40000000000012 /* Tools/RawCullMCP/Sources/RawCullMCP/CatalogGrantStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9AC00132F40000000000013 /* Tools/RawCullMCP/Sources/RawCullMCP/CatalogGrantStore.swift */; };
@@ -927,7 +927,7 @@
 				CODE_SIGN_ENTITLEMENTS = RawCull.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 473;
+				CURRENT_PROJECT_VERSION = 474;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = 93M47F4H9T;
 				ENABLE_APP_SANDBOX = YES;
@@ -988,7 +988,7 @@
 				CODE_SIGN_ENTITLEMENTS = RawCull.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 473;
+				CURRENT_PROJECT_VERSION = 474;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = 93M47F4H9T;
 				ENABLE_APP_SANDBOX = YES;
@@ -1164,7 +1164,7 @@
 				CODE_SIGN_ENTITLEMENTS = RawCull.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 473;
+				CURRENT_PROJECT_VERSION = 474;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = 93M47F4H9T;
 				ENABLE_APP_SANDBOX = YES;
@@ -1222,7 +1222,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = RawCullModelDownloader/RawCullModelDownloader.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 473;
+				CURRENT_PROJECT_VERSION = 474;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = 93M47F4H9T;
 				ENABLE_APP_SANDBOX = YES;
@@ -1278,7 +1278,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = RawCullModelDownloader/RawCullModelDownloader.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 473;
+				CURRENT_PROJECT_VERSION = 474;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = 93M47F4H9T;
 				ENABLE_APP_SANDBOX = YES;
@@ -1313,7 +1313,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = RawCullModelDownloader/RawCullModelDownloader.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 473;
+				CURRENT_PROJECT_VERSION = 474;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = 93M47F4H9T;
 				ENABLE_APP_SANDBOX = YES;
@@ -1493,6 +1493,14 @@
 				version = 1.3.3;
 			};
 		};
+		E9A70C0130B0000000000001 /* XCRemoteSwiftPackageReference "XMPSidecarKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/rsyncOSX/XMPSidecarKit.git";
+			requirement = {
+				kind = exactVersion;
+				version = 1.0.0;
+			};
+		};
 		E9AC00112F40000000000010 /* XCRemoteSwiftPackageReference "swift-sdk" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/modelcontextprotocol/swift-sdk.git";
@@ -1539,14 +1547,6 @@
 			requirement = {
 				kind = exactVersion;
 				version = 1.1.5;
-			};
-		};
-		E9A70C0130B0000000000001 /* XCRemoteSwiftPackageReference "XMPSidecarKit" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/rsyncOSX/XMPSidecarKit.git";
-			requirement = {
-				kind = exactVersion;
-				version = 1.0.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
@@ -1602,6 +1602,16 @@
 			package = E9FF6C1A30A3021A00DEF266 /* XCRemoteSwiftPackageReference "RawCullCore" */;
 			productName = RawCullCore;
 		};
+		E9A70C0130B0000000000002 /* XMPSidecarKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E9A70C0130B0000000000001 /* XCRemoteSwiftPackageReference "XMPSidecarKit" */;
+			productName = XMPSidecarKit;
+		};
+		E9A70C0130B0000000000003 /* XMPSidecarUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E9A70C0130B0000000000001 /* XCRemoteSwiftPackageReference "XMPSidecarKit" */;
+			productName = XMPSidecarUI;
+		};
 		E9AC00112F40000000000004 /* MCP */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = E9AC00112F40000000000010 /* XCRemoteSwiftPackageReference "swift-sdk" */;
@@ -1656,16 +1666,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = E9C5897B2F2CA0AC00D8B063 /* XCRemoteSwiftPackageReference "RsyncProcessStreaming" */;
 			productName = RsyncProcessStreaming;
-		};
-		E9A70C0130B0000000000002 /* XMPSidecarKit */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = E9A70C0130B0000000000001 /* XCRemoteSwiftPackageReference "XMPSidecarKit" */;
-			productName = XMPSidecarKit;
-		};
-		E9A70C0130B0000000000003 /* XMPSidecarUI */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = E9A70C0130B0000000000001 /* XCRemoteSwiftPackageReference "XMPSidecarKit" */;
-			productName = XMPSidecarUI;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

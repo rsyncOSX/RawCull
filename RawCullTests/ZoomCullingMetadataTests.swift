@@ -62,6 +62,7 @@ struct ZoomCullingMetadataTests {
                 score: 0.27,
             ),
             clipSimilarity: .distance(0.12),
+            afCenterSortKey: ZoomCullingMetadata.AFCenterSortKey(score: 0.42, rank: 1, count: 29),
         )
 
         #expect(metadata.decisionRows.map { $0.id } == [
@@ -69,6 +70,7 @@ struct ZoomCullingMetadataTests {
             "focusIssue",
             "subjectDetail",
             "afPoint",
+            "afCenterSort",
             "burstDecision",
             "clipSemanticMatch",
             "clipSimilarity"
