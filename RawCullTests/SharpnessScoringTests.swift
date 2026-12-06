@@ -11,38 +11,35 @@ import RawCullCore
 import Testing
 
 struct SharpnessScoringTests {
-    /// Regression test: with exactly 2 scores the p90 index formula `Int(1 * 0.90) = 0`
-    /// used to return the *minimum* score as the anchor, making both images display as 100.
-    /// After the fix, small sets (< 10) use the observed maximum instead.
     @Test(.tags(.smoke))
-    @MainActor
-    func `max score small set uses maximum not minimum`() {
-        let model = SharpnessScoringModel()
-        // Inject two scores that mirror the failing real-world case.
-        let sharpID = UUID()
-        let softID = UUID()
-        model.scores = [sharpID: 0.1834, softID: 0.1676]
+    func `burst relative score compares only with frames of the same burst`() {
+        let a1 = UUID(), a2 = UUID(), b1 = UUID(), b2 = UUID(), single = UUID(), unscored = UUID()
+        let scores: [UUID: Float] = [a1: 0.2, a2: 0.1, b1: 0.9, b2: 0.45, single: 0.3]
+        let lookup = [a1: 1, a2: 1, b1: 2, b2: 2, single: 3, unscored: 1]
 
-        let max = model.maxScore
-        #expect(max == 0.1834, "maxScore should be the observed maximum for N=2, not the minimum")
-
-        // The soft image normalised score must be strictly below 100.
-        let softNormalised = Int((0.1676 / max) * 100)
-        #expect(softNormalised < 100, "Soft (out-of-focus) image must not score 100 when a sharper image exists")
+        // The best soft frame of a soft burst is still its burst's best.
+        #expect(SharpnessScoringModel.burstRelativeScore(for: a1, scores: scores, burstGroupLookup: lookup) == 1)
+        #expect(SharpnessScoringModel.burstRelativeScore(for: a2, scores: scores, burstGroupLookup: lookup) == 0.5)
+        #expect(SharpnessScoringModel.burstRelativeScore(for: b2, scores: scores, burstGroupLookup: lookup) == 0.5)
+        // Nothing to compare against.
+        #expect(SharpnessScoringModel.burstRelativeScore(for: single, scores: scores, burstGroupLookup: lookup) == nil)
+        #expect(SharpnessScoringModel.burstRelativeScore(for: unscored, scores: scores, burstGroupLookup: lookup) == nil)
+        #expect(SharpnessScoringModel.burstRelativeScore(for: a1, scores: scores, burstGroupLookup: [:]) == nil)
     }
 
-    /// Sanity check: with ≥ 10 scores the p90 path is still used (index > 0).
     @Test(.tags(.smoke))
-    @MainActor
-    func `max score large set uses P 90`() {
-        let model = SharpnessScoringModel()
-        // 10 evenly-spaced scores from 0.10 to 1.00.
-        model.scores = Dictionary(uniqueKeysWithValues: (1 ... 10).map { i in
-            (UUID(), Float(i) * 0.10)
-        })
-        // p90 for 10 sorted values: k = Int(9 * 0.90) = 8 → sorted[8] = 0.90
-        #expect(abs(model.maxScore - 0.90) < 0.001,
-                "p90 anchor for 10 evenly-spaced scores should be 0.90")
+    func `ranking score is the focus ratio and featureless subjects rank as zero`() {
+        func breakdown(focusRatio: Float?) -> PhotoAnalysisKit.SharpnessBreakdown {
+            PhotoAnalysisKit.SharpnessBreakdown(
+                finalScore: 0.9, globalScore: 0.9, subjectScore: nil, afPointScore: nil,
+                blurGateSigma: 0.03, subjectLabel: nil, subjectConfidence: nil, focusFailureKind: .none,
+                focusRatio: focusRatio,
+            )
+        }
+        #expect(RawCullPhotoAnalysisAdapter.rankingScore(for: breakdown(focusRatio: 0.42)) == 0.42)
+        #expect(RawCullPhotoAnalysisAdapter.rankingScore(for: breakdown(focusRatio: nil)) == 0)
+        #expect(RawCullPhotoAnalysisAdapter.rankingScore(for: breakdown(focusRatio: .nan)) == 0)
+        #expect(RawCullPhotoAnalysisAdapter.rankingScore(for: nil) == nil)
     }
 
     @Test(.tags(.smoke))
@@ -187,74 +184,70 @@ struct SharpnessScoringTests {
     }
 
     @Test(.tags(.smoke))
-    func `AF ranking uses center detail without background or saliency fallback`() {
-        let breakdown = RawCull.SharpnessBreakdown(
-            finalScore: 0.95, globalScore: 1.0, subjectScore: 0.9,
-            afPointScore: 0.8, blurGateSigma: 0.03,
-            subjectLabel: nil, subjectConfidence: nil, focusFailureKind: .none,
-            focusEvidence: FocusEvidence(
-                winningRegion: .saliency, afCenterScore: 0.12, afNeighborhoodScore: 0.85,
-            ),
-        )
-        let center = CGPoint(x: 0.5, y: 0.5)
-        #expect(SharpnessScoringModel.afPointScore(from: breakdown, normalizedAFPoint: center) == 0.12)
-        #expect(SharpnessScoringModel.afPointScore(from: breakdown, normalizedAFPoint: nil) == nil)
-        #expect(SharpnessScoringModel.afPointScore(from: breakdown, normalizedAFPoint: CGPoint(x: -0.1, y: 0.5)) == nil)
-        #expect(SharpnessScoringModel.afPointScore(from: nil, normalizedAFPoint: center) == nil)
-    }
-
-    @Test(.tags(.smoke), arguments: [Float.zero, Float.nan, Float.infinity])
-    func `AF ranking treats absent detail and invalid measurements as unknown`(score: Float) {
-        let breakdown = RawCull.SharpnessBreakdown(
-            finalScore: 0.95, globalScore: 1, subjectScore: 0.9,
-            afPointScore: 0.8, blurGateSigma: 0.03,
-            subjectLabel: nil, subjectConfidence: nil, focusFailureKind: .none,
-            focusEvidence: FocusEvidence(winningRegion: .afCenter, afCenterScore: score),
-        )
-        #expect(SharpnessScoringModel.afPointScore(
-            from: breakdown, normalizedAFPoint: CGPoint(x: 0.5, y: 0.5),
-        ) == nil)
-    }
-
-    @Test(.tags(.smoke))
     @MainActor
-    func `AF sorting preserves ties and places unknown measurements last`() {
+    func `sharpness sort orders frames within bursts and keeps burst positions`() {
         let model = SharpnessScoringModel()
-        let files = (0 ..< 5).map { _ in makeSharpnessTestFile() }
-        model.scores = [files[0].id: 1.0, files[3].id: 0.01]
-        model.afPointScores = [files[1].id: 0.3, files[2].id: 0.3, files[3].id: 0.7]
-        #expect(model.sortedByAFPointSharpness(files).map(\.id) == [
-            files[3].id, files[1].id, files[2].id, files[0].id, files[4].id
+        let files = (0 ..< 6).map { _ in makeSharpnessTestFile() }
+        // Burst 1: files 0, 1, 2. Single: file 3. Burst 2: files 4, 5.
+        let lookup = [files[0].id: 1, files[1].id: 1, files[2].id: 1, files[4].id: 2, files[5].id: 2]
+        model.scores = [
+            files[0].id: 0.2, files[2].id: 0.6,
+            files[3].id: 0.99,
+            files[4].id: 0.3, files[5].id: 0.3,
+        ]
+        // Unscored file 1 goes last in its burst; the tie in burst 2 keeps catalog order;
+        // the high single score does not jump ahead of burst 1.
+        #expect(model.sortedBySharpness(files, burstGroupLookup: lookup).map(\.id) == [
+            files[2].id, files[0].id, files[1].id, files[3].id, files[4].id, files[5].id
+        ])
+        // Without grouping, the whole list is one burst.
+        #expect(model.sortedBySharpness(files).map(\.id) == [
+            files[3].id, files[2].id, files[4].id, files[5].id, files[0].id, files[1].id
         ])
     }
 
     @Test(.tags(.smoke))
     @MainActor
-    func `legacy scores cannot enable AF sorting and AF measurements survive hydration`() {
+    func `restored scores enable sharpness sorting`() {
         let model = SharpnessScoringModel()
-        let file = makeSharpnessTestFile(afPoint: CGPoint(x: 0.5, y: 0.5))
-        model.applyPreloadedScores([file], preloadedScores: [file.id: 0.8], preloadedSaliency: [:])
-        #expect(model.scores[file.id] == 0.8)
-        #expect(model.afPointScores.isEmpty)
-        #expect(!model.sortBySharpness)
-        model.applyPreloadedScores(
-            [file], preloadedScores: [file.id: 0.8], preloadedSaliency: [:],
-            preloadedAFPointScores: [file.id: 0.2, UUID(): 0.9],
-        )
-        #expect(model.afPointScores == [file.id: 0.2])
+        let file = makeSharpnessTestFile()
+        model.applyPreloadedScores([file], preloadedScores: [file.id: 0.8, UUID(): 0.9], preloadedSaliency: [:])
+        #expect(model.scores == [file.id: 0.8])
         #expect(model.sortBySharpness)
         model.cancelScoring()
-        #expect(model.afPointScores.isEmpty)
+        #expect(model.scores.isEmpty)
+        #expect(!model.sortBySharpness)
+    }
+
+    @Test(.tags(.smoke))
+    func `burst ranking normalises sharpness by each burst's own best frame`() {
+        let soft = (0 ..< 2).map { _ in makeSharpnessTestFile() }
+        let sharp = (0 ..< 2).map { _ in makeSharpnessTestFile() }
+        let groups = [
+            BurstGroup(id: 1, fileIDs: soft.map(\.id)),
+            BurstGroup(id: 2, fileIDs: sharp.map(\.id))
+        ]
+        let scores: [UUID: Float] = [soft[0].id: 0.1, soft[1].id: 0.2, sharp[0].id: 0.9, sharp[1].id: 0.6]
+        let results = SharpnessScoringModel.rankBursts(
+            groups: groups,
+            filesByID: Dictionary(uniqueKeysWithValues: (soft + sharp).map { ($0.id, $0) }),
+            scores: scores, saliencyInfo: [:], boundaryEvidence: [],
+        )
+        #expect(results.map(\.recommendedFileID) == [soft[1].id, sharp[0].id])
+        // A soft scene's best frame gets the same sharpness component as a sharp scene's.
+        let softBest = results[0].candidates.first { $0.fileID == soft[1].id }?.sharpnessComponent
+        let sharpBest = results[1].candidates.first { $0.fileID == sharp[0].id }?.sharpnessComponent
+        #expect(softBest == 1)
+        #expect(sharpBest == 1)
     }
 
     @Test(.tags(.smoke))
     @MainActor
-    func `batch AF scoring rejects sharp background around a textureless focus point`() async throws {
+    func `batch scoring ranks a sharp AF subject above a sharp background`() async throws {
         let sharpCenter = try #require(makeAFDetailTestImage(sharpCenter: true))
         let sharpBackground = try #require(makeAFDetailTestImage(sharpCenter: false))
         let focused = makeSharpnessTestFile(afPoint: CGPoint(x: 0.5, y: 0.5))
         let background = makeSharpnessTestFile(afPoint: CGPoint(x: 0.5, y: 0.5))
-        let noAF = makeSharpnessTestFile()
         let adapter = RawCullPhotoAnalysisAdapter(inputLoaderOverride: { file, _, _ in
             PhotoAnalysisInput(
                 image: file.url == background.url ? sharpBackground : sharpCenter,
@@ -262,34 +255,13 @@ struct SharpnessScoringTests {
             )
         })
         let model = SharpnessScoringModel(analysisAdapterOverride: adapter)
-        await model.scoreFiles([background, noAF, focused])
-        #expect(try #require(model.afPointScores[focused.id]) > 0)
-        #expect(model.afPointScores[background.id] == nil)
-        #expect(model.afPointScores[noAF.id] == nil)
-        #expect(model.scores[background.id] != nil)
-        #expect(model.sortedByAFPointSharpness([background, noAF, focused]).first?.id == focused.id)
-    }
-
-    @Test(.tags(.smoke))
-    @MainActor
-    func `loading cached burst AF evidence preserves best frame scores`() async throws {
-        let image = try #require(makeAFDetailTestImage(sharpCenter: true))
-        let focused = makeSharpnessTestFile(afPoint: CGPoint(x: 0.5, y: 0.5))
-        let other = makeSharpnessTestFile()
-        let adapter = RawCullPhotoAnalysisAdapter(inputLoaderOverride: { file, _, _ in
-            PhotoAnalysisInput(image: image, iso: file.iso, normalizedAFPoint: file.normalizedAFPoint)
-        })
-        let model = SharpnessScoringModel(analysisAdapterOverride: adapter)
-        let original: [UUID: Float] = [focused.id: 0.2, other.id: 0.8]
-        model.applyPreloadedScores([focused, other], preloadedScores: original, preloadedSaliency: [:])
-
-        await model.loadMissingAFPointScores(for: [focused, other])
-
-        #expect(model.scores == original)
-        #expect(model.sortBySharpness == false)
-        #expect(try #require(model.afPointScores[focused.id]) > 0)
-        #expect(model.afPointScores[other.id] == nil)
-        #expect(model.sortedByAFPointSharpness([other, focused]).first?.id == focused.id)
+        await model.scoreFiles([background, focused])
+        let focusedScore = try #require(model.scores[focused.id])
+        let backgroundScore = try #require(model.scores[background.id])
+        #expect(focusedScore > 0)
+        #expect(backgroundScore == 0, "A textureless AF neighbourhood has no measurable focus")
+        #expect(model.sortedBySharpness([background, focused]).first?.id == focused.id)
+        #expect(model.breakdowns[focused.id]?.focusRatio == focusedScore)
     }
 
     @Test(.tags(.threadSafety), .timeLimit(.minutes(1)))

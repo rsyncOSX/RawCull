@@ -184,8 +184,8 @@ struct ScanStatsSheetView: View {
                     let maxScore = scores.max() ?? 0
 
                     minorInfoRow("Scored", "\(scored) of \(total)")
-                    minorInfoRow("Mean score", String(format: "%.1f", mean))
-                    minorInfoRow("Range", String(format: "%.1f – %.1f", minScore, maxScore))
+                    minorInfoRow("Mean focus ratio", String(format: "%.2f", mean))
+                    minorInfoRow("Range", String(format: "%.2f – %.2f", minScore, maxScore))
                 }
             }
             .font(.caption)

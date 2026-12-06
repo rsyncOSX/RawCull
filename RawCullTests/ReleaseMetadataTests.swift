@@ -119,7 +119,7 @@ struct ReleaseMetadataTests {
             .map(String.init)
             .filter { $0.hasPrefix("|") }
 
-        #expect(resolved.pins.count == 24)
+        #expect(resolved.pins.count == 25)
         for pin in resolved.pins {
             let expectedPin = pin.state.version ?? pin.state.revision
             let matchingRows = tableRows.filter { row in

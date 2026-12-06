@@ -10,15 +10,15 @@ import RawCullCore
 
 @Observable @MainActor
 final class SharpnessScoringModel {
-    /// Sharpness scores keyed by FileItem.id. Wholesale-replaced at the end
-    /// of a scoring run; incremental inserts happen only when loading
-    /// persisted scores. `didSet` refreshes `maxScore` so read sites in view
-    /// bodies are O(1) instead of re-sorting the full score set per cell.
+    /// The single sharpness key, keyed by FileItem.id: PhotoAnalysisKit's
+    /// gain-invariant focus ratio (0…1, higher is sharper), measured around the
+    /// AF point, else the salient subject, else the frame. Grid sorting, badges
+    /// and burst winners all use it. It is only meaningful between frames of the
+    /// same scene, so consumers compare it within a burst
+    /// (`burstRelativeScore`, `sortedBySharpness`, `rankBursts`), never as a
+    /// catalog-wide absolute. Wholesale-replaced at the end of a scoring run.
     var scores: [UUID: Float] = [:] {
-        didSet {
-            recomputeMaxScore()
-            scoreRevision &+= 1
-        }
+        didSet { scoreRevision &+= 1 }
     }
 
     private(set) var scoreRevision: Int = 0
@@ -26,9 +26,6 @@ final class SharpnessScoringModel {
     /// provenance is unknown, so callers must not treat the scores as matching
     /// any particular signature.
     private(set) var scoresSignature: SharpnessScoringSignature?
-    /// AF-center measurements used exclusively for catalog/Grid View ordering.
-    var afPointScores: [UUID: Float] = [:]
-
     private(set) var saliencyRevision: UInt64 = 0
     var saliencyInfo: [UUID: SaliencyInfo] = [:] {
         didSet { saliencyRevision &+= 1 }
@@ -46,32 +43,6 @@ final class SharpnessScoringModel {
     var scoringProgress: Int = 0
     var scoringTotal: Int = 0
     var scoringEstimatedSeconds: Int = 0
-
-    /// Normalization denominator for sharpness badges / percentiles. Stored
-    /// (not computed) so each ImageItemView read is O(1); recomputed only on
-    /// `scores` mutation via `didSet`.
-    private(set) var maxScore: Float = 1.0
-
-    /// Normalization denominator used by UI badges:
-    ///   n <  2 → the lone score itself (or 1.0 as a safe default)
-    ///   n < 10 → the raw max (too few samples for a stable percentile)
-    ///   n ≥ 10 → the 90-th percentile, so a single outlier cannot compress
-    ///            every other badge toward zero.
-    /// 1e-6 floor prevents division-by-zero in the consumers.
-    private func recomputeMaxScore() {
-        guard scores.count >= 2 else {
-            maxScore = max(scores.values.first ?? 1.0, 1e-6)
-            return
-        }
-        var sorted = Array(scores.values)
-        sorted.sort()
-        guard sorted.count >= 10 else {
-            maxScore = max(sorted.last ?? 1e-6, 1e-6)
-            return
-        }
-        let k = Int(Float(sorted.count - 1) * 0.90)
-        maxScore = max(sorted[k], 1e-6)
-    }
 
     private var _scoringTask: Task<Void, Never>?
     private var _calibrationTask: Task<Bool, Never>?
@@ -139,7 +110,6 @@ final class SharpnessScoringModel {
         isCalibratingSharpnessScoring = false
         scores = [:]
         scoresSignature = nil
-        afPointScores = [:]
         saliencyInfo = [:]
         breakdowns = [:]
         scoringProgress = 0
@@ -258,7 +228,6 @@ final class SharpnessScoringModel {
         scoringEstimatedSeconds = 0
         scores = [:]
         scoresSignature = nil
-        afPointScores = [:]
         saliencyInfo = [:]
         breakdowns = [:]
         scoringCompletionTimes = []
@@ -331,13 +300,6 @@ final class SharpnessScoringModel {
                 },
             )
 
-            self.afPointScores = Dictionary(uniqueKeysWithValues: files.compactMap { file in
-                Self.afPointScore(
-                    from: self.breakdowns[file.id],
-                    normalizedAFPoint: file.afFocusNormalized,
-                ).map { (file.id, $0) }
-            })
-
             self.sortBySharpness = true
             self.scoringProgress = 0
             self.scoringTotal = 0
@@ -354,63 +316,101 @@ final class SharpnessScoringModel {
         }
     }
 
-    /// Older burst caches contain blended scores only. Fill missing AF evidence
-    /// without replacing those scores or changing the recommended burst winner.
-    func loadMissingAFPointScores(for files: [FileItem]) async {
-        let pending = files.filter { Self.hasValidAFPoint($0.afFocusNormalized) && afPointScores[$0.id] == nil }
-        guard !pending.isEmpty, !isScoring else { return }
-        let signature = scoringSignature
-        let requests = pending.map { file in
-            RawCullPhotoAnalysisRequest(id: file.id, file: RawCullPhotoAnalysisFile(
-                url: file.url, iso: file.exifData?.isoValue ?? 400,
-                aperture: file.exifData?.apertureValue, normalizedAFPoint: file.afFocusNormalized,
-            ))
+    // MARK: - Burst-relative comparison
+
+    /// Best score per burst group among scored frames.
+    nonisolated static func bestScores(
+        scores: [UUID: Float],
+        burstGroupLookup: [UUID: Int],
+    ) -> [Int: Float] {
+        var best: [Int: Float] = [:]
+        for (id, score) in scores where score.isFinite {
+            guard let group = burstGroupLookup[id] else { continue }
+            best[group] = max(best[group] ?? 0, score)
         }
-        let access = RawCullCatalogAccess.shared.retainAccess(for: pending.map(\.url))
-        defer { withExtendedLifetime(access) {} }
-        guard let results = await analysisAdapter.analyzeBatch(
-            requests: requests, configuration: effectiveFocusConfig,
-            maximumPixelSize: effectiveThumbnailMaxPixelSize, source: scoringSource,
-            maximumConcurrentTasks: effectiveMaxConcurrentScoringTasks,
-        ), !Task.isCancelled, signature == scoringSignature else { return }
-        let points = Dictionary(uniqueKeysWithValues: pending.compactMap { file -> (UUID, CGPoint)? in
-            guard let point = file.afFocusNormalized else { return nil }
-            return (file.id, point)
-        })
-        for result in results {
-            if let score = Self.afPointScore(from: result.breakdown, normalizedAFPoint: points[result.id]) {
-                afPointScores[result.id] = score
-            }
-        }
+        return best
     }
 
-    /// Use the small AF-center region only. Wider regions can contain sharp
-    /// backgrounds or nearby feathers while the intended eye is soft. The
-    /// adaptive display mask is intentionally not used as a numeric threshold.
-    nonisolated static func afPointScore(
-        from breakdown: SharpnessBreakdown?,
-        normalizedAFPoint point: CGPoint?,
+    /// This frame's score as a fraction of the best frame in its burst, or nil
+    /// when the frame is unscored, not in a burst, or its burst has fewer than
+    /// two scored frames — then there is nothing to compare against.
+    nonisolated static func burstRelativeScore(
+        for id: UUID,
+        scores: [UUID: Float],
+        burstGroupLookup: [UUID: Int],
     ) -> Float? {
-        guard hasValidAFPoint(point),
-              let score = breakdown?.focusEvidence?.afCenterScore,
-              score.isFinite, score > 1e-6
+        guard let score = scores[id], score.isFinite,
+              let group = burstGroupLookup[id]
         else { return nil }
-        return score
+        var best: Float = 0
+        var scoredCount = 0
+        for (otherID, otherGroup) in burstGroupLookup where otherGroup == group {
+            guard let other = scores[otherID], other.isFinite else { continue }
+            scoredCount += 1
+            best = max(best, other)
+        }
+        guard scoredCount >= 2, best > 1e-6 else { return nil }
+        return min(max(score / best, 0), 1)
     }
 
-    nonisolated static func hasValidAFPoint(_ point: CGPoint?) -> Bool {
-        guard let point else { return false }
-        return point.x.isFinite && point.y.isFinite
-            && (0 ... 1).contains(point.x) && (0 ... 1).contains(point.y)
+    /// Orders frames by sharpness within each burst. Bursts keep the position of
+    /// their first frame in `files`, so the catalog is never reordered across
+    /// unrelated scenes by a number that is not comparable between them. With no
+    /// burst grouping available, all of `files` is treated as one burst.
+    /// Unscored frames go last in their burst; ties keep the incoming order.
+    func sortedBySharpness(_ files: [FileItem], burstGroupLookup: [UUID: Int] = [:]) -> [FileItem] {
+        Self.sortedBySharpness(files, scores: scores, burstGroupLookup: burstGroupLookup)
     }
 
-    /// Preserve the incoming catalog order for ties and unknown measurements.
-    func sortedByAFPointSharpness(_ files: [FileItem]) -> [FileItem] {
-        files.enumerated().sorted { lhs, rhs in
-            let left = afPointScores[lhs.element.id] ?? -1
-            let right = afPointScores[rhs.element.id] ?? -1
-            return left == right ? lhs.offset < rhs.offset : left > right
-        }.map(\.element)
+    nonisolated static func sortedBySharpness(
+        _ files: [FileItem],
+        scores: [UUID: Float],
+        burstGroupLookup: [UUID: Int],
+    ) -> [FileItem] {
+        func bySharpness(_ members: [(offset: Int, element: FileItem)]) -> [FileItem] {
+            members.sorted { lhs, rhs in
+                let left = scores[lhs.element.id] ?? -1
+                let right = scores[rhs.element.id] ?? -1
+                return left == right ? lhs.offset < rhs.offset : left > right
+            }.map(\.element)
+        }
+        let indexed = Array(files.enumerated())
+        guard !burstGroupLookup.isEmpty else { return bySharpness(indexed) }
+
+        // Frames outside any burst are their own group.
+        enum GroupKey: Hashable { case burst(Int), single(UUID) }
+        var order: [GroupKey] = []
+        var members: [GroupKey: [(offset: Int, element: FileItem)]] = [:]
+        for entry in indexed {
+            let key = burstGroupLookup[entry.element.id].map(GroupKey.burst) ?? .single(entry.element.id)
+            if members[key] == nil { order.append(key) }
+            members[key, default: []].append(entry)
+        }
+        return order.flatMap { bySharpness(members[$0] ?? []) }
+    }
+
+    /// Ranks bursts with each burst's sharpness normalised by its own best
+    /// frame, so the recommendation never depends on other scenes in the catalog.
+    nonisolated static func rankBursts(
+        groups: [BurstGroup],
+        filesByID: [UUID: RawCullFileItem],
+        scores: [UUID: Float],
+        saliencyInfo: [UUID: SaliencyInfo],
+        boundaryEvidence: [BurstBoundaryEvidence],
+        reviewStates: [Int: BurstReviewState] = [:],
+    ) -> [BurstAnalysisResult] {
+        groups.map { group in
+            let best = group.fileIDs.compactMap { scores[$0] }.filter(\.isFinite).max() ?? 0
+            return BurstRankingEngine.rankGroup(
+                group,
+                filesByID: filesByID,
+                scores: scores,
+                maxScore: max(best, 1e-6),
+                saliencyInfo: saliencyInfo,
+                boundaryEvidence: boundaryEvidence,
+                reviewState: reviewStates[group.id] ?? .none,
+            )
+        }
     }
 
     private struct ScoringRequest: Equatable {
@@ -453,13 +453,11 @@ final class SharpnessScoringModel {
     /// under, so later reuse checks can reject scores from another configuration.
     func restoreScores(
         _ restoredScores: [UUID: Float],
-        afPointScores restoredAFPointScores: [UUID: Float],
         saliency restoredSaliency: [UUID: SaliencyInfo],
         signature: SharpnessScoringSignature,
     ) {
         scores = restoredScores
         scoresSignature = signature
-        afPointScores = restoredAFPointScores
         saliencyInfo = restoredSaliency
     }
 
@@ -470,7 +468,6 @@ final class SharpnessScoringModel {
         _ files: [FileItem],
         preloadedScores: [UUID: Float],
         preloadedSaliency: [UUID: SaliencyInfo],
-        preloadedAFPointScores: [UUID: Float] = [:],
         signature: SharpnessScoringSignature? = nil,
     ) {
         guard !files.isEmpty else {
@@ -491,12 +488,8 @@ final class SharpnessScoringModel {
         scoresSignature = signature ?? scoringSignature
         saliencyInfo = preloadedSaliency.filter { validIDs.contains($0.key) }
         breakdowns = [:]
-        let validAFIDs = Set(files.filter { Self.hasValidAFPoint($0.afFocusNormalized) }.map(\.id))
-        afPointScores = preloadedAFPointScores.filter {
-            validAFIDs.contains($0.key) && $0.value.isFinite && $0.value > 1e-6
-        }
 
-        sortBySharpness = !afPointScores.isEmpty
+        sortBySharpness = !scores.isEmpty
         scoringProgress = 0
         scoringTotal = 0
         scoringEstimatedSeconds = 0

@@ -7,7 +7,7 @@ struct BurstWorkspaceHeader: View {
     let burstWorkflow: BurstWorkflowController
     let similarityFeature: RawCullSimilarityFeature
     let groupID: Int
-    @Binding var sortByAFPoint: Bool
+    @Binding var sortBySharpness: Bool
 
     private var burstNumber: Int {
         (similarityFeature.burstGroups.firstIndex { $0.id == groupID } ?? groupID) + 1
@@ -36,9 +36,9 @@ struct BurstWorkspaceHeader: View {
             Spacer()
 
             if groupID != -1 {
-                Picker(selection: $sortByAFPoint) {
+                Picker(selection: $sortBySharpness) {
                     Text("Best frame").tag(false)
-                    Text("AF-point sharpness").tag(true)
+                    Text("Sharpness").tag(true)
                 } label: {
                     Text("Sort burst")
                 }
@@ -46,7 +46,7 @@ struct BurstWorkspaceHeader: View {
                 .controlSize(.small)
                 .frame(width: 290)
                 .fixedSize(horizontal: false, vertical: true)
-                .help("Change the display order. AF-point sharpness places frames without a usable focus-point measurement last.")
+                .help("Change the display order. Sharpness orders frames by focus around the AF point, else the subject, strongest first.")
             }
 
             BurstAssessmentButton(

@@ -20,8 +20,7 @@ struct BurstCullingWorkspaceView: View {
     @Environment(AIAssessmentNavigation.self) private var assessmentNavigation: AIAssessmentNavigation?
     @State private var keyboardScope = ReviewKeyboardScope()
     @State private var session = BurstWorkspaceSessionModel()
-    @State private var sortByAFPoint = false
-    @State private var isLoadingAFPointScores = false
+    @State private var sortBySharpness = false
 
     private struct PeopleRankingRequest: Equatable, Sendable {
         let groupID: Int
@@ -132,9 +131,9 @@ struct BurstCullingWorkspaceView: View {
                 BurstWorkspaceHeader(
                     catalog: catalog, burstWorkflow: burstWorkflow,
                     similarityFeature: similarityFeature,
-                    groupID: groupID, sortByAFPoint: $sortByAFPoint,
+                    groupID: groupID, sortBySharpness: $sortBySharpness,
                 )
-                if groupID != -1, !sortByAFPoint {
+                if groupID != -1, !sortBySharpness {
                     peopleRankingButton
                         .padding(.trailing, 12)
                 }
@@ -152,11 +151,6 @@ struct BurstCullingWorkspaceView: View {
                 .controlSize(.small)
                 .accessibilityValue(showCloseUps ? "Shown" : "Hidden")
                 .padding(.trailing, 16)
-            }
-            if isLoadingAFPointScores {
-                ProgressView("Measuring AF-point sharpness…")
-                    .controlSize(.small)
-                    .padding(.bottom, 8)
             }
             Divider()
 
@@ -227,7 +221,7 @@ struct BurstCullingWorkspaceView: View {
                         )
                     },
                 )
-                .id(sortByAFPoint)
+                .id(sortBySharpness)
             }
         }
         .background(Color(nsColor: .windowBackgroundColor))
@@ -263,12 +257,8 @@ struct BurstCullingWorkspaceView: View {
         .task(id: subjectOutlineTaskID) {
             await loadSubjectOutline()
         }
-        .task(id: sortByAFPoint && groupID != -1 ? groupID : nil) {
-            guard sortByAFPoint, groupID != -1 else { return }
-            isLoadingAFPointScores = true
-            defer { isLoadingAFPointScores = false }
-            await sharpnessModel.loadMissingAFPointScores(for: files)
-            guard !Task.isCancelled, sortByAFPoint else { return }
+        .task(id: sortBySharpness && groupID != -1 ? groupID : nil) {
+            guard sortBySharpness, groupID != -1 else { return }
             selection.selectedFileID = files.first?.id
         }
         .task(id: imageLoadKey) {
@@ -322,7 +312,7 @@ struct BurstCullingWorkspaceView: View {
         .onChange(of: sharpnessModel.effectiveFocusConfig) { _, _ in
             session.invalidateFocusAnalysis()
         }
-        .onChange(of: sortByAFPoint) { _, _ in
+        .onChange(of: sortBySharpness) { _, _ in
             selection.selectedFileID = files.first?.id
         }
         .onChange(of: viewportState.showFocusPoints, initial: true) { _, enabled in
@@ -423,8 +413,8 @@ struct BurstCullingWorkspaceView: View {
 
     private var files: [FileItem] {
         let baseline = bestFrameFiles
-        if groupID != -1, sortByAFPoint {
-            return sharpnessModel.sortedByAFPointSharpness(baseline)
+        if groupID != -1, sortBySharpness {
+            return sharpnessModel.sortedBySharpness(baseline)
         }
         if peopleRequest == PeopleRankingRequest(groupID: groupID, urls: baseline.map(\.url)),
            let peopleCandidate {

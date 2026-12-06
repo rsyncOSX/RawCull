@@ -47,7 +47,7 @@ struct ZoomCullingMetadataTests {
         let metadata = ZoomCullingMetadata(
             sharpness: ZoomCullingMetadata.Sharpness(
                 score: 0.8,
-                maxScore: 1,
+                burstRelative: 0.9,
                 breakdown: breakdown,
             ),
             normalizedAFPoint: CGPoint(x: 0.4, y: 0.6),
@@ -62,7 +62,6 @@ struct ZoomCullingMetadataTests {
                 score: 0.27,
             ),
             clipSimilarity: .distance(0.12),
-            afCenterSortKey: ZoomCullingMetadata.AFCenterSortKey(score: 0.42, rank: 1, count: 29),
         )
 
         #expect(metadata.decisionRows.map { $0.id } == [
@@ -70,7 +69,6 @@ struct ZoomCullingMetadataTests {
             "focusIssue",
             "subjectDetail",
             "afPoint",
-            "afCenterSort",
             "burstDecision",
             "clipSemanticMatch",
             "clipSimilarity"

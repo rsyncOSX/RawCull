@@ -269,7 +269,6 @@ extension CatalogController {
             catalog.files,
             preloadedScores: sharpnessModel.scores,
             preloadedSaliency: sharpnessModel.saliencyInfo,
-            preloadedAFPointScores: sharpnessModel.afPointScores,
         )
         onCatalogRatingsReady?(url)
 
@@ -482,7 +481,7 @@ extension CatalogController {
             result = result.filter { ratings.passesRatingFilter($0) }
         }
         if sharpnessModel.sortBySharpness {
-            result = sharpnessModel.sortedByAFPointSharpness(result)
+            result = sharpnessModel.sortedBySharpness(result, burstGroupLookup: similarityModel.burstGroupLookup)
         }
         return result
     }

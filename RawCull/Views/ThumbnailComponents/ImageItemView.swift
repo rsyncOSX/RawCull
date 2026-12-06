@@ -9,6 +9,9 @@ import OSLog
 import RawCullCore
 import SwiftUI
 
+/// Label for a frame's sharpness relative to the sharpest frame in its burst
+/// (`score / maxScore`). It is not an absolute quality judgement: in a burst
+/// where every frame is soft, the best of them is still labelled sharp.
 enum SharpnessLabel {
     case sharp
     case good

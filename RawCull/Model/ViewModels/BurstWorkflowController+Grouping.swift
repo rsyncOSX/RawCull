@@ -538,11 +538,10 @@ extension BurstWorkflowController {
         reviewStates: [Int: BurstReviewState],
     ) -> [BurstAnalysisResult] {
         let filesByID = Dictionary(uniqueKeysWithValues: files.map { ($0.id, $0) })
-        return BurstRankingEngine.rank(
+        return SharpnessScoringModel.rankBursts(
             groups: similarityModel.burstGroups.filter { $0.fileIDs.count > 1 },
             filesByID: filesByID,
             scores: sharpnessModel.scores,
-            maxScore: sharpnessModel.maxScore,
             saliencyInfo: sharpnessModel.saliencyInfo,
             boundaryEvidence: similarityModel.burstBoundaryEvidence,
             reviewStates: reviewStates,

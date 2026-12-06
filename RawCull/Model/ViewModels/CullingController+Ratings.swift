@@ -33,7 +33,6 @@ extension CullingController {
         sharpnessModel.applyPreloadedScores(
             catalog.files, preloadedScores: sharpnessModel.scores,
             preloadedSaliency: sharpnessModel.saliencyInfo,
-            preloadedAFPointScores: sharpnessModel.afPointScores,
         )
         let candidates = catalog.catalogDisplayCandidates.isEmpty
             ? catalog.sortOrder.sorted(catalog.files).filter { catalog.searchText.isEmpty || $0.name.localizedCaseInsensitiveContains(catalog.searchText) }

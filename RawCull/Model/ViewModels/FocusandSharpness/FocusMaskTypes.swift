@@ -58,6 +58,11 @@ nonisolated struct SharpnessBreakdown: Equatable, Sendable {
     var focusMaskRegionSource: FocusMaskRegionSource?
     var focusMaskVisualThreshold: Float?
     var focusEvidence: FocusEvidence?
+    /// Gain-invariant focus ratio (0…1) — RawCull's ranking key. See
+    /// `SharpnessScoringModel.scores`.
+    var focusRatio: Float?
+    /// Noise σ measured in the image when measured noise compensation is on.
+    var measuredNoiseSigma: Float?
     var scoringSource: SharpnessScoringSource = .embeddedPreview
 
     init(
@@ -72,6 +77,8 @@ nonisolated struct SharpnessBreakdown: Equatable, Sendable {
         focusMaskRegionSource: FocusMaskRegionSource? = nil,
         focusMaskVisualThreshold: Float? = nil,
         focusEvidence: FocusEvidence? = nil,
+        focusRatio: Float? = nil,
+        measuredNoiseSigma: Float? = nil,
         scoringSource: SharpnessScoringSource = .embeddedPreview,
     ) {
         self.finalScore = finalScore
@@ -85,6 +92,8 @@ nonisolated struct SharpnessBreakdown: Equatable, Sendable {
         self.focusMaskRegionSource = focusMaskRegionSource
         self.focusMaskVisualThreshold = focusMaskVisualThreshold
         self.focusEvidence = focusEvidence
+        self.focusRatio = focusRatio
+        self.measuredNoiseSigma = measuredNoiseSigma
         self.scoringSource = scoringSource
     }
 
@@ -104,6 +113,8 @@ nonisolated struct SharpnessBreakdown: Equatable, Sendable {
             focusMaskRegionSource: breakdown.focusMaskRegionSource,
             focusMaskVisualThreshold: breakdown.focusMaskVisualThreshold,
             focusEvidence: breakdown.focusEvidence,
+            focusRatio: breakdown.focusRatio,
+            measuredNoiseSigma: breakdown.measuredNoiseSigma,
             scoringSource: scoringSource,
         )
     }

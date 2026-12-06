@@ -119,11 +119,10 @@ final class BurstAnalysisCoordinator {
 
         callbacks.updateProgress(BurstAnalysisProgress(step: .ranking))
         let filesByID = Dictionary(uniqueKeysWithValues: files.map { ($0.id, $0) })
-        let rankings = BurstRankingEngine.rank(
+        let rankings = SharpnessScoringModel.rankBursts(
             groups: similarityModel.burstGroups.filter { $0.fileIDs.count > 1 },
             filesByID: filesByID,
             scores: sharpnessModel.scores,
-            maxScore: sharpnessModel.maxScore,
             saliencyInfo: sharpnessModel.saliencyInfo,
             boundaryEvidence: similarityModel.burstBoundaryEvidence,
             reviewStates: restoredReviewStates,

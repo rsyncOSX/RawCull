@@ -23,15 +23,15 @@ struct SharpnessControlsView: View {
         } label: {
             if sharpnessModel.isScoring {
                 Label("Scoring…", systemImage: "scope")
-            } else if sharpnessModel.afPointScores.isEmpty {
-                Label("Score AF Sharpness", systemImage: "scope")
+            } else if sharpnessModel.scores.isEmpty {
+                Label("Score Sharpness", systemImage: "scope")
             } else {
                 Label("Re-score", systemImage: "scope")
             }
         }
         .font(.caption)
         .disabled(sharpnessModel.isScoring || catalogController.sharpnessScoringTargetCount == 0)
-        .help("Measure detail around the recorded AF point for \(catalogController.sharpnessScoringTargetDescription). Photos without usable AF detail sort last.")
+        .help("Measure focus around the recorded AF point, else the detected subject, for \(catalogController.sharpnessScoringTargetDescription). Scores are compared within each burst.")
 
         // Cancel button — only visible while scoring
         if sharpnessModel.isScoring {
@@ -46,17 +46,17 @@ struct SharpnessControlsView: View {
             .transition(.opacity.combined(with: .scale(scale: 0.9)))
         }
 
-        // Sort toggle — requires an actual AF measurement. Legacy combined scores cannot rank AF detail.
-        if !sharpnessModel.afPointScores.isEmpty, !sharpnessModel.isScoring {
+        // Sort toggle — orders frames within each burst; bursts keep their catalog position.
+        if !sharpnessModel.scores.isEmpty, !sharpnessModel.isScoring {
             Toggle(isOn: Bindable(sharpnessModel).sortBySharpness) {
-                Label("AF-point sharpness", systemImage: "arrow.up.arrow.down")
+                Label("Sharpness", systemImage: "arrow.up.arrow.down")
             }
             .toggleStyle(.button)
             .font(.caption)
             .help(
                 sharpnessModel.sortBySharpness
-                    ? "Stop sorting by AF-point sharpness"
-                    : "Sort by detail at the AF point, strongest first. Unknown measurements sort last.",
+                    ? "Stop sorting by sharpness"
+                    : "Sort frames within each burst by focus, sharpest first. Bursts keep their place in the catalog.",
             )
             .onChange(of: sharpnessModel.sortBySharpness) { _, isEnabled in
                 if isEnabled {

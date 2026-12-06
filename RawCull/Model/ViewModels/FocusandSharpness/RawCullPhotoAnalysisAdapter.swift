@@ -19,6 +19,7 @@ nonisolated struct RawCullPhotoAnalysisRequest<Identifier: Sendable>: Sendable {
 
 nonisolated struct RawCullPhotoAnalysisResult<Identifier: Sendable>: Sendable {
     let id: Identifier
+    /// The ranking key, `rankingScore(for:)` — not the package's `finalScore`.
     let score: Float?
     let saliency: SaliencyInfo?
     let breakdown: SharpnessBreakdown?
@@ -172,10 +173,20 @@ nonisolated struct RawCullPhotoAnalysisAdapter: Sendable {
         }
         return RawCullPhotoAnalysisResult(
             id: result.id,
-            score: result.analysis?.score,
+            score: rankingScore(for: result.analysis?.breakdown),
             saliency: saliency,
             breakdown: breakdown,
         )
+    }
+
+    /// The one sharpness value RawCull sorts, badges and picks burst winners by:
+    /// the package's gain-invariant `focusRatio`. Unlike `finalScore` it does not
+    /// rise with exposure or contrast. A breakdown without a ratio had no
+    /// measurable detail in its subject region, so it ranks as 0.
+    static func rankingScore(for breakdown: PhotoAnalysisKit.SharpnessBreakdown?) -> Float? {
+        guard let breakdown else { return nil }
+        guard let ratio = breakdown.focusRatio, ratio.isFinite else { return 0 }
+        return min(max(ratio, 0), 1)
     }
 
     private static func decodeDemosaicedRawThumbnail(

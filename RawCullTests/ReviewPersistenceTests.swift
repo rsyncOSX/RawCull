@@ -209,6 +209,5 @@ struct CullingRecoveryPresentationTests {
         #expect(model.sharpnessModel.scores.count == 99)
         #expect(model.sharpnessModel.scores[photos[0].id] == 0.5)
         #expect(model.sharpnessModel.scores[photos[1].id] == nil)
-        #expect(model.sharpnessModel.maxScore == 0.5)
     }
 }

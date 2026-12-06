@@ -76,24 +76,26 @@ visible while a higher-resolution preview loads.
 
 ## Sharpness sort
 
-**Sort by sharpness** orders the catalog by the AF-center score: how much fine detail
-sits in a small patch at the camera's recorded AF point. It ignores the wider subject on
-purpose, so sharp feathers or background next to a soft eye do not lift a frame. Frames
-without a valid AF point go to the end, and ties keep the catalog order.
+Sharpness is measured as a **focus ratio** (PhotoAnalysisKit `focusRatio`, 0–1): how
+much fine detail an extra blur removes from the area around the camera's recorded AF
+point, or around the detected subject when there is no AF point. Exposure and contrast
+cancel out, so a darker or flatter frame is not marked softer than it is. The same value
+drives the grid sort, the badges and the recommended frame in each burst.
 
-The info panel's Culling section shows the related numbers:
+The value is only comparable between frames of the same scene, so RawCull compares it
+within a burst:
 
-- **Sharpness**: the whole-subject score relative to the catalog's 90th percentile
-  (the highest score when there are fewer than 10 images), capped at 100 %. Several
-  frames can show 100 %, so it groups the sharpest frames rather than ranking them.
-- **AF Point**: where the AF point is in the frame and the detail score around it.
-- **AF Center**: the sort key itself and the frame's place in the sharpness sort,
-  for example `42 % · #1 of 29 in sharpness sort`.
+- **Sort by sharpness** orders frames within each burst, sharpest first. Bursts keep
+  their place in the catalog, and unscored frames go last in their burst.
+- **Sharpness** in the info panel's Culling section is the frame's score relative to the
+  sharpest frame in its burst, for example `Good · 78 % of burst best`. In a burst where
+  every frame is soft, the best of them still reads as sharp. Frames outside a burst
+  show the raw focus ratio instead.
+- **Best frame** in each burst uses the same score, normalised by that burst's best frame.
 
-A high-contrast patch, such as black-and-white wing feathers, can score higher than a
-smooth grey patch that is just as well focused. Check where the AF point landed when
-two frames are close. The histogram in the info panel describes exposure only and
-plays no part in sharpness scoring.
+A burst with a featureless subject area (fog, plain sky) has no measurable focus and its
+frames score 0. The histogram in the info panel describes exposure only and plays no
+part in sharpness scoring.
 
 ## XMP ratings
 
@@ -161,7 +163,7 @@ Remote dependencies are pinned in [`Package.resolved`](RawCull.xcodeproj/project
 | `eventsource` | `1.6.0` |
 | `parsersyncoutput` | `1.0.2` |
 | `photoaikit` | `3.1.0` |
-| `photoanalysiskit` | `1.4.1` |
+| `photoanalysiskit` | `1.4.2` |
 | `photoevidencekit` | `1.1.5` |
 | `rawcullcore` | `1.1.5` |
 | `rawparserkit` | `1.3.3` |

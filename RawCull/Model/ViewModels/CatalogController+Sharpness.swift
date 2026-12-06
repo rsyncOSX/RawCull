@@ -143,7 +143,6 @@ extension CatalogController {
                 scoringSignature: signature,
                 fileSize: file.size,
                 modificationDate: file.dateModified,
-                afPointScore: sharpnessModel.afPointScores[file.id],
             )
         }
         ratings.cullingModel.mergeScoringResults(results, in: catalog)
@@ -157,7 +156,6 @@ extension CatalogController {
         }, uniquingKeysWith: { first, _ in first })
         let signature = sharpnessModel.scoringSignature
         var scores: [UUID: Float] = [:]
-        var afScores: [UUID: Float] = [:]
         var saliency: [UUID: SaliencyInfo] = [:]
         for file in catalog.files {
             guard let record = recordsByName[file.name],
@@ -168,10 +166,6 @@ extension CatalogController {
             if let score = record.sharpnessScore, score.isFinite {
                 scores[file.id] = score
             }
-            if let score = record.afPointSharpnessScore,
-               SharpnessScoringModel.hasValidAFPoint(file.afFocusNormalized), score.isFinite, score > 1e-6 {
-                afScores[file.id] = score
-            }
             if let subject = record.saliencySubject {
                 saliency[file.id] = SaliencyInfo(subjectLabel: subject)
             }
@@ -180,7 +174,6 @@ extension CatalogController {
         // every insertion. Empty results also remove stale restored evidence.
         sharpnessModel.restoreScores(
             scores,
-            afPointScores: afScores,
             saliency: saliency,
             signature: signature,
         )

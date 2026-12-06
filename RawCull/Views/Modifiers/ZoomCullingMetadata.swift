@@ -4,17 +4,12 @@ import RawCullCore
 
 struct ZoomCullingMetadata: Equatable {
     struct Sharpness: Equatable {
+        /// Focus ratio, the ranking key (0…1).
         let score: Float?
-        let maxScore: Float
+        /// `score` as a fraction of the sharpest frame in the same burst; nil
+        /// outside a burst, where there is nothing to compare against.
+        let burstRelative: Float?
         let breakdown: SharpnessBreakdown?
-    }
-
-    /// The AF-center detail score used as the key for "sort by sharpness",
-    /// with this file's position among all files that have one.
-    struct AFCenterSortKey: Equatable {
-        let score: Float
-        let rank: Int
-        let count: Int
     }
 
     struct BurstDecision: Equatable {
@@ -39,7 +34,6 @@ struct ZoomCullingMetadata: Equatable {
     let burstDecision: BurstDecision?
     let clipSemanticMatch: CLIPSemanticMatch?
     let clipSimilarity: CLIPSimilarity?
-    var afCenterSortKey: AFCenterSortKey? = nil
 
     @MainActor
     static func make(
@@ -57,7 +51,11 @@ struct ZoomCullingMetadata: Equatable {
         return Self(
             sharpness: sharpnessScore == nil && breakdown == nil ? nil : Sharpness(
                 score: sharpnessScore,
-                maxScore: sharpnessModel.maxScore,
+                burstRelative: SharpnessScoringModel.burstRelativeScore(
+                    for: file.id,
+                    scores: sharpnessModel.scores,
+                    burstGroupLookup: similarityFeature.burstGroupLookup,
+                ),
                 breakdown: breakdown,
             ),
             normalizedAFPoint: file.afFocusNormalized,
@@ -78,19 +76,7 @@ struct ZoomCullingMetadata: Equatable {
                 for: file,
                 similarityFeature: similarityFeature,
             ),
-            afCenterSortKey: afCenterSortKey(for: file, sharpnessModel: sharpnessModel),
         )
-    }
-
-    @MainActor
-    private static func afCenterSortKey(
-        for file: FileItem,
-        sharpnessModel: SharpnessScoringModel,
-    ) -> AFCenterSortKey? {
-        let scores = sharpnessModel.afPointScores
-        guard let score = scores[file.id], score.isFinite else { return nil }
-        let rank = scores.values.reduce(1) { $1 > score ? $0 + 1 : $0 }
-        return AFCenterSortKey(score: score, rank: rank, count: scores.count)
     }
 
     @MainActor
@@ -122,7 +108,6 @@ extension ZoomCullingMetadata {
             focusIssueRow,
             subjectDetailRow,
             afPointRow,
-            afCenterSortRow,
             burstDecisionRow,
             clipSemanticMatchRow,
             clipSimilarityRow
@@ -133,16 +118,20 @@ extension ZoomCullingMetadata {
     private var sharpnessRow: MetadataRow? {
         guard let sharpness,
               let score = sharpness.score,
-              score.isFinite,
-              sharpness.maxScore.isFinite,
-              sharpness.maxScore > 0
+              score.isFinite
         else { return nil }
 
-        let normalizedScore = min(max(score / sharpness.maxScore, 0), 1)
+        guard let relative = sharpness.burstRelative else {
+            return MetadataRow(
+                id: "sharpness",
+                label: "Sharpness",
+                value: "Focus \(decimal(score)) · no burst to compare",
+            )
+        }
         return MetadataRow(
             id: "sharpness",
             label: "Sharpness",
-            value: "\(sharpnessTitle(score: score, maxScore: sharpness.maxScore)) · \(percent(normalizedScore))",
+            value: "\(sharpnessTitle(burstRelative: relative)) · \(percent(relative)) of burst best",
         )
     }
 
@@ -198,16 +187,6 @@ extension ZoomCullingMetadata {
         )
     }
 
-    private var afCenterSortRow: MetadataRow? {
-        guard let afCenterSortKey else { return nil }
-        return MetadataRow(
-            id: "afCenterSort",
-            label: "AF Center",
-            value: "\(percent(afCenterSortKey.score)) · #\(afCenterSortKey.rank) of \(afCenterSortKey.count) in sharpness sort",
-            allowsMultipleLines: true,
-        )
-    }
-
     private var burstDecisionRow: MetadataRow? {
         guard let burstDecision else { return nil }
         var parts = ["#\(burstDecision.rank) of \(burstDecision.count)"]
@@ -257,8 +236,8 @@ extension ZoomCullingMetadata {
         }
     }
 
-    private func sharpnessTitle(score: Float, maxScore: Float) -> String {
-        switch SharpnessLabel(score: score, maxScore: maxScore) {
+    private func sharpnessTitle(burstRelative: Float) -> String {
+        switch SharpnessLabel(score: burstRelative, maxScore: 1) {
         case .sharp: "Sharp"
         case .good: "Good"
         case .check: "Check"

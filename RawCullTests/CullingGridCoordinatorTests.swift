@@ -380,7 +380,6 @@ struct CullingGridCoordinatorTests {
 
         #expect(replacementRevision == initialRevision + 1)
         #expect(model.scoreRevision == replacementRevision + 1)
-        #expect(model.maxScore == 0.7)
     }
 
     @Test(.tags(.smoke))

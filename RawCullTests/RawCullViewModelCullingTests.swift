@@ -121,16 +121,14 @@ struct RawCullViewModelCullingTests {
     }
 
     @Test
-    func `enabling AF sharpness sorting selects strongest AF detail despite combined scores`() async {
+    func `enabling sharpness sorting selects the sharpest frame`() async {
         let viewModel = makeRawCullViewModel()
         let softest = makeCullingTestFile("A-softest.ARW")
         let sharpest = makeCullingTestFile("B-sharpest.ARW")
         let middle = makeCullingTestFile("C-middle.ARW")
         viewModel.catalog.files = [softest, sharpest, middle]
         viewModel.selection.selectedFileID = softest.id
-        // Deliberately reverse the combined scores: catalog order must follow AF detail.
-        viewModel.sharpnessModel.scores = [softest.id: 0.9, sharpest.id: 0.1, middle.id: 0.5]
-        viewModel.sharpnessModel.afPointScores = [softest.id: 0.1, sharpest.id: 0.9, middle.id: 0.5]
+        viewModel.sharpnessModel.scores = [softest.id: 0.1, sharpest.id: 0.9, middle.id: 0.5]
         viewModel.sharpnessModel.sortBySharpness = true
 
         await viewModel.catalogController.handleSharpnessSortingChange(isEnabled: true)
