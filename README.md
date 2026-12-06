@@ -85,8 +85,12 @@ drives the grid sort, the badges and the recommended frame in each burst.
 The value is only comparable between frames of the same scene, so RawCull compares it
 within a burst:
 
-- **Sort by sharpness** orders frames within each burst, sharpest first. Bursts keep
-  their place in the catalog, and unscored frames go last in their burst.
+- **Sort by sharpness** has two orders, chosen in the menu next to the button:
+  - **Best per burst first** (default): every burst's sharpest frame on top, in catalog
+    order, then every burst's second-sharpest, and so on. Frames outside a burst follow,
+    and unscored frames go last.
+  - **Within each burst**: bursts keep their place in the catalog and frames are sorted
+    inside them, sharpest first; unscored frames go last in their burst.
 - **Sharpness** in the info panel's Culling section is the frame's score relative to the
   sharpest frame in its burst, for example `Good · 78 % of burst best`. In a burst where
   every frame is soft, the best of them still reads as sharp. Frames outside a burst

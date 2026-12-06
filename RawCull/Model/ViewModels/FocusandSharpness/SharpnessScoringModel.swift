@@ -34,6 +34,7 @@ final class SharpnessScoringModel {
     var breakdowns: [UUID: SharpnessBreakdown] = [:]
     var isScoring: Bool = false
     var sortBySharpness: Bool = false
+    var sharpnessSortMode: SharpnessSortMode = .bestOfBurstFirst
     var photoType: SharpnessPhotoType = .auto
     var scoringQuality: SharpnessScoringQuality = .fast
     var scoringSource: SharpnessScoringSource = .embeddedPreview
@@ -360,6 +361,66 @@ final class SharpnessScoringModel {
     /// Unscored frames go last in their burst; ties keep the incoming order.
     func sortedBySharpness(_ files: [FileItem], burstGroupLookup: [UUID: Int] = [:]) -> [FileItem] {
         Self.sortedBySharpness(files, scores: scores, burstGroupLookup: burstGroupLookup)
+    }
+
+    /// The catalog grid order for the current `sharpnessSortMode`.
+    func sortedForCatalog(_ files: [FileItem], burstGroupLookup: [UUID: Int]) -> [FileItem] {
+        switch sharpnessSortMode {
+        case .withinBurst:
+            Self.sortedBySharpness(files, scores: scores, burstGroupLookup: burstGroupLookup)
+        case .bestOfBurstFirst:
+            Self.sortedBestOfBurstFirst(files, scores: scores, burstGroupLookup: burstGroupLookup)
+        }
+    }
+
+    /// Orders frames by their sharpness rank inside their own burst: every
+    /// burst's sharpest frame first, then every burst's second-sharpest, and so
+    /// on. Within one rank, bursts keep their catalog order. This puts the likely
+    /// keepers on top without comparing raw scores between different scenes.
+    /// Frames outside any burst follow in catalog order; unscored frames go last.
+    /// With no burst grouping available, all of `files` is treated as one burst.
+    nonisolated static func sortedBestOfBurstFirst(
+        _ files: [FileItem],
+        scores: [UUID: Float],
+        burstGroupLookup: [UUID: Int],
+    ) -> [FileItem] {
+        guard !burstGroupLookup.isEmpty else {
+            return sortedBySharpness(files, scores: scores, burstGroupLookup: [:])
+        }
+        // Burst order = position of each burst's first frame in `files`.
+        var burstOrder: [Int: Int] = [:]
+        var members: [Int: [(offset: Int, element: FileItem)]] = [:]
+        var singles: [FileItem] = []
+        var unscored: [FileItem] = []
+        for (offset, file) in files.enumerated() {
+            guard let score = scores[file.id], score.isFinite else {
+                unscored.append(file)
+                continue
+            }
+            guard let group = burstGroupLookup[file.id] else {
+                singles.append(file)
+                continue
+            }
+            if burstOrder[group] == nil { burstOrder[group] = burstOrder.count }
+            members[group, default: []].append((offset, file))
+        }
+        var ranked: [(rank: Int, burst: Int, offset: Int, file: FileItem)] = []
+        for (group, entries) in members {
+            let sorted = entries.sorted { lhs, rhs in
+                let left = scores[lhs.element.id] ?? 0
+                let right = scores[rhs.element.id] ?? 0
+                return left == right ? lhs.offset < rhs.offset : left > right
+            }
+            for (rank, entry) in sorted.enumerated() {
+                ranked.append((rank, burstOrder[group] ?? 0, entry.offset, entry.element))
+            }
+        }
+        ranked.sort { lhs, rhs in
+            if lhs.rank != rhs.rank { return lhs.rank < rhs.rank }
+            if lhs.burst != rhs.burst { return lhs.burst < rhs.burst }
+            return lhs.offset < rhs.offset
+        }
+        return ranked.map(\.file) + singles + unscored
     }
 
     nonisolated static func sortedBySharpness(

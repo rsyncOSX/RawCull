@@ -208,6 +208,37 @@ struct SharpnessScoringTests {
 
     @Test(.tags(.smoke))
     @MainActor
+    func `best-of-burst-first sort puts each burst's sharpest frame on top`() {
+        let model = SharpnessScoringModel()
+        let files = (0 ..< 7).map { _ in makeSharpnessTestFile() }
+        // Burst 1: files 0, 1, 2. Single: file 3. Burst 2: files 4, 5. Unscored: file 6 (burst 2).
+        let lookup = [
+            files[0].id: 1, files[1].id: 1, files[2].id: 1,
+            files[4].id: 2, files[5].id: 2, files[6].id: 2,
+        ]
+        model.scores = [
+            files[0].id: 0.2, files[1].id: 0.9, files[2].id: 0.6,
+            files[3].id: 0.99,
+            files[4].id: 0.3, files[5].id: 0.4,
+        ]
+        #expect(model.sharpnessSortMode == .bestOfBurstFirst)
+        // Rank 0 of each burst (in burst order), then rank 1, then rank 2,
+        // then singles, then unscored frames.
+        #expect(model.sortedForCatalog(files, burstGroupLookup: lookup).map(\.id) == [
+            files[1].id, files[5].id,
+            files[2].id, files[4].id,
+            files[0].id,
+            files[3].id,
+            files[6].id,
+        ])
+        model.sharpnessSortMode = .withinBurst
+        #expect(model.sortedForCatalog(files, burstGroupLookup: lookup).map(\.id) == [
+            files[1].id, files[2].id, files[0].id, files[3].id, files[5].id, files[4].id, files[6].id,
+        ])
+    }
+
+    @Test(.tags(.smoke))
+    @MainActor
     func `restored scores enable sharpness sorting`() {
         let model = SharpnessScoringModel()
         let file = makeSharpnessTestFile()

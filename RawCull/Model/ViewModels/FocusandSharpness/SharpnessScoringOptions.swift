@@ -140,3 +140,25 @@ enum SharpnessScoringSizeOption: Int, CaseIterable, Identifiable {
         return min(max(value, quality.minimumThumbnailMaxPixelSize), maximumPixelSize)
     }
 }
+
+/// How the catalog grid orders frames when sorting by sharpness. Scores are
+/// only comparable within a burst, so neither mode compares raw scores across
+/// different scenes.
+nonisolated enum SharpnessSortMode: String, CaseIterable, Codable, Identifiable {
+    /// Each burst's sharpest frame first (in catalog order), then each burst's
+    /// second-sharpest, and so on. Frames outside a burst follow.
+    case bestOfBurstFirst
+    /// Bursts keep their catalog position; frames are ordered within each burst.
+    case withinBurst
+
+    var id: String {
+        rawValue
+    }
+
+    var title: String {
+        switch self {
+        case .bestOfBurstFirst: "Best per burst first"
+        case .withinBurst: "Within each burst"
+        }
+    }
+}

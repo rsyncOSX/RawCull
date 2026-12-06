@@ -481,7 +481,7 @@ extension CatalogController {
             result = result.filter { ratings.passesRatingFilter($0) }
         }
         if sharpnessModel.sortBySharpness {
-            result = sharpnessModel.sortedBySharpness(result, burstGroupLookup: similarityModel.burstGroupLookup)
+            result = sharpnessModel.sortedForCatalog(result, burstGroupLookup: similarityModel.burstGroupLookup)
         }
         return result
     }
