@@ -2,11 +2,7 @@ import CoreGraphics
 import Foundation
 import RawParserKit
 
-nonisolated protocol FullSizePreviewLoading: Sendable {
-    func loadEmbeddedPreview(for rawURL: URL) async -> CGImage?
-}
-
-nonisolated struct FullSizePreviewLoader: FullSizePreviewLoading {
+nonisolated struct FullSizePreviewLoader: Sendable {
     static var shared: FullSizePreviewLoader {
         FullSizePreviewLoader(
             rawLoader: RawParserKitImageLoader.shared,

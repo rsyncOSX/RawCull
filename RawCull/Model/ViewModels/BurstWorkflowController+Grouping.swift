@@ -753,14 +753,6 @@ extension BurstWorkflowController {
         )
     }
 
-    func burstSignature(
-        for group: BurstGroup,
-        filesByID: [UUID: FileItem],
-        catalog: URL?,
-    ) -> BurstGroupSignature? {
-        BurstReviewStateMapping.signature(for: group, filesByID: filesByID, catalog: catalog)
-    }
-
     private var currentBurstSharpnessSignature: BurstSharpnessSignature {
         sharpnessModel.scoringSignature
     }

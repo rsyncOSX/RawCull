@@ -250,10 +250,6 @@ enum BurstCloseUpSelection {
 /// `availability(frame:orientedPoint:)`; the sensor-space entry point remains for callers
 /// holding raw camera coordinates.
 nonisolated enum BurstCloseUpAFPoint {
-    static func orientation(for url: URL) -> UInt32? {
-        AFPointOrientation.orientation(for: url)
-    }
-
     static func availability(frame: CloseUpFrame, point: CGPoint?, orientation: UInt32?) -> CloseUpAFPointAvailability {
         guard let point else { return .unavailable(reason: "No usable recorded AF point is available.") }
         guard point.x.isFinite, point.y.isFinite, (0 ... 1).contains(point.x), (0 ... 1).contains(point.y) else {

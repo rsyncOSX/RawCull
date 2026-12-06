@@ -7,10 +7,7 @@ struct FocusSettingsTab: View {
         SettingsViewModel.shared
     }
 
-    // Periphery 3.8 does not follow projected-value reads from SDK 27's macro-backed @State.
-    // periphery:ignore
     @State private var showResetConfirmation = false
-    // periphery:ignore
     @State private var showSaveConfirmation = false
 
     var body: some View {

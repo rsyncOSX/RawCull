@@ -105,10 +105,6 @@ struct ComparisonGridView: View {
         presentation.files
     }
 
-    private var allComparisonFiles: [FileItem] {
-        presentation.allComparisonFiles
-    }
-
     private var burstComparisonResult: BurstAnalysisResult? {
         presentation.burstComparisonResult
     }

@@ -199,13 +199,4 @@ struct ComparisonKeyboardController {
         }
         return .handled
     }
-
-    private func inspectFinalists() {
-        guard session.focusFinalists(in: presentation.burstComparisonResult) else { return }
-        showCandidateInspector = true
-    }
-
-    private func showAllCandidates() {
-        session.showAllCandidates(in: allComparisonFiles)
-    }
 }

@@ -563,10 +563,6 @@ struct BurstCullingWorkspaceView: View {
         }
     }
 
-    private func removeOverlayKeyMonitor() {
-        session.keyMonitor.remove()
-    }
-
     private func loadSubjectOutline() async {
         subjectOutline = nil
         subjectOutlineFileID = nil

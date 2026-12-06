@@ -94,10 +94,6 @@ actor SharedMemoryCache {
         diskCache.cacheDirectory
     }
 
-    nonisolated var fullSizeJPGDiskCacheDirectory: URL {
-        fullSizeJPGCache.cacheDirectory
-    }
-
     func setFileHandlers(_ fileHandlers: FileHandlers) {
         self.fileHandlers = fileHandlers
     }
@@ -352,16 +348,8 @@ actor SharedMemoryCache {
         await diskCache.getDiskCacheSize()
     }
 
-    func pruneDiskCache(maxAgeInDays: Int = 30) async {
-        await diskCache.pruneCache(maxAgeInDays: maxAgeInDays)
-    }
-
     func getFullSizeJPGCacheSize() async -> Int {
         await fullSizeJPGCache.getDiskCacheSize()
-    }
-
-    func pruneFullSizeJPGCache(maxAgeInDays: Int = 30) async {
-        await fullSizeJPGCache.pruneCache(maxAgeInDays: maxAgeInDays)
     }
 
     func clearCaches() async {

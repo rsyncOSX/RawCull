@@ -30,8 +30,6 @@ struct CacheSettingsTab: View {
     @State private var currentPreviewCacheSize = 0
     @State private var isLoadingDiskCaches = false
     @State private var isPurging = false
-    // Periphery 3.8 does not follow projected-value reads from SDK 27's macro-backed @State.
-    // periphery:ignore
     @State private var showPurgeConfirmation = false
 
     var body: some View {

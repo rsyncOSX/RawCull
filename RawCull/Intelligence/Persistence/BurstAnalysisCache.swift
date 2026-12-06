@@ -151,10 +151,6 @@ actor BurstAnalysisCache {
 
     private let cacheDirectory: URL
 
-    nonisolated var storageDirectory: URL {
-        cacheDirectory
-    }
-
     init(cacheDirectory: URL? = nil) {
         if let cacheDirectory {
             self.cacheDirectory = cacheDirectory

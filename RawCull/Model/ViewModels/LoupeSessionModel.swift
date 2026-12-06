@@ -23,13 +23,6 @@ final class LoupeSessionModel {
         )
     }
 
-    func ratingDisplay(
-        for file: FileItem,
-        using provider: any ImageReviewRatingProviding,
-    ) -> RatingDisplay {
-        ImageReviewFeaturePolicy.ratingDisplay(for: file, using: provider)
-    }
-
     func selectSource(_ source: ImagePreviewSource) {
         sourceSelection.select(source)
     }

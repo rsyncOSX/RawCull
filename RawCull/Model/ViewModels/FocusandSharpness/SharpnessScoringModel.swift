@@ -315,19 +315,6 @@ final class SharpnessScoringModel {
 
     // MARK: - Burst-relative comparison
 
-    /// Best score per burst group among scored frames.
-    nonisolated static func bestScores(
-        scores: [UUID: Float],
-        burstGroupLookup: [UUID: Int],
-    ) -> [Int: Float] {
-        var best: [Int: Float] = [:]
-        for (id, score) in scores where score.isFinite {
-            guard let group = burstGroupLookup[id] else { continue }
-            best[group] = max(best[group] ?? 0, score)
-        }
-        return best
-    }
-
     /// This frame's score as a fraction of the best frame in its burst, or nil
     /// when the frame is unscored, not in a burst, or its burst has fewer than
     /// two scored frames — then there is nothing to compare against.

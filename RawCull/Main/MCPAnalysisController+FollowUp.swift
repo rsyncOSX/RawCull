@@ -170,14 +170,6 @@ extension MCPAnalysisController {
         )
     }
 
-    /// Resolves the saved bookmark independently of the visible workspace.
-    func resolveFollowUpTargets(
-        for worker: AnalysisJobStore.FollowUpWorker,
-    ) throws -> (photos: [URL], access: RawCullCatalogGrant) {
-        let access = try followUpCatalogAccess(for: worker.request)
-        return try (worker.resolveTargets(in: access.url), access)
-    }
-
     func followUpCatalogAccess(for request: AnalysisJobStore.FollowUpRequest) throws -> RawCullCatalogGrant {
         _ = try jobs.readFollowUpSource(catalogID: request.catalogID, jobID: request.sourceJobID)
         let url: URL

@@ -48,10 +48,6 @@ struct MCPJobPhotoAccess: Codable {
     let jobID: UUID
     let bookmark: Data
 
-    static var saved: Self? {
-        saved(in: .standard)
-    }
-
     static func saved(in defaults: UserDefaults) -> Self? {
         guard let data = defaults.data(forKey: preferenceKey) else { return nil }
         return try? JSONDecoder().decode(Self.self, from: data)
@@ -157,14 +153,6 @@ final class MCPAnalysisController {
             }
         }
 
-        var task: Task<Void, Never>? {
-            switch self {
-            case .idle: nil
-            case let .settingUp(activity): activity.task
-            case let .analyzing(activity): activity.task
-            case let .assessing(activity): activity.task
-            }
-        }
     }
 
     enum Lifecycle {

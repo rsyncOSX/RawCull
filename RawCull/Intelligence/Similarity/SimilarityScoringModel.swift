@@ -106,10 +106,6 @@ final class SimilarityScoringModel {
         semanticSearchModel.adjustSemanticSearchSelection(by: delta)
     }
 
-    func setSemanticSearchSelectionCount(_ requestedCount: Int) {
-        semanticSearchModel.setSemanticSearchSelectionCount(requestedCount)
-    }
-
     var semanticSearchCapability: RawCullSemanticSearchCapabilityStatus {
         semanticSearchModel.semanticSearchCapability
     }
@@ -140,10 +136,6 @@ final class SimilarityScoringModel {
 
     var semanticCatalogFileCount: Int {
         semanticSearchModel.semanticCatalogFileCount
-    }
-
-    var semanticSearchSelectionCount: Int {
-        semanticSearchModel.semanticSearchSelectionCount
     }
 
     var semanticSearchSelectedFileIDs: Set<UUID> {
