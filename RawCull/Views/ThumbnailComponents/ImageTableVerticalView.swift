@@ -31,29 +31,32 @@ struct ImageTableVerticalView: View {
                         VStack {
                             Spacer(minLength: 0)
                             LazyVStack(alignment: .center, spacing: 10) {
-                                ForEach(sortedFiles, id: \.id) { file in
-                                    ImageItemView(file: file,
-                                                  isSelected: selection.selectedFileID == file.id,
-                                                  thumbnailSize: settings.thumbnailSizeGrid,
-                                                  ratingValue: ratingValue(for: file),
-                                                  ratingDisplay: ratingDisplay(for: file),
-                                                  ratingColor: ratingColor(for: file),
-                                                  onSelect: {
-                                                      selection.select(file)
-                                                  },
-                                                  /*
-                                                      // Double clik for tag Image
-                                                      onSelected: {
-
-                                                           Task {
-                                                               selection.select(file)
-                                                               // The root's toggleTag(for:) is gone; tagging is a
-                                                               // rating change on CullingController (default tag = 3).
-                                                               culling.updateRating(for: [file], rating: 3)
-                                                           }
-                                                      },
-                                                       */ )
-                                                      .id(file.id)
+                                let files = sortedFiles
+                                let sections = catalogController.sharpnessSortSections(for: files)
+                                if sections.isEmpty {
+                                    ForEach(files, id: \.id) { file in
+                                        stripThumbnail(for: file)
+                                    }
+                                } else {
+                                    // Sharpness sort with bursts: mark where each burst
+                                    // (or each rank tier) starts.
+                                    ForEach(sections) { section in
+                                        Section {
+                                            ForEach(section.files, id: \.id) { file in
+                                                stripThumbnail(for: file)
+                                            }
+                                        } header: {
+                                            SharpnessSortSectionHeader(
+                                                title: SharpnessSortSections.title(
+                                                    for: section,
+                                                    burstNumber: catalogController.burstDisplayNumber(for:),
+                                                ),
+                                                count: section.files.count,
+                                                compact: true,
+                                            )
+                                            .frame(width: CGFloat(settings.thumbnailSizeGrid))
+                                        }
+                                    }
                                 }
                             }
                             .padding(.vertical)
@@ -112,6 +115,19 @@ struct ImageTableVerticalView: View {
     }
 
     // MARK: - Private Helpers
+
+    private func stripThumbnail(for file: FileItem) -> some View {
+        ImageItemView(file: file,
+                      isSelected: selection.selectedFileID == file.id,
+                      thumbnailSize: settings.thumbnailSizeGrid,
+                      ratingValue: ratingValue(for: file),
+                      ratingDisplay: ratingDisplay(for: file),
+                      ratingColor: ratingColor(for: file),
+                      onSelect: {
+                          selection.select(file)
+                      })
+            .id(file.id)
+    }
 
     private var filteredFiles: [FileItem] {
         catalog.filteredFiles.filter { ratings.passesRatingFilter($0) }

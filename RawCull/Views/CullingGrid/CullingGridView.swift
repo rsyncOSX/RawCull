@@ -99,14 +99,27 @@ struct CullingGridView<Header: View>: View {
                                     spacing: 12,
                                 ) {
                                     // ── Flat mode (default) ───────────────────────────
-                                    ForEach(files, id: \.id) { file in
-                                        CullingGridThumbnail(file: file,
-                                                             semanticResultRank: semanticResultRank(for: file),
-                                                             semanticResultCount: semanticResultCount,
-                                                             semanticResultScore: semanticResultScore(for: file),
-                                                             onSelect: { handleToggleSelection(for: file) },
-                                                             onDoubleSelect: { handleDoubleSelect(for: file) })
-                                            .id(file.id)
+                                    if sharpnessSections.isEmpty {
+                                        ForEach(files, id: \.id) { file in
+                                            flatThumbnail(for: file)
+                                        }
+                                    } else {
+                                        // Sharpness sort with bursts: a header marks where
+                                        // each burst (or each rank tier) starts.
+                                        ForEach(sharpnessSections) { section in
+                                            Section {
+                                                ForEach(section.files, id: \.id) { file in
+                                                    flatThumbnail(for: file)
+                                                }
+                                            } header: {
+                                                SharpnessSortSectionHeader(
+                                                    title: SharpnessSortSections.title(
+                                                        for: section, burstNumber: burstNumber(for:),
+                                                    ),
+                                                    count: section.files.count,
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -163,6 +176,20 @@ struct CullingGridView<Header: View>: View {
             files: { visibleSelectionFiles },
             onBurstKeyPress: handleBurstKeyPress,
         )
+    }
+
+    private var sharpnessSections: [SharpnessSortSection] {
+        projection.sharpnessSections
+    }
+
+    private func flatThumbnail(for file: FileItem) -> some View {
+        CullingGridThumbnail(file: file,
+                             semanticResultRank: semanticResultRank(for: file),
+                             semanticResultCount: semanticResultCount,
+                             semanticResultScore: semanticResultScore(for: file),
+                             onSelect: { handleToggleSelection(for: file) },
+                             onDoubleSelect: { handleDoubleSelect(for: file) })
+            .id(file.id)
     }
 
     // MARK: - Selection handlers

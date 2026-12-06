@@ -12,6 +12,32 @@ extension CatalogController {
     /// just been enabled, focuses the visible image with strongest AF-center detail. Selecting the
     /// first sorted image also lets thumbnail views reset their scroll position
     /// through their existing selection observers, matching similarity sorting.
+    /// The sharpness order the catalog is actually shown in, or nil when
+    /// sharpness sorting is off or semantic search / similarity sort wins.
+    var sharpnessSortModeInEffect: SharpnessSortMode? {
+        guard sharpnessModel.sortBySharpness,
+              !semanticSearchFeature.hasResults,
+              !(similarityModel.sortBySimilarity && !similarityModel.distances.isEmpty)
+        else { return nil }
+        return sharpnessModel.sharpnessSortMode
+    }
+
+    /// Labelled runs of `files` (already in catalog order) that mark where each
+    /// burst, or each rank tier, starts. Empty unless sorting by sharpness with
+    /// burst grouping available.
+    func sharpnessSortSections(for files: [FileItem]) -> [SharpnessSortSection] {
+        guard let mode = sharpnessSortModeInEffect else { return [] }
+        return SharpnessSortSections.sections(
+            for: files, mode: mode, scores: sharpnessModel.scores,
+            burstGroupLookup: similarityModel.burstGroupLookup,
+        )
+    }
+
+    /// The burst number shown in the UI for `groupID` (1-based catalog position).
+    func burstDisplayNumber(for groupID: Int) -> Int {
+        (similarityModel.burstGroups.firstIndex { $0.id == groupID } ?? groupID) + 1
+    }
+
     func handleSharpnessSortingChange(isEnabled: Bool) async {
         await handleSortOrderChange()
         guard isEnabled,
