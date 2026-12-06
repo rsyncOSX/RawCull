@@ -16,7 +16,6 @@ struct SimilarityGridView: View {
     @Environment(BurstWorkflowController.self) private var burstWorkflow
     @Environment(WorkspaceNavigationModel.self) private var navigation
     @Environment(CatalogController.self) private var catalogController
-    @Environment(SharpnessScoringModel.self) private var sharpnessModel
     let similarityFeature: RawCullSimilarityFeature
     let semanticSearchFeature: RawCullSemanticSearchFeature
 
@@ -72,7 +71,7 @@ struct SimilarityGridView: View {
                 group.fileIDs.compactMap { visible[$0] }
             }
         }
-        guard !sharpnessModel.sortBySharpness else { return filteredFiles }
+        guard !similarityFeature.isSimilaritySortingActive else { return filteredFiles }
         return filteredFiles.sorted { lhs, rhs in
             lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
         }

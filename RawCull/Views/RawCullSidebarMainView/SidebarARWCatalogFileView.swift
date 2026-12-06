@@ -9,7 +9,6 @@ struct SidebarARWCatalogFileView: View {
     @Environment(CatalogWorkspace.self) private var catalog
     @Environment(WorkspacePresentationModel.self) private var presentation
     @Environment(FileOperationsModel.self) private var fileOperations
-    @Environment(SharpnessScoringModel.self) private var sharpnessModel
     @Environment(RawCullSimilarityFeature.self) private var similarityFeature
     @Binding var selectedSource: ARWSourceCatalog?
 
@@ -145,22 +144,17 @@ struct SidebarARWCatalogFileView: View {
         if similarityFeature.isSimilaritySortingActive {
             return .similarity
         }
-        if sharpnessModel.sortBySharpness {
-            return .sharpness
-        }
         return .name
     }
 }
 
 private enum LoupeSortStatus {
     case name
-    case sharpness
     case similarity
 
     var title: LocalizedStringResource {
         switch self {
         case .name: "Name"
-        case .sharpness: "Sharpness"
         case .similarity: "Similarity"
         }
     }
@@ -168,7 +162,6 @@ private enum LoupeSortStatus {
     var systemImage: String {
         switch self {
         case .name: "textformat"
-        case .sharpness: "scope"
         case .similarity: "photo.stack"
         }
     }
@@ -176,7 +169,6 @@ private enum LoupeSortStatus {
     var helpText: LocalizedStringResource {
         switch self {
         case .name: "Images are sorted by name"
-        case .sharpness: "Images are sorted by sharpness"
         case .similarity: "Images are sorted by similarity"
         }
     }

@@ -12,7 +12,6 @@ struct CullingGridProjectionKey: Equatable {
     let reviewQueueFilter: BurstReviewQueueFilter
     let showsBurstGroups: Bool
     let hasSharpnessScores: Bool
-    let sharpnessSortMode: SharpnessSortMode?
 }
 
 struct CullingGridProjection {
@@ -24,9 +23,6 @@ struct CullingGridProjection {
     let selectionFiles: [FileItem]
     let selectionIDs: [FileItem.ID]
     let badges: [BatchBadgeSelectionItem]
-    /// Labelled runs of the flat grid while sorting by sharpness with burst
-    /// grouping available; empty otherwise.
-    let sharpnessSections: [SharpnessSortSection]
 }
 
 extension CatalogController {
@@ -44,7 +40,6 @@ extension CatalogController {
             reviewQueueFilter: burstWorkflow.burstReviewQueueFilter,
             showsBurstGroups: navigation.showsBurstGroups,
             hasSharpnessScores: !sharpnessModel.scores.isEmpty,
-            sharpnessSortMode: sharpnessSortModeInEffect,
         )
         if let cached = gridProjectionCache, cached.key == key {
             return cached
@@ -84,7 +79,6 @@ extension CatalogController {
                 visibleFiles: selectionFiles, burstGroupLookup: similarityModel.burstGroupLookup,
                 burstAnalysisResults: burstWorkflow.burstAnalysisResults, saliencyInfo: sharpnessModel.saliencyInfo,
             ),
-            sharpnessSections: key.showsBurstGroups ? [] : sharpnessSortSections(for: visibleFiles),
         )
         // Memoization is not presentation state; cache writes are observation-ignored.
         gridProjectionCache = projection

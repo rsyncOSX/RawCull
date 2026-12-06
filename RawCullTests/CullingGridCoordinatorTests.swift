@@ -220,8 +220,7 @@ struct CullingGridCoordinatorTests {
         #expect(shift.selectedFileIDs == Set(ids[0 ... 3]))
 
         let reordered = CullingGridSortScrollState(
-            isSharpnessSortingActive: true,
-            isSimilaritySortingActive: false,
+            isSimilaritySortingActive: true,
             orderedFileIDs: Array(ids.reversed()),
         )
         #expect(CullingGridSelectionCoordinator.scrollTargetAfterSortChange(
@@ -236,7 +235,6 @@ struct CullingGridCoordinatorTests {
         ) == nil)
 
         let unsorted = CullingGridSortScrollState(
-            isSharpnessSortingActive: false,
             isSimilaritySortingActive: false,
             orderedFileIDs: ids,
         )

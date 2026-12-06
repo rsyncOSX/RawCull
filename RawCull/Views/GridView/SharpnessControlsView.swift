@@ -46,50 +46,6 @@ struct SharpnessControlsView: View {
             .transition(.opacity.combined(with: .scale(scale: 0.9)))
         }
 
-        // Sort toggle — orders frames within each burst; bursts keep their catalog position.
-        if !sharpnessModel.scores.isEmpty, !sharpnessModel.isScoring {
-            Toggle(isOn: Bindable(sharpnessModel).sortBySharpness) {
-                Label("Sharpness", systemImage: "arrow.up.arrow.down")
-            }
-            .toggleStyle(.button)
-            .font(.caption)
-            .help(
-                sharpnessModel.sortBySharpness
-                    ? "Stop sorting by sharpness"
-                    : "Sort by focus, compared only within each burst. Choose the order in the menu next to this button.",
-            )
-            .onChange(of: sharpnessModel.sortBySharpness) { _, isEnabled in
-                if isEnabled {
-                    similarityFeature.setSimilaritySortingActive(false)
-                } else if similarityFeature.isSimilaritySortingActive {
-                    return
-                }
-                Task(priority: .background) {
-                    await catalogController.handleSharpnessSortingChange(isEnabled: isEnabled)
-                }
-            }
-
-            if sharpnessModel.sortBySharpness {
-                Picker(selection: Bindable(sharpnessModel).sharpnessSortMode) {
-                    ForEach(SharpnessSortMode.allCases) { mode in
-                        Text(mode.title).tag(mode)
-                    }
-                } label: {
-                    Text("Sharpness order")
-                }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .fixedSize()
-                .font(.caption)
-                .help("Best per burst first: every burst's sharpest frame on top, then the second-sharpest, and so on. Within each burst: bursts stay in catalog order, frames are sorted inside them.")
-                .onChange(of: sharpnessModel.sharpnessSortMode) { _, _ in
-                    Task(priority: .background) {
-                        await catalogController.handleSharpnessSortingChange(isEnabled: true)
-                    }
-                }
-            }
-        }
-
         Toggle(isOn: similaritySortingBinding) {
             if similarityFeature.indexing.isIndexing {
                 Label("Indexing \(similarityBackendName)…", systemImage: "photo.stack")
@@ -120,11 +76,10 @@ struct SharpnessControlsView: View {
         }
         .onChange(of: similarityFeature.isSimilaritySortingActive) { _, isEnabled in
             if isEnabled {
-                sharpnessModel.sortBySharpness = false
                 Task { await catalogController.findSimilarToSelected() }
             } else if preservesSimilarityOrderOnDisable {
                 preservesSimilarityOrderOnDisable = false
-            } else if !sharpnessModel.sortBySharpness {
+            } else {
                 Task(priority: .background) {
                     await catalogController.handleSortOrderChange()
                 }

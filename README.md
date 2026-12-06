@@ -74,23 +74,20 @@ resolution. Completed previews share a 256 MiB memory cache, and compatible
 persisted developed JPEGs can be reused across launches. The current image stays
 visible while a higher-resolution preview loads.
 
-## Sharpness sort
+## Sharpness
 
 Sharpness is measured as a **focus ratio** (PhotoAnalysisKit `focusRatio`, 0–1): how
 much fine detail an extra blur removes from the area around the camera's recorded AF
 point, or around the detected subject when there is no AF point. Exposure and contrast
 cancel out, so a darker or flatter frame is not marked softer than it is. The same value
-drives the grid sort, the badges and the recommended frame in each burst.
+drives the burst views' sharpness order, the badges and the recommended frame in each
+burst.
 
 The value is only comparable between frames of the same scene, so RawCull compares it
 within a burst:
 
-- **Sort by sharpness** has two orders, chosen in the menu next to the button:
-  - **Best per burst first** (default): every burst's sharpest frame on top, in catalog
-    order, then every burst's second-sharpest, and so on. Frames outside a burst follow,
-    and unscored frames go last.
-  - **Within each burst**: bursts keep their place in the catalog and frames are sorted
-    inside them, sharpest first; unscored frames go last in their burst.
+- **Burst views** order each burst's frames by sharpness. The grid and the loupe view
+  sort only by name or by similarity; they never sort by sharpness.
 - **Sharpness** in the info panel's Culling section is the frame's score relative to the
   sharpest frame in its burst, for example `Good · 78 % of burst best`. In a burst where
   every frame is soft, the best of them still reads as sharp. Frames outside a burst

@@ -193,7 +193,7 @@ struct SharpnessScoringTests {
         model.scores = [
             files[0].id: 0.2, files[2].id: 0.6,
             files[3].id: 0.99,
-            files[4].id: 0.3, files[5].id: 0.3,
+            files[4].id: 0.3, files[5].id: 0.3
         ]
         // Unscored file 1 goes last in its burst; the tie in burst 2 keeps catalog order;
         // the high single score does not jump ahead of burst 1.
@@ -208,84 +208,13 @@ struct SharpnessScoringTests {
 
     @Test(.tags(.smoke))
     @MainActor
-    func `best-of-burst-first sort puts each burst's sharpest frame on top`() {
-        let model = SharpnessScoringModel()
-        let files = (0 ..< 7).map { _ in makeSharpnessTestFile() }
-        // Burst 1: files 0, 1, 2. Single: file 3. Burst 2: files 4, 5. Unscored: file 6 (burst 2).
-        let lookup = [
-            files[0].id: 1, files[1].id: 1, files[2].id: 1,
-            files[4].id: 2, files[5].id: 2, files[6].id: 2,
-        ]
-        model.scores = [
-            files[0].id: 0.2, files[1].id: 0.9, files[2].id: 0.6,
-            files[3].id: 0.99,
-            files[4].id: 0.3, files[5].id: 0.4,
-        ]
-        #expect(model.sharpnessSortMode == .bestOfBurstFirst)
-        // Rank 0 of each burst (in burst order), then rank 1, then rank 2,
-        // then singles, then unscored frames.
-        #expect(model.sortedForCatalog(files, burstGroupLookup: lookup).map(\.id) == [
-            files[1].id, files[5].id,
-            files[2].id, files[4].id,
-            files[0].id,
-            files[3].id,
-            files[6].id,
-        ])
-        model.sharpnessSortMode = .withinBurst
-        #expect(model.sortedForCatalog(files, burstGroupLookup: lookup).map(\.id) == [
-            files[1].id, files[2].id, files[0].id, files[3].id, files[5].id, files[4].id, files[6].id,
-        ])
-    }
-
-    @Test(.tags(.smoke))
-    @MainActor
-    func `sharpness sort sections mark where each burst or rank tier starts`() {
-        let model = SharpnessScoringModel()
-        let files = (0 ..< 7).map { _ in makeSharpnessTestFile() }
-        let lookup = [
-            files[0].id: 1, files[1].id: 1, files[2].id: 1,
-            files[4].id: 2, files[5].id: 2, files[6].id: 2,
-        ]
-        model.scores = [
-            files[0].id: 0.2, files[1].id: 0.9, files[2].id: 0.6,
-            files[3].id: 0.99,
-            files[4].id: 0.3, files[5].id: 0.4,
-        ]
-        func sections(_ mode: SharpnessSortMode) -> [SharpnessSortSection] {
-            model.sharpnessSortMode = mode
-            return SharpnessSortSections.sections(
-                for: model.sortedForCatalog(files, burstGroupLookup: lookup),
-                mode: mode, scores: model.scores, burstGroupLookup: lookup,
-            )
-        }
-
-        let best = sections(.bestOfBurstFirst)
-        #expect(best.map(\.kind) == [.rank(0), .rank(1), .rank(2), .singles, .unscored])
-        #expect(best.map(\.files.count) == [2, 2, 1, 1, 1])
-        #expect(SharpnessSortSections.title(for: best[0], burstNumber: { $0 }) == "Sharpest frame of each burst")
-
-        let within = sections(.withinBurst)
-        #expect(within.map(\.kind) == [.burst(groupID: 1), .singles, .burst(groupID: 2)])
-        #expect(within.map(\.files.count) == [3, 1, 3])
-        #expect(SharpnessSortSections.title(for: within[2], burstNumber: { $0 + 10 }) == "Burst 12")
-
-        // No burst grouping: nothing to mark.
-        #expect(SharpnessSortSections.sections(
-            for: files, mode: .withinBurst, scores: model.scores, burstGroupLookup: [:],
-        ).isEmpty)
-    }
-
-    @Test(.tags(.smoke))
-    @MainActor
-    func `restored scores enable sharpness sorting`() {
+    func `restored scores are filtered to the catalog and cleared on cancel`() {
         let model = SharpnessScoringModel()
         let file = makeSharpnessTestFile()
         model.applyPreloadedScores([file], preloadedScores: [file.id: 0.8, UUID(): 0.9], preloadedSaliency: [:])
         #expect(model.scores == [file.id: 0.8])
-        #expect(model.sortBySharpness)
         model.cancelScoring()
         #expect(model.scores.isEmpty)
-        #expect(!model.sortBySharpness)
     }
 
     @Test(.tags(.smoke))
@@ -360,7 +289,7 @@ struct SharpnessScoringTests {
         let second = Task {
             await model.scoreFiles(files)
             await completion.markCompleted(
-                sortBySharpness: model.sortBySharpness,
+                hasScores: !model.scores.isEmpty,
                 scoringTotal: model.scoringTotal,
             )
         }
@@ -373,11 +302,10 @@ struct SharpnessScoringTests {
         await second.value
 
         #expect(await completion.isCompleted)
-        #expect(await completion.completedAfterSort)
+        #expect(await completion.completedWithScores)
         #expect(await completion.completedAfterProgressReset)
         #expect(model.scores[files[0].id] != nil)
         #expect(model.breakdowns[files[0].id] != nil)
-        #expect(model.sortBySharpness)
         #expect(model.scoringProgress == 0)
         #expect(model.scoringTotal == 0)
     }
@@ -473,24 +401,24 @@ private actor SharpnessScoringGate {
 
 private actor SharpnessScoringCompletionProbe {
     private var completed = false
-    private var observedSortBySharpness = false
+    private var observedHasScores = false
     private var observedScoringTotal = Int.max
 
     var isCompleted: Bool {
         completed
     }
 
-    var completedAfterSort: Bool {
-        observedSortBySharpness
+    var completedWithScores: Bool {
+        observedHasScores
     }
 
     var completedAfterProgressReset: Bool {
         observedScoringTotal == 0
     }
 
-    func markCompleted(sortBySharpness: Bool, scoringTotal: Int) {
+    func markCompleted(hasScores: Bool, scoringTotal: Int) {
         completed = true
-        observedSortBySharpness = sortBySharpness
+        observedHasScores = hasScores
         observedScoringTotal = scoringTotal
     }
 }

@@ -63,9 +63,6 @@ struct ZoomNavigationProjectionTests {
             catalogController: model.catalogController, selection: model.selection,
         )
         #expect(navigation.orderedZoomFiles.map(\.id) == [first.id, second.id])
-        model.sharpnessModel.sortBySharpness = true
-        #expect(navigation.orderedZoomFiles.map(\.id) == [second.id, first.id])
-        model.sharpnessModel.sortBySharpness = false
         model.similarityModel.sortBySimilarity = true
         #expect(navigation.orderedZoomFiles.map(\.id) == [second.id, first.id])
         model.ratings.ratingFilter = .stars(3)

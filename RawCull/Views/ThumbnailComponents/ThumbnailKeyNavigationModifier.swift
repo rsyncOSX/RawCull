@@ -49,7 +49,6 @@ struct ThumbnailKeyNavigationModifier: ViewModifier {
     @Environment(WorkspaceNavigationModel.self) private var navigation
     @Environment(RatingsModel.self) private var ratings
     @Environment(SelectionModel.self) private var selection
-    @Environment(SharpnessScoringModel.self) private var sharpnessModel
     @Environment(RawCullSimilarityFeature.self) private var similarityFeature
     @Environment(ZoomOverlayModel.self) private var zoomOverlay
     let axis: ThumbnailNavigationAxis
@@ -95,8 +94,7 @@ struct ThumbnailKeyNavigationModifier: ViewModifier {
                                 group.fileIDs.compactMap { visible[$0] }
                             }
                         }
-                        let usesAnalysisSortOrder = sharpnessModel.sortBySharpness
-                            || similarityFeature.isSimilaritySortingActive
+                        let usesAnalysisSortOrder = similarityFeature.isSimilaritySortingActive
                         return usesAnalysisSortOrder
                             ? filtered
                             : filtered.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }

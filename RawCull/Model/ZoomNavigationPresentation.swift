@@ -28,7 +28,7 @@ extension CatalogController {
             contextRevision: zoomOverlay.contextRevision,
             sourceURL: catalog.selectedSource?.url,
             ratingFilter: ratings.ratingFilter,
-            usesAnalysisSortOrder: sharpnessModel.sortBySharpness || similarityFeature.isSimilaritySortingActive,
+            usesAnalysisSortOrder: similarityFeature.isSimilaritySortingActive,
         )
         if let cached = zoomNavigationCache, cached.key == key {
             return cached

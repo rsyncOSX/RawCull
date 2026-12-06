@@ -24,12 +24,11 @@ struct CullingGridSelectionState: Equatable {
 }
 
 struct CullingGridSortScrollState: Equatable {
-    let isSharpnessSortingActive: Bool
     let isSimilaritySortingActive: Bool
     let orderedFileIDs: [FileItem.ID]
 
     var isSortingActive: Bool {
-        isSharpnessSortingActive || isSimilaritySortingActive
+        isSimilaritySortingActive
     }
 }
 

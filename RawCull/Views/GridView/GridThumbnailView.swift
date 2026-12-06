@@ -13,7 +13,6 @@ struct GridThumbnailView: View {
     @Environment(RatingsModel.self) private var ratings
     @Environment(WorkspaceNavigationModel.self) private var navigation
     @Environment(CatalogController.self) private var catalogController
-    @Environment(SharpnessScoringModel.self) private var sharpnessModel
     let similarityFeature: RawCullSimilarityFeature
     let semanticSearchFeature: RawCullSemanticSearchFeature
 
@@ -73,7 +72,7 @@ struct GridThumbnailView: View {
                 group.fileIDs.compactMap { visible[$0] }
             }
         }
-        guard !sharpnessModel.sortBySharpness else { return filteredFiles }
+        guard !similarityFeature.isSimilaritySortingActive else { return filteredFiles }
         return filteredFiles.sorted { lhs, rhs in
             lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
         }
