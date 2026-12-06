@@ -45,10 +45,13 @@ enum XMPExchangeFailure: LocalizedError, Equatable {
         switch self {
         case .noCatalog:
             "No catalog is open."
+
         case .catalogAccessDenied:
             "RawCull could not access the catalog folder. Please reopen the catalog and try again."
+
         case .ratingsNotWritable:
             "Ratings cannot be changed until RawCull's saved culling data can be read."
+
         case .ratingsNotSaved:
             "The imported ratings could not be saved. They were not recorded as imported; import again after the save problem is fixed."
         }
@@ -235,7 +238,11 @@ final class XMPExchangeController {
         do {
             let plan = try await plan(.import, folder: folder)
             let changed = plan.entries.count {
-                if case .importRating = $0.action { true } else { false }
+                if case .importRating = $0.action {
+                    true
+                } else {
+                    false
+                }
             }
             let conflicts = plan.conflicts.count
             let recorded = try await stateStore.load(folder: folder).records.isEmpty == false

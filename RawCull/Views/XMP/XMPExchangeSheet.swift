@@ -242,11 +242,14 @@ struct XMPExchangeSheet: View {
                 switch result.outcome {
                 case .written:
                     Text("Sidecar written").foregroundStyle(.green)
+
                 case let .importValue(rating):
                     let label = XMPExchangeAdapter.label(forRawCull: XMPExchangeAdapter.rawCullRating(fromXMP: rating))
                     Text("Imported: \(label)").foregroundStyle(.blue)
+
                 case let .failed(error):
                     Text(error.localizedDescription).foregroundStyle(.red)
+
                 default:
                     EmptyView()
                 }

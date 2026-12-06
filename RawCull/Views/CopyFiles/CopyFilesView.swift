@@ -195,6 +195,7 @@ struct CopyFilesView: View {
                 switch try await xmp.writeSidecarsBeforeCopy(fileNames: fileNames, folder: folder) {
                 case .ready:
                     executeCopyFiles()
+
                 case let .needsExport(names):
                     sidecarsNeedingExport = names
                 }

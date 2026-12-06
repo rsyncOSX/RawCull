@@ -198,6 +198,7 @@ final class BurstBatchAssessment {
         let ordered = switch scope {
         case .all:
             items
+
         case .closestCalls:
             // Stable: low before medium, group order within each level.
             items.filter { $0.confidence == BurstDecisionConfidence.low.rawValue }

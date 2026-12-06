@@ -54,7 +54,7 @@ struct BurstBatchAssessmentTests {
             2: result(group: 2, files: medium, recommended: medium[0].id, second: medium[1].id, confidence: .medium),
             3: result(group: 3, files: low, recommended: low[0].id, second: low[1].id, confidence: .low),
             4: result(group: 4, files: samePick, recommended: samePick[0].id, second: samePick[0].id, confidence: .low),
-            5: result(group: 5, files: lowLater, recommended: lowLater[1].id, second: lowLater[0].id, confidence: .low),
+            5: result(group: 5, files: lowLater, recommended: lowLater[1].id, second: lowLater[0].id, confidence: .low)
         ]
         let files = high + medium + low + samePick + lowLater
         let closest = BurstBatchAssessment.makePlan(

@@ -59,7 +59,11 @@ struct BurstBatchAssessmentCard: View {
                     }
                     .confirmationDialog(
                         "Clear the current AI assessments and assess again?",
-                        isPresented: Binding(get: { pendingScope != nil }, set: { if !$0 { pendingScope = nil } }),
+                        isPresented: Binding(get: { pendingScope != nil }, set: {
+                            if !$0 {
+                                pendingScope = nil
+                            }
+                        }),
                         presenting: pendingScope,
                     ) { scope in
                         Button("Clear and Reassess", role: .destructive) { start(scope) }
