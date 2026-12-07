@@ -20,6 +20,31 @@ frame from another burst with withheld values, your own manual pick with the
 algorithm's pick as a secondary line, and a card with stale, loading, failed
 and missing values. Frame names and numbers are illustrative.
 
+### Integrated in the burst workspace
+
+![Close Up evidence in the burst workspace](burst-evidence-integrated-mockup.svg)
+
+The same burst workspace window as today (Moskus · Burst 08, three frames,
+one Close Up on DSC07124). Only the Close Up card changes; the toolbar, the
+evidence shelf over the image, the subject thumbnails, the Close Up controls,
+the crop and the filmstrip stay as they are. The purple markers show the new
+parts:
+
+1. **Badge** beside "Current": Recommended, Second best, Your pick or Other
+   burst, with the burst confidence.
+2. **Evidence block** of four one-line rows (whole-frame sharpness,
+   burst-relative sharpness with rank, Best Frame score with the lead over the
+   runner-up, AF point recorded but not measured) and one provenance line.
+   Region and source details go in help text. This is the compact form of the
+   cards in the mockup above, chosen to meet the card height limit in Risks.
+3. **Why**, on the recommended and second-best cards only: the lead, at most
+   one caution, and the whole-frame limit.
+
+With one Close Up, the card grows by about 95 pt and the crop moves down by
+that much. The panel already scrolls, so nothing is clipped, but the crop
+starts lower on a 900 pt window. If that is a problem on TestFlight, collapse
+the evidence block to the badge and a disclosure.
+
 ## What exists today
 
 | Piece | Where | What it gives |

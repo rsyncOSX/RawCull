@@ -1,0 +1,202 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1460" height="1130" viewBox="0 0 1460 1130">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f5f6"/><stop offset="0.55" stop-color="#c9ced3"/><stop offset="1" stop-color="#8c96a0"/></linearGradient><linearGradient id="hill" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5d6b84"/><stop offset="1" stop-color="#7a6a6c"/></linearGradient><linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5f6656"/><stop offset="1" stop-color="#3a4034"/></linearGradient><clipPath id="crop"><rect x="0" y="0" width="1" height="1"/></clipPath></defs>
+<rect x="0" y="0" width="1460" height="1130" rx="0" fill="#f2f2f4" />
+<text x="30" y="32" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" fill="#1c1c1e" font-weight="700" font-style="normal" text-anchor="start">Burst evidence on Close Up cards — integrated in the burst workspace</text>
+<text x="30" y="54" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#55555a" font-weight="normal" font-style="normal" text-anchor="start">Same window as today (Moskus · Burst 08, 3 frames, one Close Up). Purple markers are new; everything else is unchanged. Numbers are illustrative.</text>
+<rect x="30" y="70" width="1400" height="900" rx="12" fill="#1e1e20" stroke="#000" stroke-width="1" />
+<rect x="30" y="70" width="1400" height="32" rx="12" fill="#2a2a2c" />
+<rect x="30" y="90" width="1400" height="12" rx="0" fill="#2a2a2c" />
+<circle cx="46" cy="86" r="6" fill="#ff5f57"/>
+<circle cx="66" cy="86" r="6" fill="#febc2e"/>
+<circle cx="86" cy="86" r="6" fill="#28c840"/>
+<text x="110" y="91" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#ececee" font-weight="600" font-style="normal" text-anchor="start">Moskus — Burst</text>
+<rect x="46" y="110" width="90" height="22" rx="5" fill="#0a84ff" />
+<text x="91.0" y="125.32" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#fff" font-weight="normal" font-style="normal" text-anchor="middle">‹  Burst list</text>
+<text x="148" y="126" font-family="'SF Mono', Menlo, monospace" font-size="12" fill="#9a9aa0" font-weight="normal" font-style="normal" text-anchor="start">Moskus   ·   Burst 08</text>
+<text x="605" y="120" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="start">Sort</text>
+<text x="605" y="132" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="start">burst</text>
+<rect x="640" y="110" width="230" height="22" rx="5" fill="#3a3a3d" />
+<rect x="640" y="110" width="115" height="22" rx="5" fill="#0a84ff" />
+<text x="697.5" y="124.96" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#fff" font-weight="normal" font-style="normal" text-anchor="middle">Best frame</text>
+<text x="812" y="125" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="middle">AF-point sharpness</text>
+<rect x="880" y="110" width="115" height="22" rx="5" fill="#3a3a3d" />
+<text x="937.5" y="124.96" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="middle">✓  Mark Reviewed</text>
+<rect x="1005" y="110" width="120" height="22" rx="5" fill="#3a3a3d" />
+<text x="1065.0" y="124.96" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="middle">Apply People Ranking</text>
+<rect x="1135" y="110" width="120" height="22" rx="5" fill="#3a3a3d" />
+<rect x="1135" y="110" width="60" height="22" rx="5" fill="#0a84ff" />
+<text x="1165.0" y="125.32" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#fff" font-weight="normal" font-style="normal" text-anchor="middle">JPG</text>
+<text x="1225" y="126" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="middle">RAW 9</text>
+<rect x="1265" y="110" width="150" height="22" rx="5" fill="#3a3a3d" />
+<text x="1340.0" y="124.96" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="middle">⛶  Close-ups (1)</text>
+<line x1="30" y1="140" x2="1430" y2="140" stroke="#000"/>
+<g><clipPath id="main"><rect x="108" y="182" width="952" height="640"/></clipPath>
+<g clip-path="url(#main)">
+<rect x="108" y="182" width="952" height="640" rx="0" fill="url(#sky)" />
+<path d="M108,578.8 C346.0,489.2 631.6,438.0 1060,450.8 L1060,822 L108,822 Z" fill="url(#hill)"/>
+<path d="M108,694.0 C393.59999999999997,655.6 774.4,655.6 1060,642.8 L1060,822 L108,822 Z" fill="url(#ground)"/>
+<ellipse cx="507.84" cy="630.0" rx="133.28" ry="64.0" fill="#1c1a18"/>
+<ellipse cx="381.224" cy="642.8" rx="38.08" ry="35.2" fill="#24211e"/>
+<ellipse cx="802.96" cy="617.2" rx="114.24" ry="70.4" fill="#1c1a18"/>
+<ellipse cx="694.432" cy="630.0" rx="38.08" ry="35.2" fill="#24211e"/>
+</g></g>
+<rect x="140" y="152" width="880" height="56" rx="8" fill="#3a3a3c" fill-opacity="0.92"/>
+<text x="155" y="184" font-family="'SF Mono', Menlo, monospace" font-size="12" fill="#ececee" font-weight="600" font-style="normal" text-anchor="start">DSC07124.ARW</text>
+<text x="270" y="184" font-family="'SF Mono', Menlo, monospace" font-size="10" fill="#9a9aa0" font-weight="normal" font-style="normal" text-anchor="start">#1 / 3</text>
+<text x="330" y="176" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#9a9aa0" font-weight="normal" font-style="normal" text-anchor="start">Normalized sharpness  85 %</text>
+<text x="330" y="190" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#9a9aa0" font-weight="normal" font-style="normal" text-anchor="start">Best Frame score  86 %</text>
+<text x="1005" y="176" font-family="'SF Mono', Menlo, monospace" font-size="10" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="end">1/2500 s    f/6.3    ISO 1000</text>
+<text x="1005" y="190" font-family="'SF Mono', Menlo, monospace" font-size="10" fill="#9a9aa0" font-weight="normal" font-style="normal" text-anchor="end">600 mm    FE 600mm F4 GM OSS    SONY ILCE-1</text>
+<rect x="48" y="190" width="58" height="20" rx="5" fill="#1e1e20" stroke="#9a9aa0" stroke-width="1" />
+<text x="77" y="204" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#9a9aa0" font-weight="600" font-style="normal" text-anchor="middle">Unrated</text>
+<rect x="48" y="220" width="58" height="20" rx="5" fill="#1e1e20" stroke="#ff9f0a" stroke-width="1" />
+<text x="77" y="234" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#ff9f0a" font-weight="600" font-style="normal" text-anchor="middle">Suggested</text>
+<rect x="48" y="250" width="58" height="20" rx="5" fill="#1e1e20" stroke="#64d2ff" stroke-width="1" />
+<text x="77" y="264" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#64d2ff" font-weight="600" font-style="normal" text-anchor="middle">animal</text>
+<rect x="375" y="795" width="490" height="22" rx="6" fill="#2a2a2c" fill-opacity="0.9"/>
+<text x="620" y="810" font-family="'SF Mono', Menlo, monospace" font-size="10" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="middle">R burst list · P/N frame · G next group · +/− zoom · 2–5 rate · 0 pick · X reject</text>
+<circle cx="73" cy="485" r="20" fill="#2c2c2e"/>
+<text x="73" y="491" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="middle">‹</text>
+<circle cx="1083" cy="485" r="20" fill="#2c2c2e"/>
+<text x="1083" y="491" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="middle">›</text>
+<rect x="1140" y="140" width="290" height="685" rx="0" fill="#262628" />
+<line x1="1140" y1="140" x2="1140" y2="825" stroke="#000"/>
+<rect x="1152" y="150" width="112" height="88" rx="2" fill="#2b2f36" />
+<ellipse cx="1222" cy="200" rx="46" ry="38" fill="#16151a"/>
+<text x="1152" y="252" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#9a9aa0" font-weight="normal" font-style="normal" text-anchor="start">Animal head</text>
+<rect x="1274" y="150" width="112" height="88" rx="2" fill="#2b2f36" />
+<ellipse cx="1344" cy="200" rx="36" ry="28" fill="#16151a"/>
+<text x="1274" y="252" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#9a9aa0" font-weight="normal" font-style="normal" text-anchor="start">Animal eye</text>
+<text x="1152" y="270" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#ff453a" font-weight="normal" font-style="normal" text-anchor="start">⚠  No face detected</text>
+<line x1="1140" y1="282" x2="1430" y2="282" stroke="#000"/>
+<text x="1152" y="306" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#ececee" font-weight="700" font-style="normal" text-anchor="start">Close-ups (1)</text>
+<text x="1410" y="306" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#9a9aa0" font-weight="normal" font-style="normal" text-anchor="end">✕</text>
+<rect x="1185" y="320" width="200" height="22" rx="5" fill="#3a3a3d" />
+<rect x="1185" y="320" width="100" height="22" rx="5" fill="#0a84ff" />
+<text x="1235.0" y="335.32" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#fff" font-weight="normal" font-style="normal" text-anchor="middle">Fit region</text>
+<text x="1335" y="335" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="middle">Source pixels</text>
+<rect x="1152" y="352" width="13" height="13" rx="3" fill="#3a3a3d" />
+<text x="1172" y="363" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="start">Link pan/zoom</text>
+<rect x="1340" y="350" width="78" height="18" rx="5" fill="#3a3a3d" />
+<text x="1379.0" y="362.6" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="middle">Reset views</text>
+<text x="1285.0" y="380" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" fill="#9a9aa0" font-weight="normal" font-style="normal" text-anchor="middle">Manual regions · magnification varies</text>
+<line x1="1140" y1="390" x2="1430" y2="390" stroke="#000"/>
+<text x="1152" y="412" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#ececee" font-weight="600" font-style="normal" text-anchor="start">Current</text>
+<rect x="1204" y="400" width="178" height="17" rx="4" fill="#32d74b" stroke="#32d74b" stroke-width="1" fill-opacity="0.16"/>
+<text x="1293" y="412" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" fill="#32d74b" font-weight="600" font-style="normal" text-anchor="middle">★ Recommended · Medium confidence</text>
+<text x="1152" y="432" font-family="'SF Mono', Menlo, monospace" font-size="11" fill="#ececee" font-weight="600" font-style="normal" text-anchor="start">DSC07124.ARW</text>
+<rect x="1152" y="442" width="266" height="94" rx="6" fill="#1f1f21" stroke="#3a3a3d" stroke-width="1" />
+<text x="1160" y="458" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#9a9aa0" font-weight="normal" font-style="normal" text-anchor="start">Sharpness · whole frame</text>
+<text x="1410" y="458" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#ececee" font-weight="600" font-style="normal" text-anchor="end">85%</text>
+<text x="1160" y="474" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#9a9aa0" font-weight="normal" font-style="normal" text-anchor="start">Burst-relative</text>
+<text x="1410" y="474" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#ececee" font-weight="600" font-style="normal" text-anchor="end">100% · #1 of 3</text>
+<text x="1160" y="490" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#9a9aa0" font-weight="normal" font-style="normal" text-anchor="start">Best Frame score</text>
+<text x="1410" y="490" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#ececee" font-weight="600" font-style="normal" text-anchor="end">86% · +0.09</text>
+<text x="1160" y="506" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#9a9aa0" font-weight="normal" font-style="normal" text-anchor="start">AF point</text>
+<text x="1410" y="506" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#ececee" font-weight="600" font-style="normal" text-anchor="end">Recorded, not measured</text>
+<text x="1160" y="526" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" fill="#9a9aa0" font-weight="normal" font-style="normal" text-anchor="start">ⓘ Embedded preview · 1024 px · v8 · hover for region</text>
+<text x="1152" y="552" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#ececee" font-weight="700" font-style="normal" text-anchor="start">Why</text>
+<text x="1182" y="552" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="start">Sharpest by 0.09 over DSC07119.</text>
+<text x="1182" y="565" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#ff9f0a" font-weight="normal" font-style="normal" text-anchor="start">Top two are close; check the Close Up.</text>
+<text x="1182" y="578" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" fill="#9a9aa0" font-weight="normal" font-style="italic" text-anchor="start">Whole frame, not this region.</text>
+<circle cx="1126" cy="410" r="9" fill="#bf5af2"/>
+<text x="1126" y="414" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#fff" font-weight="700" font-style="normal" text-anchor="middle">1</text>
+<circle cx="1126" cy="482" r="9" fill="#bf5af2"/>
+<text x="1126" y="486" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#fff" font-weight="700" font-style="normal" text-anchor="middle">2</text>
+<circle cx="1126" cy="564" r="9" fill="#bf5af2"/>
+<text x="1126" y="568" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#fff" font-weight="700" font-style="normal" text-anchor="middle">3</text>
+<rect x="1152" y="596" width="92" height="18" rx="5" fill="#3a3a3d" />
+<text x="1198.0" y="608.6" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="middle">Pin reference</text>
+<rect x="1342" y="596" width="76" height="18" rx="5" fill="#3a3a3d" />
+<text x="1380.0" y="608.6" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="middle">Show image</text>
+<text x="1152" y="634" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="start">Zoom</text>
+<line x1="1194" y1="630" x2="1312" y2="630" stroke="#4a4a4e" stroke-width="3" stroke-linecap="round"/>
+<circle cx="1212" cy="630" r="7" fill="#fff"/>
+<text x="1342" y="634" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="end">1,00×</text>
+<rect x="1348" y="622" width="70" height="18" rx="5" fill="#3a3a3d" />
+<text x="1383.0" y="634.6" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="middle">Reset view</text>
+<text x="1152" y="660" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="start">Region size</text>
+<line x1="1218" y1="656" x2="1332" y2="656" stroke="#4a4a4e" stroke-width="3" stroke-linecap="round"/>
+<circle cx="1244" cy="656" r="7" fill="#fff"/>
+<rect x="1342" y="648" width="76" height="18" rx="5" fill="#3a3a3d" />
+<text x="1380.0" y="660.6" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="middle">Reset region</text>
+<rect x="1152" y="674" width="82" height="18" rx="5" fill="#3a3a3d" />
+<text x="1193.0" y="686.6" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="middle">Use AF point</text>
+<g><clipPath id="crop2"><rect x="1152" y="702" width="266" height="170"/></clipPath>
+<g clip-path="url(#crop2)">
+<rect x="1152" y="702" width="266" height="170" rx="0" fill="url(#sky)" />
+<path d="M1152,807.4 C1218.5,783.6 1298.3,770.0 1418,773.4 L1418,872 L1152,872 Z" fill="url(#hill)"/>
+<path d="M1152,838.0 C1231.8,827.8 1338.2,827.8 1418,824.4 L1418,872 L1152,872 Z" fill="url(#ground)"/>
+<ellipse cx="1263.72" cy="821.0" rx="37.24" ry="17.0" fill="#1c1a18"/>
+<ellipse cx="1228.342" cy="824.4" rx="10.64" ry="9.35" fill="#24211e"/>
+<ellipse cx="1346.18" cy="817.6" rx="31.919999999999998" ry="18.7" fill="#1c1a18"/>
+<ellipse cx="1315.856" cy="821.0" rx="10.64" ry="9.35" fill="#24211e"/>
+</g></g>
+<rect x="1152" y="821" width="266" height="4" rx="0" fill="#262628" />
+<rect x="1140" y="825" width="290" height="4" rx="0" fill="#1e1e20" />
+<line x1="30" y1="825" x2="1430" y2="825" stroke="#000"/>
+<rect x="30" y="825" width="1400" height="133" rx="0" fill="#1e1e20" />
+<text x="46" y="875" font-family="'SF Mono', Menlo, monospace" font-size="12" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="start">Burst 08</text>
+<text x="46" y="894" font-family="'SF Mono', Menlo, monospace" font-size="12" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="start">1 / 3</text>
+<text x="46" y="911" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="start">⌘/⇧ click for</text>
+<text x="46" y="923" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="start">close-ups</text>
+<rect x="658" y="847" width="126" height="100" rx="6" fill="#2c2c2e" stroke="#0a84ff" stroke-width="2" />
+<g><clipPath id="f0"><rect x="660" y="849" width="122" height="76"/></clipPath>
+<g clip-path="url(#f0)">
+<rect x="660" y="849" width="122" height="76" rx="0" fill="url(#sky)" />
+<path d="M660,896.12 C690.5,885.48 727.1,879.4 782,880.92 L782,925 L660,925 Z" fill="url(#hill)"/>
+<path d="M660,909.8 C696.6,905.24 745.4,905.24 782,903.72 L782,925 L660,925 Z" fill="url(#ground)"/>
+<ellipse cx="711.24" cy="902.2" rx="17.080000000000002" ry="7.6000000000000005" fill="#1c1a18"/>
+<ellipse cx="695.014" cy="903.72" rx="4.88" ry="4.18" fill="#24211e"/>
+<ellipse cx="749.06" cy="900.6800000000001" rx="14.639999999999999" ry="8.36" fill="#1c1a18"/>
+<ellipse cx="735.152" cy="902.2" rx="4.88" ry="4.18" fill="#24211e"/>
+</g></g>
+<text x="664" y="941" font-family="'SF Mono', Menlo, monospace" font-size="9.5" fill="#9a9aa0" font-weight="normal" font-style="normal" text-anchor="start">DSC07124.ARW</text>
+<rect x="664" y="853" width="50" height="15" rx="3" fill="#3a3a3c" />
+<text x="689" y="864" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" fill="#ececee" font-weight="600" font-style="normal" text-anchor="middle">Sharpest</text>
+<circle cx="774" cy="860" r="4" fill="#32d74b"/>
+<rect x="794" y="847" width="126" height="100" rx="6" fill="#2c2c2e" stroke="#3a3a3d" stroke-width="1" />
+<g><clipPath id="f1"><rect x="796" y="849" width="122" height="76"/></clipPath>
+<g clip-path="url(#f1)">
+<rect x="796" y="849" width="122" height="76" rx="0" fill="url(#sky)" />
+<path d="M796,896.12 C826.5,885.48 863.1,879.4 918,880.92 L918,925 L796,925 Z" fill="url(#hill)"/>
+<path d="M796,909.8 C832.6,905.24 881.4,905.24 918,903.72 L918,925 L796,925 Z" fill="url(#ground)"/>
+<ellipse cx="847.24" cy="902.2" rx="17.080000000000002" ry="7.6000000000000005" fill="#1c1a18"/>
+<ellipse cx="831.014" cy="903.72" rx="4.88" ry="4.18" fill="#24211e"/>
+<ellipse cx="885.06" cy="900.6800000000001" rx="14.639999999999999" ry="8.36" fill="#1c1a18"/>
+<ellipse cx="871.152" cy="902.2" rx="4.88" ry="4.18" fill="#24211e"/>
+</g></g>
+<text x="800" y="941" font-family="'SF Mono', Menlo, monospace" font-size="9.5" fill="#9a9aa0" font-weight="normal" font-style="normal" text-anchor="start">DSC07119.ARW</text>
+<rect x="930" y="847" width="126" height="100" rx="6" fill="#2c2c2e" stroke="#3a3a3d" stroke-width="1" />
+<g><clipPath id="f2"><rect x="932" y="849" width="122" height="76"/></clipPath>
+<g clip-path="url(#f2)">
+<rect x="932" y="849" width="122" height="76" rx="0" fill="url(#sky)" />
+<path d="M932,896.12 C962.5,885.48 999.1,879.4 1054,880.92 L1054,925 L932,925 Z" fill="url(#hill)"/>
+<path d="M932,909.8 C968.6,905.24 1017.4,905.24 1054,903.72 L1054,925 L932,925 Z" fill="url(#ground)"/>
+<ellipse cx="983.24" cy="902.2" rx="17.080000000000002" ry="7.6000000000000005" fill="#1c1a18"/>
+<ellipse cx="967.014" cy="903.72" rx="4.88" ry="4.18" fill="#24211e"/>
+<ellipse cx="1021.06" cy="900.6800000000001" rx="14.639999999999999" ry="8.36" fill="#1c1a18"/>
+<ellipse cx="1007.152" cy="902.2" rx="4.88" ry="4.18" fill="#24211e"/>
+</g></g>
+<text x="936" y="941" font-family="'SF Mono', Menlo, monospace" font-size="9.5" fill="#9a9aa0" font-weight="normal" font-style="normal" text-anchor="start">DSC07118.ARW</text>
+<circle cx="1342" cy="895" r="20" fill="#2c2c2e"/>
+<text x="1342" y="901" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" fill="#555" font-weight="normal" font-style="normal" text-anchor="middle">‹</text>
+<circle cx="1392" cy="895" r="20" fill="#2c2c2e"/>
+<text x="1392" y="901" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" fill="#ececee" font-weight="normal" font-style="normal" text-anchor="middle">›</text>
+<circle cx="39" cy="1000" r="9" fill="#bf5af2"/>
+<text x="39" y="1004" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#fff" font-weight="700" font-style="normal" text-anchor="middle">1</text>
+<text x="56" y="1004" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1c1c1e" font-weight="700" font-style="normal" text-anchor="start">Badge in the card header</text>
+<text x="56" y="1022" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#3a3a3d" font-weight="normal" font-style="normal" text-anchor="start">Recommended / Second best / Your pick / Other burst, with burst</text>
+<text x="56" y="1037" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#3a3a3d" font-weight="normal" font-style="normal" text-anchor="start">confidence. Replaces nothing; sits beside “Current”.</text>
+<circle cx="509" cy="1000" r="9" fill="#bf5af2"/>
+<text x="509" y="1004" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#fff" font-weight="700" font-style="normal" text-anchor="middle">2</text>
+<text x="526" y="1004" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1c1c1e" font-weight="700" font-style="normal" text-anchor="start">Evidence block, four one-line rows</text>
+<text x="526" y="1022" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#3a3a3d" font-weight="normal" font-style="normal" text-anchor="start">Value and burst rank only. Region (“whole frame, subject-weighted”) and</text>
+<text x="526" y="1037" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#3a3a3d" font-weight="normal" font-style="normal" text-anchor="start">source live in help text, so the card grows by ~95 pt, not ~170 pt.</text>
+<circle cx="979" cy="1000" r="9" fill="#bf5af2"/>
+<text x="979" y="1004" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#fff" font-weight="700" font-style="normal" text-anchor="middle">3</text>
+<text x="996" y="1004" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1c1c1e" font-weight="700" font-style="normal" text-anchor="start">Why, on the recommended and second-best cards</text>
+<text x="996" y="1022" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#3a3a3d" font-weight="normal" font-style="normal" text-anchor="start">Lead over the runner-up, one caution if any, and the whole-frame limit.</text>
+<text x="996" y="1037" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#3a3a3d" font-weight="normal" font-style="normal" text-anchor="start">Hidden on other cards.</text>
+<text x="30" y="1092" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#55555a" font-weight="normal" font-style="normal" text-anchor="start">Unchanged: toolbar, evidence shelf over the image, subject thumbnails, Close Up controls and crop, filmstrip. With one Close Up the crop moves down by about 95 pt; the panel already scrolls.</text>
+</svg>
