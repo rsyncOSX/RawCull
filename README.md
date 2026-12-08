@@ -165,7 +165,7 @@ Remote dependencies are pinned in [`Package.resolved`](RawCull.xcodeproj/project
 | `parsersyncoutput` | `1.0.2` |
 | `photoaikit` | `3.1.0` |
 | `photoanalysiskit` | `1.4.2` |
-| `photoevidencekit` | `1.1.5` |
+| `photoevidencekit` | `1.1.6` |
 | `rawcullcore` | `1.1.5` |
 | `rawparserkit` | `1.3.3` |
 | `rsyncarguments` | `1.0.0` |

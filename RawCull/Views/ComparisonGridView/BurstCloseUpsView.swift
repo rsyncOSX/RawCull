@@ -104,6 +104,8 @@ actor BurstCloseUpRenderer: CloseUpRendering {
 struct BurstCloseUpsView: View {
     let urls: [URL]
     let recordedAFPoints: [URL: CGPoint]
+    /// Burst measurements per Close-up frame; empty shows none.
+    var evidence: [URL: CloseUpFrameEvidence] = [:]
     let currentURL: URL?
     let isIndexing: Bool
     let raw: Bool
@@ -146,7 +148,7 @@ struct BurstCloseUpsView: View {
                 Divider()
             }
             CloseUpPanel(frames: frames, currentFrameID: currentURL, model: model,
-                         renderer: renderer, renderSources: sources, afPoints: afPoints,
+                         renderer: renderer, renderSources: sources, afPoints: afPoints, evidence: evidence,
                          onActivate: { frame in
                              guard urls.contains(frame.id) || model.reference?.id == frame.id else { return }
                              activate(frame.id)
@@ -230,7 +232,8 @@ enum BurstCloseUpSelection {
     ) -> Set<URL> {
         guard urls.contains(url) else { return selection }
         if modifiers.contains(.shift), let current,
-           let anchor = urls.firstIndex(of: current), let target = urls.firstIndex(of: url) {
+           let anchor = urls.firstIndex(of: current), let target = urls.firstIndex(of: url)
+        {
             let range = Set(urls[min(anchor, target) ... max(anchor, target)])
             return modifiers.contains(.command) ? selection.union(range) : range
         }

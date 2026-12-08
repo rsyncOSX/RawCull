@@ -62,12 +62,18 @@ Findings that shape the plan:
    `[UUID: Float]`; source, render size and algorithm live in one catalog-wide
    signature. The card can state provenance only by reading that signature.
 2. **`focusPointComponent` is not an AF measurement.** It is 0.70 when an AF
-   point exists and 0.45 when not (`BurstRankingEngine.swift:133`). The card must
-   say "AF point recorded", never "sharp at AF point".
-3. **The scorer region is not the Close Up region.** Burst sharpness is measured
-   on the whole frame (with salient weighting), the Close Up crop is a manual
-   inspection region. The card must not present the score as belonging to the
-   crop.
+   point exists and 0.45 when not (`BurstRankingEngine.swift:133`). It only
+   records that an AF point exists.
+3. **The scorer region is not the Close Up region.** *Corrected during
+   implementation:* the stored sharpness score is PhotoAnalysisKit's
+   `focusRatio` (`RawCullPhotoAnalysisAdapter.rankingScore`), measured around
+   the recorded AF point when there is one, else on the winning salient region,
+   else on the inner frame (`FocusMaskEngine+Scoring.swift`, `focusRatioRegion`).
+   RawCull passes `FileItem.afFocusNormalized` to the scorer. So the card says
+   "measured around the AF point" when an AF point exists, and "main subject
+   area" when not. It is still never the Close Up crop, and the card says so.
+   The first draft's "whole frame" and "AF point recorded, not measured"
+   wording would have been wrong.
 4. **Close Up renders and scoring can use different sources.** Close Up can
    show the developed RAW while scores came from the embedded preview, or the
    reverse.
@@ -95,7 +101,7 @@ nonisolated struct BurstFrameEvidence: Equatable, Sendable {
         let value: Float?
         let availability: Availability
         let source: String             // "Embedded preview · 1024 px · sharpness v8"
-        let region: String             // "Whole frame, subject-weighted"
+        let region: String             // "Around the recorded AF point"
     }
     let fileID: UUID
     let rank: Int?                     // position in the burst order
@@ -166,8 +172,9 @@ cannot be compared, with one reason:
 | Reference frame (Close Up `model.reference`) outside the burst | Burst-relative values on the reference | "Reference is outside this burst" |
 
 Normalized sharpness across bursts is comparable only when the signature is the
-same and `maxScore` is catalog-wide; confirm `maxScore` scope in
-`BurstRankingEngine.rank` before allowing it.
+same and `maxScore` is catalog-wide. *Confirmed:* `SharpnessScoringModel.rankBursts`
+passes each burst's own sharpest score as `maxScore`, so normalized sharpness is
+burst-relative too and is withheld across bursts with the other values.
 
 ### 2b. Explanation for the recommended frame
 
@@ -179,9 +186,9 @@ second-best card:
   `overallScore` gap and the sharpness components.
 - Confidence: `BurstDecisionConfidence.title` with the result `cautions`
   ("Top two are close", "Exposure or metadata changed").
-- Limits, always shown: "Sharpness is measured on the whole frame, not on the
-  Close Up region" and, when AF exists, "AF point recorded; sharpness at the AF
-  point is not measured".
+- Limits, always shown: "Sharpness is measured around the AF point, not on this
+  Close-up region", or "on the main subject area" when no AF point exists (see
+  finding 3).
 - Manual override: when `reviewState == .manualWinnerOverride`, say "Your pick"
   and show the algorithm's pick as a secondary line. Never reorder or rate.
 
@@ -219,3 +226,29 @@ explanation.
   sharpness. Review every string against findings 2 and 3.
 - **Package churn late in a TestFlight cycle.** The PhotoEvidenceKit change is
   additive with a default argument; tag it before wiring RawCull.
+
+## Status (3.5.2)
+
+Implemented on `version-3.5.2`:
+
+- `RawCull/Intelligence/BurstAnalysis/BurstFrameEvidence.swift`: evidence model
+  and builder (loading, stale per signature field, missing score, missing AF,
+  frame outside an analysed burst). `failed` is unused: the coordinator does not
+  report per-burst failures.
+- `BurstEvidenceComparability.swift`: every rule in the table. The
+  "file changed after scoring" rule takes `changedFileIDs`, but no per-file
+  scoring revision is recorded in memory yet, so the workspace passes none.
+- `BurstRecommendationExplanation.swift`: lead, one caution, the region limit,
+  the second-best contrast and the manual override lines.
+- `Views/ComparisonGridView/BurstCloseUpEvidence.swift`: maps to the
+  PhotoEvidenceKit slot; rows keep a short label, full reasons and region go in
+  help text, and a withheld card shows the full reason once under Why.
+- PhotoEvidenceKit `version-1.1.6` branch: `CloseUpFrameEvidence`,
+  `CloseUpEvidenceLine`, `CloseUpPanel(evidence:)`. Needs tagging and the
+  project's package pin moving from 1.1.5 before RawCull builds from a clean
+  checkout.
+- Tests: `BurstFrameEvidenceTests`, `BurstEvidenceComparabilityTests`,
+  `BurstRecommendationExplanationTests`, and `CloseUpEvidenceTests` in the package.
+
+Not done: the user docs (Close Up, Burst Groups, New Features) live in the
+DocsyDocs repository; the TestFlight check with the bird burst.

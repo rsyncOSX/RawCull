@@ -1,4 +1,5 @@
 import OSLog
+import PhotoEvidenceContracts
 import PhotoEvidenceUI
 import RawCullCore
 import SwiftUI
@@ -184,7 +185,7 @@ struct BurstCullingWorkspaceView: View {
                             urls: closeUpFiles.map(\.url),
                             recordedAFPoints: Dictionary(uniqueKeysWithValues: files.compactMap { file in
                                 file.afFocusNormalized.map { (file.url, $0) }
-                            }), currentURL: selectedFile?.url,
+                            }), evidence: closeUpEvidence, currentURL: selectedFile?.url,
                             isIndexing: similarityFeature.isIndexing,
                             raw: sourceSelection.selected == .developedRAW,
                             model: closeUps, renderer: closeUpRenderer,
@@ -362,7 +363,7 @@ struct BurstCullingWorkspaceView: View {
         let candidates: [(BurstFramePick.Kind, FileItem.ID?)] = [
             (.aiTop, files.first { marks[$0.id]?.isAITop == true }?.id),
             (.suggested, analysis?.recommendedFileID),
-            (.sharpest, sharpestID)
+            (.sharpest, sharpestID),
         ]
         return candidates.compactMap { kind, id in
             guard let file = files.first(where: { $0.id == id }) else { return nil }
@@ -417,7 +418,8 @@ struct BurstCullingWorkspaceView: View {
             return sharpnessModel.sortedBySharpness(baseline)
         }
         if peopleRequest == PeopleRankingRequest(groupID: groupID, urls: baseline.map(\.url)),
-           let peopleCandidate {
+           let peopleCandidate
+        {
             let byURL = Dictionary(uniqueKeysWithValues: baseline.map { ($0.url, $0) })
             return peopleCandidate.compactMap { byURL[$0] }
         }
@@ -450,6 +452,41 @@ struct BurstCullingWorkspaceView: View {
             urls.append(reference)
         }
         return urls
+    }
+
+    /// Measurements behind the burst recommendation for every Close-up card,
+    /// reference included. Values that do not compare across the cards shown
+    /// are withheld with a reason.
+    private var closeUpEvidence: [URL: CloseUpFrameEvidence] {
+        guard groupID != -1 else { return [:] }
+        var urls = closeUpFiles.map(\.url)
+        let referenceURL = closeUps.reference?.id
+        if let referenceURL, !urls.contains(referenceURL) {
+            urls.append(referenceURL)
+        }
+        let results = burstWorkflow.burstAnalysisResults
+        let frames = urls.compactMap { url -> BurstCloseUpEvidenceInput? in
+            guard let file = files.first(where: { $0.url == url })
+                ?? catalogController.activeCatalogFiles.first(where: { $0.url == url })
+            else { return nil }
+            let result = results[groupID].flatMap { $0.fileIDs.contains(file.id) ? $0 : nil }
+                ?? results.values.first { $0.fileIDs.contains(file.id) }
+            return BurstCloseUpEvidenceInput(
+                url: url, fileID: file.id, result: result,
+                hasScore: sharpnessModel.scores[file.id] != nil,
+                hasAFPoint: file.afFocusNormalized != nil,
+            )
+        }
+        let context = BurstCloseUpEvidenceContext(
+            groupID: groupID,
+            names: Dictionary(files.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first }),
+            storedSignature: sharpnessModel.scoresSignature,
+            currentSignature: sharpnessModel.scoringSignature,
+            progress: burstWorkflow.burstAnalysisProgress,
+            isScoring: sharpnessModel.isScoring,
+            shownAsRAW: sourceSelection.selected == .developedRAW,
+        )
+        return BurstCloseUpEvidencePresenter.cards(for: frames, referenceURL: referenceURL, context: context)
     }
 
     private var analysis: BurstAnalysisResult? {
