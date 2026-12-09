@@ -105,10 +105,11 @@ struct BurstWorkspaceHeader: View {
                 burstWorkflow.openAdjacentOpenBurstGroup(from: groupID, by: 1)
             }
         } label: {
-            Label(
-                "Mark Reviewed",
-                systemImage: isReviewed ? "checkmark.circle.fill" : "checkmark.circle",
-            )
+            if isReviewed {
+                Label("Undo Reviewed", systemImage: "checkmark.circle.fill")
+            } else {
+                Label("Mark Reviewed", systemImage: "checkmark.circle")
+            }
         }
         .controlSize(.small)
         .help(isReviewed ? "Unmark this burst as reviewed" : "Mark this burst as reviewed and open the next open burst")

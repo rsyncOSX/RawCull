@@ -47,12 +47,16 @@ struct BurstGroupHeaderView: View {
                 Button {
                     onReviewed(groupID)
                 } label: {
-                    Label("Mark Reviewed", systemImage: isReviewed ? "checkmark.circle.fill" : "checkmark.circle")
+                    if isReviewed {
+                        Label("Undo Reviewed", systemImage: "checkmark.circle.fill")
+                    } else {
+                        Label("Mark Reviewed", systemImage: "checkmark.circle")
+                    }
                 }
                 .controlSize(.regular)
                 .buttonStyle(.bordered)
                 .tint(isReviewed ? .green : nil)
-                .help("Mark this burst as reviewed")
+                .help(isReviewed ? "Unmark this burst as reviewed" : "Mark this burst as reviewed")
                 .accessibilityValue(isReviewed ? "Selected" : "Not selected")
 
                 Button {
