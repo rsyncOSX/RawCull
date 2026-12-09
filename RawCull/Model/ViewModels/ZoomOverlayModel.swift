@@ -23,12 +23,7 @@ final class ZoomOverlayModel {
     var nativeSize: CGSize?
     var rawIsReduced: Bool?
     var rawRenderSeconds: Double?
-    /// The image as loaded or rendered; read by the clipping overlay, histogram
-    /// and focus analysis.
     var cgImage: CGImage?
-    /// `cgImage` decoded and color-converted for the main screen off the main
-    /// thread, used only for drawing. See `DisplayReadyImage`.
-    var displayCGImage: CGImage?
     var analysisCGImage: CGImage?
     var nsImage: NSImage?
     /// In-flight ARW→JPEG extraction or thumbnail load task for the zoom overlay.
@@ -59,7 +54,6 @@ final class ZoomOverlayModel {
         navigationContext = nil
         launchContext = .default
         cgImage = nil
-        displayCGImage = nil
         nativeSize = nil
         rawIsReduced = nil
         rawRenderSeconds = nil

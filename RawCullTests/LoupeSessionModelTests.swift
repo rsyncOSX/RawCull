@@ -20,9 +20,7 @@ struct LoupeSessionModelTests {
         try? await Task.sleep(for: .milliseconds(150))
 
         #expect(model.developedRAWImage != nil)
-        #expect(model.displayDevelopedRAWImage != nil)
         #expect(model.embeddedJPGImage == nil)
-        #expect(model.displayEmbeddedJPGImage == nil)
         #expect(!model.isLoadingSource)
     }
 
@@ -39,23 +37,7 @@ struct LoupeSessionModelTests {
         try? await Task.sleep(for: .milliseconds(150))
 
         #expect(model.embeddedJPGImage == nil)
-        #expect(model.displayEmbeddedJPGImage == nil)
         #expect(!model.isLoadingSource)
-    }
-
-    @Test
-    func `loaded source keeps the original for analysis and a prepared copy for drawing`() async {
-        let model = LoupeSessionModel()
-        model.selectSource(.embeddedJPG)
-        let original = Self.pixel()
-        model.beginSourceLoad { _ in original }
-        try? await Task.sleep(for: .milliseconds(150))
-
-        #expect(model.embeddedJPGImage === original)
-        let display = model.displayEmbeddedJPGImage
-        #expect(display != nil)
-        #expect(display !== original)
-        #expect(display?.width == original.width && display?.height == original.height)
     }
 
     private static func pixel() -> CGImage {

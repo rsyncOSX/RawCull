@@ -46,7 +46,6 @@ enum ZoomPreviewHandler {
                 await MainActor.run {
                     guard !Task.isCancelled else { return }
                     zoomOverlay.cgImage = nil
-                    zoomOverlay.displayCGImage = nil
                     zoomOverlay.nativeSize = nil
                     zoomOverlay.rawIsReduced = nil
                     zoomOverlay.rawRenderSeconds = nil
@@ -96,7 +95,6 @@ enum ZoomPreviewHandler {
                     if !preservingImage {
                         zoomOverlay.nsImage = nil
                         zoomOverlay.cgImage = nil
-                        zoomOverlay.displayCGImage = nil
                         zoomOverlay.nativeSize = nil
                         zoomOverlay.rawIsReduced = nil
                         zoomOverlay.rawRenderSeconds = nil
@@ -144,17 +142,12 @@ enum ZoomPreviewHandler {
                 }
 
                 if let image {
-                    // Decode and color-convert off the main thread; otherwise Core
-                    // Animation does it in the frame commit (see DisplayReadyImage).
-                    let displayImage = await DisplayReadyImage.prepareForMainScreen(image)
-                    guard !Task.isCancelled else { return }
                     await MainActor.run {
                         guard !Task.isCancelled else { return }
                         zoomOverlay.nativeSize = nativeSize
                         zoomOverlay.rawIsReduced = isReducedRAW
                         zoomOverlay.rawRenderSeconds = renderSeconds
                         zoomOverlay.cgImage = image
-                        zoomOverlay.displayCGImage = displayImage
                     }
                 }
                 let resolvedAnalysisImage = await analysisImage
