@@ -33,6 +33,10 @@ final class CatalogWorkspace {
 
     private(set) var contentRevision: UInt64 = 0
     @ObservationIgnored private var fileIndexByID: [FileItem.ID: Int] = [:]
+    /// Index into `files` by standardized URL, built on first use after
+    /// `files` changes (at `fileIndexByURLRevision`).
+    @ObservationIgnored private var fileIndexByURL: [URL: Int] = [:]
+    @ObservationIgnored private var fileIndexByURLRevision: UInt64?
 
     var filteredFiles: [FileItem] = [] {
         didSet { gridRevision &+= 1 }
@@ -88,6 +92,28 @@ final class CatalogWorkspace {
         guard let index = fileIndexByID[id], files.indices.contains(index), files[index].id == id else {
             return nil
         }
+        return files[index]
+    }
+
+    /// The first catalog file at `url`, compared by standardized location.
+    /// Reading it registers observation of `files`.
+    ///
+    /// Review screens call this while building their views. Scanning `files`
+    /// would call `standardizedFileURL` (a `stat`) for every catalog file on
+    /// each call, so the index is built once per change to `files`.
+    func file(atStandardizedURL url: URL) -> FileItem? {
+        // Read `files` so views that call this keep their dependency.
+        let files = files
+        if fileIndexByURLRevision != contentRevision {
+            fileIndexByURL = Dictionary(
+                files.enumerated().map { ($0.element.url.standardizedFileURL, $0.offset) },
+                uniquingKeysWith: { first, _ in first },
+            )
+            fileIndexByURLRevision = contentRevision
+        }
+        guard !fileIndexByURL.isEmpty,
+              let index = fileIndexByURL[url.standardizedFileURL], files.indices.contains(index)
+        else { return nil }
         return files[index]
     }
 }

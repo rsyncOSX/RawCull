@@ -72,8 +72,7 @@ struct ReviewDecisionActions {
     /// `isUnchanged(_:since:)` before acting, because the file may have changed on disk.
     func liveFile(for review: ReviewFileSnapshot) -> FileItem? {
         guard editableCatalog != nil else { return nil }
-        let url = review.url.standardizedFileURL
-        return catalog.files.first { $0.url.standardizedFileURL == url }
+        return catalog.file(atStandardizedURL: review.url)
     }
 
     /// True when the file on disk is the one that was reviewed.

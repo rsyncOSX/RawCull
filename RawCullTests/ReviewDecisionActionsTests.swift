@@ -89,6 +89,26 @@ struct ReviewDecisionActionsTests {
         #expect(fixture.viewModel.ratings.rating(for: fixture.file) == 2)
     }
 
+    @Test func `catalog URL lookup matches standardized locations and follows file changes`() {
+        let catalog = makeRawCullViewModel().catalog
+        let root = URL(fileURLWithPath: "/Volumes/Card/DCIM")
+        let first = makeReviewTestFile(root.appendingPathComponent("A.ARW"))
+        let second = makeReviewTestFile(root.appendingPathComponent("B.ARW"))
+        let duplicate = makeReviewTestFile(root.appendingPathComponent("A.ARW"))
+        #expect(catalog.file(atStandardizedURL: first.url) == nil)
+
+        catalog.files = [first, second, duplicate]
+        // An unstandardized path finds the same file, and the first match wins.
+        let dotted = URL(fileURLWithPath: "/Volumes/Card/DCIM/./sub/../A.ARW")
+        #expect(catalog.file(atStandardizedURL: dotted)?.id == first.id)
+        #expect(catalog.file(atStandardizedURL: second.url)?.id == second.id)
+        #expect(catalog.file(atStandardizedURL: root.appendingPathComponent("C.ARW")) == nil)
+
+        catalog.files = [second]
+        #expect(catalog.file(atStandardizedURL: first.url) == nil)
+        #expect(catalog.file(atStandardizedURL: second.url)?.id == second.id)
+    }
+
     @Test func `a photo that changed on disk after the review is not rated`() throws {
         let fixture = try fixture(); defer { try? FileManager.default.removeItem(at: fixture.root) }
         try Data("edited after the review".utf8).write(to: fixture.file.url)
