@@ -34,12 +34,12 @@ enum BurstMapModel {
     static func items(
         burstWorkflow: BurstWorkflowController,
         burstGroups: [BurstGroup],
-        files: [FileItem],
+        catalogFiles: CatalogWorkspace,
         catalog: URL?,
         assessments: [AIAssessmentEntry],
     ) -> [BurstMapItem] {
         let assessmentByGroup = assessmentIDs(
-            burstWorkflow: burstWorkflow, files: files, catalog: catalog, assessments: assessments,
+            burstWorkflow: burstWorkflow, catalogFiles: catalogFiles, catalog: catalog, assessments: assessments,
         )
         let numbers = Dictionary(
             burstGroups.enumerated().map { ($1.id, $0 + 1) },
@@ -68,19 +68,17 @@ enum BurstMapModel {
     /// The first assessment of each burst in the open catalog.
     private static func assessmentIDs(
         burstWorkflow: BurstWorkflowController,
-        files: [FileItem],
+        catalogFiles: CatalogWorkspace,
         catalog: URL?,
         assessments: [AIAssessmentEntry],
     ) -> [Int: UUID] {
         guard let catalog, !assessments.isEmpty else { return [:] }
-        let filesByURL = Dictionary(
-            files.map { ($0.url.standardizedFileURL, $0) },
-            uniquingKeysWith: { first, _ in first },
-        )
         var result: [Int: UUID] = [:]
         for entry in assessments {
+            // The catalog's URL index; building a dictionary here standardized
+            // every catalog file URL each time the map was drawn.
             let entryFiles = entry.frames.compactMap {
-                filesByURL[catalog.appendingPathComponent($0.source.relativePath).standardizedFileURL]
+                catalogFiles.file(atStandardizedURL: catalog.appendingPathComponent($0.source.relativePath))
             }
             guard entry.matches(files: entryFiles, catalog: catalog),
                   let groupID = burstWorkflow.burstGroupID(exactly: entryFiles),

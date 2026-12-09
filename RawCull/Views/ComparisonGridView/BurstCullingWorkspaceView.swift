@@ -610,7 +610,7 @@ struct BurstCullingWorkspaceView: View {
     private var burstMapItems: [BurstMapItem] {
         BurstMapModel.items(
             burstWorkflow: burstWorkflow, burstGroups: similarityFeature.burstGroups,
-            files: catalog.files, catalog: catalog.selectedSource?.url,
+            catalogFiles: catalog, catalog: catalog.selectedSource?.url,
             assessments: assessmentNavigation?.entries ?? [],
         )
     }

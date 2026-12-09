@@ -564,7 +564,7 @@ struct CullingGridCoordinatorTests {
         let items = BurstMapModel.items(
             burstWorkflow: viewModel.burstWorkflow,
             burstGroups: viewModel.similarityModel.burstGroups,
-            files: viewModel.catalog.files, catalog: nil, assessments: [],
+            catalogFiles: viewModel.catalog, catalog: nil, assessments: [],
         )
 
         #expect(items.map(\.id) == [1, 3, 4])
@@ -573,6 +573,46 @@ struct CullingGridCoordinatorTests {
         #expect(items.allSatisfy { $0.assessmentID == nil })
         #expect(viewModel.burstWorkflow.burstGroupID(exactly: reviewed) == 3)
         #expect(viewModel.burstWorkflow.burstGroupID(exactly: [reviewed[0]]) == nil)
+    }
+
+    @Test
+    func `burst map links a burst to its assessment only while the frames are unchanged`() {
+        let catalogURL = URL(fileURLWithPath: "/Volumes/MapTest/DCIM")
+        func frame(_ name: String) -> FileItem {
+            FileItem(id: UUID(), url: catalogURL.appendingPathComponent(name), name: name, size: 1,
+                     dateModified: Date(timeIntervalSince1970: 0), exifData: nil, afFocusNormalized: nil)
+        }
+        let burst = [frame("a1.ARW"), frame("a2.ARW")]
+        let viewModel = makeRawCullViewModel()
+        viewModel.catalog.files = burst
+        let group = BurstGroup(id: 1, fileIDs: burst.map(\.id))
+        viewModel.similarityModel.burstGroups = [group]
+        let ranking = makeReviewQueueResult(groupID: 1, fileIDs: burst.map(\.id), confidence: .low)
+        viewModel.burstWorkflow.burstReviewSession.replaceRankings([1: ranking])
+
+        let plan = BurstBatchAssessment.makePlan(
+            catalog: catalogURL, catalogName: "Map", generation: 1,
+            groups: [group], results: [1: ranking], files: burst,
+        )
+        let result = MCPPhotoAssessmentResult(
+            requestId: UUID(), sourceJobId: UUID(), model: "fake",
+            assessedCount: 0, failedCount: 0, photos: [],
+        )
+        let entry = BurstBatchAssessment.entry(for: plan.items[0], result: result, plan: plan, runID: UUID())
+        func assessmentIDs() -> [UUID?] {
+            BurstMapModel.items(
+                burstWorkflow: viewModel.burstWorkflow, burstGroups: viewModel.similarityModel.burstGroups,
+                catalogFiles: viewModel.catalog, catalog: catalogURL, assessments: [entry],
+            ).map(\.assessmentID)
+        }
+
+        #expect(assessmentIDs() == [entry.id])
+
+        // Same location, but the file changed after the assessment.
+        let edited = FileItem(id: burst[1].id, url: burst[1].url, name: burst[1].name, size: 2,
+                              dateModified: burst[1].dateModified, exifData: nil, afFocusNormalized: nil)
+        viewModel.catalog.files = [burst[0], edited]
+        #expect(assessmentIDs() == [nil])
     }
 
     @Test

@@ -237,16 +237,22 @@ struct AIAssessmentComparison: View {
 
     private func liveFile(_ frame: AIAssessmentEntry.Frame) -> FileItem? {
         guard let liveCatalog else { return nil }
-        let expected = liveCatalog.appendingPathComponent(frame.source.relativePath).standardizedFileURL
-        return catalog.files.first {
-            $0.url.standardizedFileURL == expected && $0.size == frame.source.size && $0.dateModified == frame.source.modified
-        }
+        return catalogFile(for: frame, in: liveCatalog)
+    }
+
+    /// The catalog file at the frame's location, if it is the same size and date
+    /// as when assessed. Uses the catalog's URL index: the view calls this for
+    /// every frame on every rebuild, and scanning standardized every file URL.
+    private func catalogFile(for frame: AIAssessmentEntry.Frame, in liveCatalog: URL) -> FileItem? {
+        guard let file = catalog.file(atStandardizedURL: liveCatalog.appendingPathComponent(frame.source.relativePath)),
+              file.size == frame.source.size, file.dateModified == frame.source.modified else { return nil }
+        return file
     }
 
     private var burstMapItems: [BurstMapItem] {
         BurstMapModel.items(
             burstWorkflow: burstWorkflow, burstGroups: similarityFeature.burstGroups,
-            files: catalog.files, catalog: liveCatalog,
+            catalogFiles: catalog, catalog: liveCatalog,
             assessments: assessmentNavigation?.entries ?? [],
         )
     }
@@ -265,14 +271,7 @@ struct AIAssessmentComparison: View {
 
     private var verifiedGroupID: Int? {
         guard let liveCatalog else { return nil }
-        let filesByURL = Dictionary(catalog.files.map { ($0.url.standardizedFileURL, $0) },
-                                    uniquingKeysWith: { first, _ in first })
-        let ids = entry.frames.compactMap { frame -> FileItem.ID? in
-            let url = liveCatalog.appendingPathComponent(frame.source.relativePath).standardizedFileURL
-            guard let file = filesByURL[url], file.size == frame.source.size,
-                  file.dateModified == frame.source.modified else { return nil }
-            return file.id
-        }
+        let ids = entry.frames.compactMap { catalogFile(for: $0, in: liveCatalog)?.id }
         let membership = Set(ids)
         guard membership.count == entry.frames.count else { return nil }
         let matches = similarityFeature.burstGroups.filter {
