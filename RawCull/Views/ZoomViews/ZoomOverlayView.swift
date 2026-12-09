@@ -110,7 +110,7 @@ struct ZoomOverlayView: View {
             Color.black.opacity(0.97).ignoresSafeArea()
 
             ZoomImageCanvas(
-                cgImage: zoomOverlay.cgImage, nsImage: zoomOverlay.nsImage,
+                cgImage: zoomOverlay.displayCGImage ?? zoomOverlay.cgImage, nsImage: zoomOverlay.nsImage,
                 nativeImageSize: zoomOverlay.nativeSize,
                 focusMask: session.focusMask, subjectOutline: session.subjectOutline,
                 clippingOverlay: rawClippingOverlay, showsSubjectOutline: session.showSubjectOutline,
