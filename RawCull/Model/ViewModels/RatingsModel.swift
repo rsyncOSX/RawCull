@@ -65,19 +65,6 @@ final class RatingsModel: ImageReviewRatingProviding {
         }
     }
 
-    func hasRating(in files: [FileItem], catalog: URL?) -> Bool {
-        guard !files.isEmpty,
-              let catalog,
-              let records = cullingModel.savedFiles.first(where: { $0.catalog == catalog })?.filerecords
-        else { return false }
-
-        let fileNames = Set(files.map(\.name))
-        return records.contains { record in
-            guard let fileName = record.fileName else { return false }
-            return record.rating != nil && fileNames.contains(fileName)
-        }
-    }
-
     /// Names of files rated 2 or more in `catalog` that are among `activeNames`.
     func taggedFileNames(catalog: URL?, activeNames: Set<String>) -> [String] {
         guard let index = cullingModel.savedFiles.firstIndex(where: { $0.catalog == catalog }),

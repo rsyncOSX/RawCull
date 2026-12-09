@@ -77,7 +77,7 @@ struct ReviewViewBoundaryTests {
                 groupID: 1, sortBySharpness: .constant(false),
             )
             BurstWorkspaceFilmstrip(
-                selection: viewModel.selection, files: [], analysis: nil, burstNumber: 1,
+                selection: viewModel.selection, files: [], analysis: nil,
                 canNavigatePrevious: false, canNavigateNext: false, navigate: { _ in },
             )
             ZoomOverlayControls(

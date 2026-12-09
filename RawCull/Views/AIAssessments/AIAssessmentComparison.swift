@@ -30,7 +30,7 @@ struct AIAssessmentComparison: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 12, pinnedViews: [.sectionHeaders]) {
                         AIAssessmentComparisonHeader(
-                            entry: entry, linked: $linked, isReviewed: verifiedGroupID.map {
+                            entry: entry, burstPosition: burstPosition, linked: $linked, isReviewed: verifiedGroupID.map {
                                 burstWorkflow.burstGroupReviewState(groupID: $0) == .reviewed
                             }, isUpdatingReview: isUpdatingReview, toggleReviewed: toggleReviewed,
                         )
@@ -226,6 +226,13 @@ struct AIAssessmentComparison: View {
         }
     }
 
+    /// The burst's position in the open catalog's burst list, the number Burst review shows.
+    private var burstPosition: Int? {
+        verifiedGroupID.flatMap { groupID in
+            similarityFeature.burstGroups.firstIndex { $0.id == groupID }.map { $0 + 1 }
+        }
+    }
+
     private var verifiedGroupID: Int? {
         guard let liveCatalog else { return nil }
         let filesByURL = Dictionary(catalog.files.map { ($0.url.standardizedFileURL, $0) },
@@ -296,6 +303,7 @@ enum AIAssessmentSide {
 
 private struct AIAssessmentComparisonHeader: View {
     let entry: AIAssessmentEntry
+    let burstPosition: Int?
     @Binding var linked: Bool
     let isReviewed: Bool?
     let isUpdatingReview: Bool
@@ -304,21 +312,8 @@ private struct AIAssessmentComparisonHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    if let number = entry.burstNumber {
-                        Text("Burst \(number)").font(.title.bold())
-                    } else {
-                        Text("Burst assessment").font(.title.bold())
-                    }
-                    HStack {
-                        Text("\(entry.result.assessedCount) of \(entry.frames.count) frames assessed")
-                        if let confidence = entry.burstConfidence {
-                            Text(assessmentConfidence(confidence))
-                        }
-                    }
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                }
+                ReviewTitleBlock(title: title, folder: entry.catalogName, details: details)
+                    .layoutPriority(-1)
                 Spacer()
                 Toggle("Link zoom and pan", isOn: $linked)
                     .toggleStyle(.checkbox)
@@ -333,11 +328,6 @@ private struct AIAssessmentComparisonHeader: View {
                     .disabled(isUpdatingReview)
                 }
             }
-            if let catalog = entry.catalogName {
-                Label(catalog, systemImage: "folder")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
             AIAssessmentDetails(entry: entry)
             if isReviewed == nil {
                 Text("Review is available when the original burst matches a burst in the open catalog.")
@@ -345,6 +335,20 @@ private struct AIAssessmentComparisonHeader: View {
                     .foregroundStyle(.secondary)
             }
         }
+    }
+
+    private var title: String {
+        if let burstPosition { return ReviewTitleBlock.burstTitle(position: burstPosition) }
+        if let number = entry.burstNumber { return String(localized: "Burst \(number)") }
+        return String(localized: "Burst assessment")
+    }
+
+    private var details: [String] {
+        var details = [String(localized: "\(entry.result.assessedCount) of \(entry.frames.count) frames assessed")]
+        if let confidence = entry.burstConfidence {
+            details.append(String(localized: assessmentConfidence(confidence)))
+        }
+        return details
     }
 }
 

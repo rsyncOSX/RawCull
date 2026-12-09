@@ -13,6 +13,30 @@ struct BurstWorkspaceHeader: View {
         (similarityFeature.burstGroups.firstIndex { $0.id == groupID } ?? groupID) + 1
     }
 
+    private var titleDetails: [String] {
+        guard groupID != -1 else {
+            return [String(localized: "\(burstWorkflow.singleImageReviewFiles.count) images")]
+        }
+        var details = [String]()
+        if let count = similarityFeature.burstGroups.first(where: { $0.id == groupID })?.fileIDs.count {
+            details.append(String(localized: "\(count) frames"))
+        }
+        if let confidence = burstWorkflow.burstAnalysisResult(for: groupID)?.confidence {
+            details.append(BurstCloseUpEvidencePresenter.confidenceText(confidence))
+        }
+        details.append(openPosition)
+        return details
+    }
+
+    /// Where this burst sits among the bursts still open for review.
+    private var openPosition: String {
+        let openIDs = burstWorkflow.openBurstGroupIDs
+        if let index = openIDs.firstIndex(of: groupID) {
+            return String(localized: "\(index + 1) of \(openIDs.count) open")
+        }
+        return openIDs.isEmpty ? String(localized: "None open") : String(localized: "\(openIDs.count) open")
+    }
+
     private var isReviewed: Bool {
         burstWorkflow.burstGroupReviewState(groupID: groupID) == .reviewed
     }
@@ -28,11 +52,12 @@ struct BurstWorkspaceHeader: View {
             .controlSize(.regular)
             .help("Return to Burst list (R)")
 
-            Text("\(catalog.selectedSource?.name ?? "Catalog")  ·  \(groupID == -1 ? "Single Images" : "Burst \(burstNumber.formatted(.number.precision(.integerLength(2))))")")
-                .font(.callout.monospaced())
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .truncationMode(.middle)
+            ReviewTitleBlock(
+                title: groupID == -1 ? String(localized: "Single Images") : ReviewTitleBlock.burstTitle(position: burstNumber),
+                folder: catalog.selectedSource?.name,
+                details: titleDetails,
+            )
+            .layoutPriority(-1)
             Spacer()
 
             if groupID != -1 {
@@ -59,8 +84,7 @@ struct BurstWorkspaceHeader: View {
             reviewButton
         }
         .padding(.horizontal, 16)
-        .frame(height: 40)
-        .background(.ultraThinMaterial)
+        .frame(height: 52)
     }
 
     @ViewBuilder
@@ -76,7 +100,10 @@ struct BurstWorkspaceHeader: View {
 
     private var reviewButtonContent: some View {
         Button {
-            burstWorkflow.toggleBurstGroupReviewed(groupID: groupID)
+            // Like AI Assessment, marking a burst reviewed moves on to the next open one.
+            if burstWorkflow.toggleBurstGroupReviewed(groupID: groupID), groupID != -1 {
+                burstWorkflow.openAdjacentOpenBurstGroup(from: groupID, by: 1)
+            }
         } label: {
             Label(
                 "Mark Reviewed",
@@ -84,7 +111,7 @@ struct BurstWorkspaceHeader: View {
             )
         }
         .controlSize(.small)
-        .help(isReviewed ? "Unmark this burst as reviewed" : "Mark this burst as reviewed")
+        .help(isReviewed ? "Unmark this burst as reviewed" : "Mark this burst as reviewed and open the next open burst")
         .accessibilityValue(isReviewed ? "Selected" : "Not selected")
     }
 }

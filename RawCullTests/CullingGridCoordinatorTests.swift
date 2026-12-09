@@ -487,45 +487,58 @@ struct CullingGridCoordinatorTests {
     }
 
     @Test(.tags(.smoke))
-    func `next burst navigation follows the review queue and skips single images`() {
+    func `burst browsing skips reviewed, deferred and single-image groups`() {
         let first = [makeGridTestFile("first-a.ARW"), makeGridTestFile("first-b.ARW")]
         let single = makeGridTestFile("single.ARW")
         let reviewed = [makeGridTestFile("reviewed-a.ARW"), makeGridTestFile("reviewed-b.ARW")]
+        let deferred = [makeGridTestFile("deferred-a.ARW"), makeGridTestFile("deferred-b.ARW")]
         let next = [makeGridTestFile("next-a.ARW"), makeGridTestFile("next-b.ARW")]
         let viewModel = makeRawCullViewModel()
-        viewModel.catalog.files = first + [single] + reviewed + next
+        viewModel.catalog.files = first + [single] + reviewed + deferred + next
         viewModel.similarityModel.burstGroups = [
             BurstGroup(id: 1, fileIDs: first.map(\.id)),
             BurstGroup(id: 2, fileIDs: [single.id]),
             BurstGroup(id: 3, fileIDs: reviewed.map(\.id)),
-            BurstGroup(id: 4, fileIDs: next.map(\.id))
+            BurstGroup(id: 4, fileIDs: deferred.map(\.id)),
+            BurstGroup(id: 5, fileIDs: next.map(\.id))
         ]
         viewModel.burstWorkflow.burstReviewSession.replaceRankings([
-            1: makeReviewQueueResult(
-                groupID: 1,
-                fileIDs: first.map(\.id),
-                confidence: .low,
-                reviewState: .reviewed,
-            ),
+            1: makeReviewQueueResult(groupID: 1, fileIDs: first.map(\.id), confidence: .low),
             3: makeReviewQueueResult(
                 groupID: 3,
                 fileIDs: reviewed.map(\.id),
                 confidence: .low,
                 reviewState: .reviewed,
             ),
-            4: makeReviewQueueResult(groupID: 4, fileIDs: next.map(\.id), confidence: .low)
+            4: makeReviewQueueResult(
+                groupID: 4,
+                fileIDs: deferred.map(\.id),
+                confidence: .low,
+                reviewState: .deferred,
+            ),
+            5: makeReviewQueueResult(groupID: 5, fileIDs: next.map(\.id), confidence: .low)
         ])
-        viewModel.burstWorkflow.burstReviewQueueFilter = .needsReview
+        let workflow = viewModel.burstWorkflow
 
-        #expect(viewModel.burstWorkflow.advanceToNextBurstGroup(after: 1))
-        #expect(viewModel.burstWorkflow.activeBurstComparisonGroupID == 4)
+        #expect(workflow.adjacentOpenBurstGroupID(from: 1, by: -1) == nil)
+        #expect(workflow.adjacentOpenBurstGroupID(from: 1, by: 1) == 5)
+        #expect(workflow.adjacentOpenBurstGroupID(from: 5, by: -1) == 1)
+        #expect(workflow.adjacentOpenBurstGroupID(from: 5, by: 1) == nil)
+        #expect(workflow.openBurstGroupIDs == [1, 5])
+        #expect(workflow.isBurstClosedForReview(files: reviewed))
+        #expect(workflow.isBurstClosedForReview(files: deferred))
+        #expect(!workflow.isBurstClosedForReview(files: first))
+        #expect(!workflow.isBurstClosedForReview(files: [reviewed[0]]))
+
+        #expect(workflow.openAdjacentOpenBurstGroup(from: 1, by: 1))
+        #expect(workflow.activeBurstComparisonGroupID == 5)
         #expect(viewModel.selection.selectedFileID == next[0].id)
-        #expect(!viewModel.burstWorkflow.advanceToNextBurstGroup(after: 4))
-        #expect(viewModel.burstWorkflow.activeBurstComparisonGroupID == 4)
+        #expect(!workflow.openAdjacentOpenBurstGroup(from: 5, by: 1))
+        #expect(workflow.activeBurstComparisonGroupID == 5)
     }
 
     @Test(.tags(.smoke))
-    func `next burst navigation defers an unrated current group before advancing`() {
+    func `burst browsing leaves the current group's review state unchanged`() {
         let current = [makeGridTestFile("current-a.ARW"), makeGridTestFile("current-b.ARW")]
         let next = [makeGridTestFile("next-a.ARW"), makeGridTestFile("next-b.ARW")]
         let viewModel = makeRawCullViewModel()
@@ -539,68 +552,10 @@ struct CullingGridCoordinatorTests {
             2: makeReviewQueueResult(groupID: 2, fileIDs: next.map(\.id), confidence: .low)
         ])
 
-        #expect(viewModel.burstWorkflow.advanceToNextBurstGroup(after: 1))
-        #expect(viewModel.burstWorkflow.burstAnalysisResults[1]?.reviewState == .deferred)
-        #expect(viewModel.burstWorkflow.burstReviewStates[1] == .deferred)
-        #expect(viewModel.burstWorkflow.activeBurstComparisonGroupID == 2)
-    }
-
-    @Test(arguments: [-1, 0, 2, 3, 4, 5])
-    func `next burst navigation does not defer a group with any rating`(_ rating: Int) {
-        let current = [makeGridTestFile("rated-a.ARW"), makeGridTestFile("rated-b.ARW")]
-        let next = [makeGridTestFile("next-a.ARW"), makeGridTestFile("next-b.ARW")]
-        let viewModel = makeRawCullViewModel()
-        let catalog = ARWSourceCatalog(
-            name: "Catalog",
-            url: URL(fileURLWithPath: "/tmp/catalog-\(UUID().uuidString)"),
-        )
-        viewModel.catalog.selectedSource = catalog
-        viewModel.ratings.cullingModel = CullingModel(saveDelayNanoseconds: 0, saveHandler: { _ in })
-        viewModel.catalog.files = current + next
-        viewModel.similarityModel.burstGroups = [
-            BurstGroup(id: 1, fileIDs: current.map(\.id)),
-            BurstGroup(id: 2, fileIDs: next.map(\.id))
-        ]
-        viewModel.burstWorkflow.burstReviewSession.replaceRankings([
-            1: makeReviewQueueResult(groupID: 1, fileIDs: current.map(\.id), confidence: .low),
-            2: makeReviewQueueResult(groupID: 2, fileIDs: next.map(\.id), confidence: .low)
-        ])
-        viewModel.culling.updateRating(for: current[0], rating: rating)
-
-        #expect(viewModel.burstWorkflow.advanceToNextBurstGroup(after: 1))
-        #expect(viewModel.burstWorkflow.burstAnalysisResults[1]?.reviewState.rawValue == BurstReviewState.none.rawValue)
+        #expect(viewModel.burstWorkflow.openAdjacentOpenBurstGroup(from: 1, by: 1))
         #expect(viewModel.burstWorkflow.burstReviewStates[1] == nil)
         #expect(viewModel.burstWorkflow.activeBurstComparisonGroupID == 2)
-    }
-
-    @Test
-    func `sharpness-only records do not prevent deferring an unrated group`() {
-        let current = [makeGridTestFile("scored-a.ARW"), makeGridTestFile("scored-b.ARW")]
-        let next = [makeGridTestFile("next-a.ARW"), makeGridTestFile("next-b.ARW")]
-        let viewModel = makeRawCullViewModel()
-        let catalog = ARWSourceCatalog(
-            name: "Catalog",
-            url: URL(fileURLWithPath: "/tmp/catalog-\(UUID().uuidString)"),
-        )
-        viewModel.catalog.selectedSource = catalog
-        viewModel.ratings.cullingModel = CullingModel(saveDelayNanoseconds: 0, saveHandler: { _ in })
-        viewModel.ratings.cullingModel.mergeScoringResults(
-            [CullingScoringResult(fileName: current[0].name, score: 0.75, saliencySubject: nil)],
-            in: catalog.url,
-        )
-        viewModel.catalog.files = current + next
-        viewModel.similarityModel.burstGroups = [
-            BurstGroup(id: 1, fileIDs: current.map(\.id)),
-            BurstGroup(id: 2, fileIDs: next.map(\.id))
-        ]
-        viewModel.burstWorkflow.burstReviewSession.replaceRankings([
-            1: makeReviewQueueResult(groupID: 1, fileIDs: current.map(\.id), confidence: .low),
-            2: makeReviewQueueResult(groupID: 2, fileIDs: next.map(\.id), confidence: .low)
-        ])
-
-        #expect(viewModel.burstWorkflow.advanceToNextBurstGroup(after: 1))
-        #expect(viewModel.burstWorkflow.burstAnalysisResults[1]?.reviewState == .deferred)
-        #expect(viewModel.burstWorkflow.activeBurstComparisonGroupID == 2)
+        #expect(viewModel.burstWorkflow.adjacentOpenBurstGroupID(from: 2, by: -1) == 1)
     }
 
     @Test(.tags(.smoke))

@@ -44,14 +44,19 @@ struct AIAssessmentWorkspace: View {
                     .help("Return to Burst list (R)")
                 }
                 Spacer()
-                Button("Previous Assessment", systemImage: "chevron.left") {
-                    navigate(by: -1)
+                HStack(spacing: 6) {
+                    Button("Previous Assessment", systemImage: "chevron.left") {
+                        navigate(by: -1)
+                    }
+                    .disabled(neighborID(by: -1) == nil)
+                    .help("Open the previous assessment whose burst is not reviewed or deferred (P)")
+                    Button("Next Assessment", systemImage: "chevron.right") {
+                        navigate(by: 1)
+                    }
+                    .disabled(neighborID(by: 1) == nil)
+                    .help("Open the next assessment whose burst is not reviewed or deferred (N)")
                 }
-                .disabled(neighborID(by: -1) == nil)
-                Button("Next Assessment", systemImage: "chevron.right") {
-                    navigate(by: 1)
-                }
-                .disabled(neighborID(by: 1) == nil)
+                .buttonStyle(.bordered)
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
@@ -206,11 +211,28 @@ struct AIAssessmentWorkspace: View {
         navigation.entries.first { $0.id == navigation.presentedID }
     }
 
+    /// The nearest assessment in the direction of `offset` whose burst is
+    /// not reviewed or deferred. Assessments from other catalogs can't be
+    /// checked and stay in the browse order.
     private func neighborID(by offset: Int) -> UUID? {
         let entries = navigation.entries
-        guard let index = entries.firstIndex(where: { $0.id == navigation.presentedID }),
-              entries.indices.contains(index + offset) else { return nil }
-        return entries[index + offset].id
+        guard offset != 0,
+              let index = entries.firstIndex(where: { $0.id == navigation.presentedID }) else { return nil }
+        let candidates = offset > 0
+            ? Array(entries[(index + 1)...])
+            : Array(entries[..<index].reversed())
+        guard let catalogURL = catalog.selectedSource?.url else { return candidates.first?.id }
+        let filesByURL = Dictionary(
+            catalog.files.map { ($0.url.standardizedFileURL, $0) },
+            uniquingKeysWith: { first, _ in first },
+        )
+        return candidates.first { entry in
+            let files = entry.frames.compactMap {
+                filesByURL[catalogURL.appendingPathComponent($0.source.relativePath).standardizedFileURL]
+            }
+            guard entry.matches(files: files, catalog: catalogURL) else { return true }
+            return !burstWorkflow.isBurstClosedForReview(files: files)
+        }?.id
     }
 
     private func navigate(by offset: Int) {

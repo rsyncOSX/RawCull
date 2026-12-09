@@ -8,8 +8,6 @@ struct BurstShortcutGuide: View {
                 separator
                 shortcut("P/N", action: "frame")
                 separator
-                shortcut("G", action: "next group")
-                separator
                 shortcut("+/−", action: "zoom")
                 separator
                 shortcut("2–5", action: "rate")
@@ -32,7 +30,7 @@ struct BurstShortcutGuide: View {
         .fixedSize(horizontal: true, vertical: false)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            "Keyboard shortcuts: R returns to the burst list, P or N changes frame, G opens the next group, plus or minus zooms, 2 through 5 rates, 0 picks, and X rejects",
+            "Keyboard shortcuts: R returns to the burst list, P or N changes frame, plus or minus zooms, 2 through 5 rates, 0 picks, and X rejects",
         )
     }
 

@@ -35,10 +35,6 @@ final class CullingController: ImageReviewRatingActing, BurstWorkflowHost {
         catalogController.hasActiveSemanticSearchSelection
     }
 
-    func hasRating(in files: [FileItem]) -> Bool {
-        catalogController.hasRating(in: files)
-    }
-
     func handleSortOrderChange() async {
         await catalogController.handleSortOrderChange()
     }

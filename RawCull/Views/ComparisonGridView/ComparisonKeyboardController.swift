@@ -80,10 +80,6 @@ struct ComparisonKeyboardController {
 
         case .nextImage:
             navigate(.right)
-
-        case .nextGroup:
-            guard let groupID = burstWorkflow.activeBurstComparisonGroupID else { return .ignored }
-            burstWorkflow.advanceToNextBurstGroup(after: groupID)
         }
         return .handled
     }

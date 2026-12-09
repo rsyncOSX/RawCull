@@ -6,8 +6,6 @@ struct BurstWorkspaceFilmstrip: View {
     let selection: SelectionModel
     let files: [FileItem]
     let analysis: BurstAnalysisResult?
-    let burstNumber: Int
-    var isSingleImages = false
     let canNavigatePrevious: Bool
     let canNavigateNext: Bool
     let navigate: (Int) -> Void
@@ -24,78 +22,76 @@ struct BurstWorkspaceFilmstrip: View {
 
     var body: some View {
         HStack(spacing: 18) {
-            VStack(alignment: .leading, spacing: 5) {
-                Text(isSingleImages ? "Single Images" : "Burst \(burstNumber.formatted(.number.precision(.integerLength(2))))")
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: 10) {
+                        ForEach(files) { file in
+                            VStack(spacing: 4) {
+                                BurstFilmstripThumbnail(
+                                    file: file,
+                                    isSelected: file.id == selection.selectedFileID,
+                                    isSuggested: analysis?.recommendedFileID == file.id,
+                                    isDeferred: analysis?.reviewState == .deferred,
+                                    isIncludedInCloseUps: closeUpSelection.contains(file.url),
+                                    marks: marks[file.id] ?? BurstFrameMarks(),
+                                ) {
+                                    selectCloseUp(file.url, NSEvent.modifierFlags)
+                                    selection.selectedFileID = file.id
+                                }
+                                .help("Command-click to select multiple close-ups; Shift-click to select a range, then open Close-ups.")
+                                if mostFaceDetail != nil {
+                                    Text("Most face detail")
+                                        .font(.caption2.weight(.semibold))
+                                        .foregroundStyle(.secondary)
+                                        .opacity(file.url == mostFaceDetail ? 1 : 0)
+                                        .accessibilityHidden(file.url != mostFaceDetail)
+                                        .help("Highest measured face detail in this burst’s embedded previews.")
+                                }
+                            }
+                            .frame(width: BurstFilmstripThumbnail.width)
+                            .id(file.id)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+                .scrollIndicators(.hidden)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .onAppear(perform: {
+                    // Let the horizontal stack establish its scroll geometry first.
+                    DispatchQueue.main.async {
+                        if let newID = selection.selectedFileID {
+                            proxy.scrollTo(newID)
+                        }
+                    }
+                })
+                .onChange(of: selection.selectedFileID) { _, newID in
+                    guard let newID else { return }
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        proxy.scrollTo(newID)
+                    }
+                }
+                .onChange(of: files.map(\.id)) { _, _ in
+                    guard let selectedID = selection.selectedFileID else { return }
+                    proxy.scrollTo(selectedID)
+                }
+            }
+
+            VStack(alignment: .trailing, spacing: 5) {
                 Text("\(selectedIndex + 1) / \(files.count)")
                 if faceSizesVary {
                     Text("Face detail unavailable · face sizes vary")
                         .font(.caption)
+                        .multilineTextAlignment(.trailing)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Text("⌘/⇧ click for close-ups")
                     .font(.caption)
+                    .multilineTextAlignment(.trailing)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .font(.callout.monospaced())
             .foregroundStyle(.secondary)
-            .frame(width: faceSizesVary || isSingleImages ? 110 : 76, alignment: .leading)
-
-            ScrollViewReader { proxy in
-                GeometryReader { geo in
-                    ScrollView(.horizontal) {
-                        LazyHStack(spacing: 10) {
-                            ForEach(files) { file in
-                                VStack(spacing: 4) {
-                                    BurstFilmstripThumbnail(
-                                        file: file,
-                                        isSelected: file.id == selection.selectedFileID,
-                                        isSuggested: analysis?.recommendedFileID == file.id,
-                                        isDeferred: analysis?.reviewState == .deferred,
-                                        isIncludedInCloseUps: closeUpSelection.contains(file.url),
-                                        marks: marks[file.id] ?? BurstFrameMarks(),
-                                    ) {
-                                        selectCloseUp(file.url, NSEvent.modifierFlags)
-                                        selection.selectedFileID = file.id
-                                    }
-                                    .help("Command-click to select multiple close-ups; Shift-click to select a range, then open Close-ups.")
-                                    if mostFaceDetail != nil {
-                                        Text("Most face detail")
-                                            .font(.caption2.weight(.semibold))
-                                            .foregroundStyle(.secondary)
-                                            .opacity(file.url == mostFaceDetail ? 1 : 0)
-                                            .accessibilityHidden(file.url != mostFaceDetail)
-                                            .help("Highest measured face detail in this burst’s embedded previews.")
-                                    }
-                                }
-                                .frame(width: BurstFilmstripThumbnail.width)
-                                .id(file.id)
-                            }
-                        }
-                        .padding(.horizontal, max(0, (geo.size.width - BurstFilmstripThumbnail.width) / 2))
-                        .padding(.vertical, 2)
-                    }
-                    .scrollIndicators(.hidden)
-                    .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .center)
-                    .onAppear(perform: {
-                        // Let the horizontal stack establish its scroll geometry first.
-                        DispatchQueue.main.async {
-                            if let newID = selection.selectedFileID {
-                                proxy.scrollTo(newID, anchor: .center)
-                            }
-                        }
-                    })
-                    .onChange(of: selection.selectedFileID) { _, newID in
-                        guard let newID else { return }
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            proxy.scrollTo(newID, anchor: .center)
-                        }
-                    }
-                    .onChange(of: files.map(\.id)) { _, _ in
-                        guard let selectedID = selection.selectedFileID else { return }
-                        proxy.scrollTo(selectedID, anchor: .center)
-                    }
-                }
-            }
+            .frame(width: faceSizesVary ? 140 : 110, alignment: .trailing)
 
             HStack(spacing: 8) {
                 navigationButton(systemImage: "chevron.left", delta: -1)

@@ -510,8 +510,4 @@ extension CatalogController {
     func extractTaggedfilenames() -> [String] {
         ratings.taggedFileNames(catalog: catalog.selectedSource?.url, activeNames: Set(activeCatalogFiles.map(\.name)))
     }
-
-    func hasRating(in files: [FileItem]) -> Bool {
-        ratings.hasRating(in: files, catalog: catalog.selectedSource?.url)
-    }
 }

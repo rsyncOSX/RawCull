@@ -41,6 +41,9 @@ struct BurstCullingWorkspaceView: View {
     }
 
     @State private var showCloseUps = false
+    /// Below this width People Ranking and the image source move into a "⋯" menu.
+    private static let compactToolbarWidth: CGFloat = 1450
+    @State private var isToolbarCompact = false
     @State private var closeUpSelection: Set<URL> = []
     @State private var closeUps = CloseUpModel(storage: BurstCloseUpRegionStore())
     @State private var closeUpRenderer = BurstCloseUpRenderer()
@@ -51,7 +54,7 @@ struct BurstCullingWorkspaceView: View {
         BurstKeyboardController(
             burstWorkflow: burstWorkflow,
             subjectMasks: subjectMasks,
-            session: session, groupID: groupID,
+            session: session,
             selectedFile: selectedFile, hasImage: imageState?.cgImage != nil,
             navigate: navigate(by:), applyRating: applyRating,
         )
@@ -134,16 +137,23 @@ struct BurstCullingWorkspaceView: View {
                     similarityFeature: similarityFeature,
                     groupID: groupID, sortBySharpness: $sortBySharpness,
                 )
-                if groupID != -1, !sortBySharpness {
-                    peopleRankingButton
+                if isToolbarCompact {
+                    if showsPeopleRanking || showCloseUps {
+                        toolbarOverflowMenu
+                            .padding(.trailing, 12)
+                    }
+                } else {
+                    if showsPeopleRanking {
+                        peopleRankingButton
+                            .padding(.trailing, 12)
+                    }
+                    if showCloseUps {
+                        BurstCloseUpSourcePicker(
+                            selection: Binding(get: { sourceSelection }, set: { sourceSelection = $0 }),
+                            urls: closeUpSourceURLs,
+                        )
                         .padding(.trailing, 12)
-                }
-                if showCloseUps {
-                    BurstCloseUpSourcePicker(
-                        selection: Binding(get: { sourceSelection }, set: { sourceSelection = $0 }),
-                        urls: closeUpSourceURLs,
-                    )
-                    .padding(.trailing, 12)
+                    }
                 }
                 Button { showCloseUps.toggle() } label: {
                     Label("Close-ups (\(closeUpFiles.count))", systemImage: "viewfinder")
@@ -151,7 +161,17 @@ struct BurstCullingWorkspaceView: View {
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .accessibilityValue(showCloseUps ? "Shown" : "Hidden")
-                .padding(.trailing, 16)
+                .padding(.trailing, groupID == -1 ? 16 : 12)
+                if groupID != -1 {
+                    BurstGroupBrowser(burstWorkflow: burstWorkflow, groupID: groupID)
+                        .padding(.trailing, 16)
+                }
+            }
+            .background(.ultraThinMaterial)
+            .onGeometryChange(for: Bool.self) { proxy in
+                proxy.size.width < Self.compactToolbarWidth
+            } action: { isCompact in
+                isToolbarCompact = isCompact
             }
             Divider()
 
@@ -207,7 +227,7 @@ struct BurstCullingWorkspaceView: View {
                 Divider()
                 BurstFramePicksBar(picks: picks(in: displayedFiles, marks: frameMarks, sharpestID: sharpest?.id))
                 BurstWorkspaceFilmstrip(
-                    selection: selection, files: files, analysis: analysis, burstNumber: burstNumber, isSingleImages: groupID == -1,
+                    selection: selection, files: files, analysis: analysis,
                     canNavigatePrevious: navigationDestination(by: -1) != nil,
                     canNavigateNext: navigationDestination(by: 1) != nil,
                     navigate: navigate,
@@ -251,7 +271,7 @@ struct BurstCullingWorkspaceView: View {
             burstWorkflow.returnToActiveBurstGroupView()
             return .handled
         }
-        .onKeyPress(characters: CharacterSet(charactersIn: "+-jJfFsSaAxXpPnNgG012345tT")) { press in
+        .onKeyPress(characters: CharacterSet(charactersIn: "+-jJfFsSaAxXpPnN012345tT")) { press in
             guard !ReviewKeyboardScope.controlOwnsKeys(NSApp.keyWindow?.firstResponder) else { return .ignored }
             return keyboardController.handle(press.characters)
         }
@@ -383,33 +403,79 @@ struct BurstCullingWorkspaceView: View {
         }
     }
 
-    private var peopleRankingButton: some View {
-        Button {
-            if peopleCandidate != nil {
-                peopleCandidate = nil
-                peopleRequest = nil
-            } else {
-                mostFaceDetail = nil
-                faceSizesVary = false
-                peopleRequest = currentPeopleRequest
-                peopleProgress = 1
-                peopleCheckID = UUID()
-            }
-        } label: {
-            if peopleProgress > 0 {
-                Text("Checking faces \(peopleProgress) of \(peopleRequest?.urls.count ?? 0)…")
-            } else if peopleCandidate != nil {
-                Text("Restore Best Frame Order")
-            } else {
-                Text("Apply People Ranking")
-            }
+    private var showsPeopleRanking: Bool {
+        groupID != -1 && !sortBySharpness
+    }
+
+    private var peopleRankingTitle: String {
+        if peopleProgress > 0 {
+            String(localized: "Checking faces \(peopleProgress) of \(peopleRequest?.urls.count ?? 0)…")
+        } else if peopleCandidate != nil {
+            String(localized: "Restore Best Frame Order")
+        } else {
+            String(localized: "Apply People Ranking")
         }
-        .disabled(peopleProgress > 0 || currentPeopleRequest.urls.count < 2)
-        .help(peopleCandidate == nil
-            ? "Use for bursts with the same person in every frame."
-            : "Return to the original Best Frame order.")
+    }
+
+    private var peopleRankingHelp: String {
+        peopleCandidate == nil
+            ? String(localized: "Use for bursts with the same person in every frame.")
+            : String(localized: "Return to the original Best Frame order.")
+    }
+
+    private var canTogglePeopleRanking: Bool {
+        peopleProgress == 0 && currentPeopleRequest.urls.count >= 2
+    }
+
+    private func togglePeopleRanking() {
+        if peopleCandidate != nil {
+            peopleCandidate = nil
+            peopleRequest = nil
+        } else {
+            mostFaceDetail = nil
+            faceSizesVary = false
+            peopleRequest = currentPeopleRequest
+            peopleProgress = 1
+            peopleCheckID = UUID()
+        }
+    }
+
+    private var peopleRankingButton: some View {
+        Button(action: togglePeopleRanking) {
+            Text(verbatim: peopleRankingTitle)
+        }
+        .disabled(!canTogglePeopleRanking)
+        .help(peopleRankingHelp)
         .controlSize(.small)
         .fixedSize()
+    }
+
+    /// People Ranking and the image source, folded into one menu when the window is narrow.
+    private var toolbarOverflowMenu: some View {
+        Menu {
+            if showsPeopleRanking {
+                Button(action: togglePeopleRanking) {
+                    Text(verbatim: peopleRankingTitle)
+                }
+                .disabled(!canTogglePeopleRanking)
+            }
+            if showCloseUps {
+                Picker("Image source", selection: Binding(
+                    get: { sourceSelection.selected == .developedRAW ? ImagePreviewSource.developedRAW : .embeddedJPG },
+                    set: { sourceSelection.select($0) },
+                )) {
+                    Text("JPG").tag(ImagePreviewSource.embeddedJPG)
+                    Text("RAW").tag(ImagePreviewSource.developedRAW)
+                }
+                .pickerStyle(.inline)
+            }
+        } label: {
+            Label("More", systemImage: "ellipsis.circle")
+        }
+        .menuIndicator(.hidden)
+        .controlSize(.small)
+        .fixedSize()
+        .help("People Ranking and image source")
     }
 
     private var files: [FileItem] {
@@ -519,10 +585,6 @@ struct BurstCullingWorkspaceView: View {
     private var selectedIndex: Int {
         guard let selectedFile else { return 0 }
         return files.firstIndex { $0.id == selectedFile.id } ?? 0
-    }
-
-    private var burstNumber: Int {
-        (similarityFeature.burstGroups.firstIndex { $0.id == groupID } ?? groupID) + 1
     }
 
     private func selectFirstFileIfNeeded() {

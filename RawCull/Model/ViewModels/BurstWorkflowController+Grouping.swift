@@ -310,38 +310,59 @@ extension BurstWorkflowController {
         activateBurstGroup(groupID: groupID, groupFiles: groupFiles, startingAt: fileID)
     }
 
-    @discardableResult
-    func advanceToNextBurstGroup(after currentGroupID: Int) -> Bool {
-        Logger.process.debugMessageOnly("BurstWorkflowController.advanceToNextBurstGroup()")
+    /// The nearest burst (two or more frames) before or after `currentGroupID`
+    /// that is still open for review. Reviewed and deferred bursts are skipped.
+    func adjacentOpenBurstGroupID(from currentGroupID: Int, by delta: Int) -> Int? {
         let scopedGroups = burstGroupsInActiveCatalogScope
-        guard let currentIndex = scopedGroups.firstIndex(where: { $0.id == currentGroupID })
+        guard delta != 0,
+              let currentIndex = scopedGroups.firstIndex(where: { $0.id == currentGroupID })
+        else { return nil }
+        let candidates = delta > 0
+            ? Array(scopedGroups[(currentIndex + 1)...])
+            : Array(scopedGroups[..<currentIndex].reversed())
+        return candidates.first { group in
+            group.fileIDs.count > 1 && isOpenForReview(burstGroupReviewState(groupID: group.id))
+        }?.id
+    }
+
+    @discardableResult
+    func openAdjacentOpenBurstGroup(from currentGroupID: Int, by delta: Int) -> Bool {
+        Logger.process.debugMessageOnly("BurstWorkflowController.openAdjacentOpenBurstGroup()")
+        guard let groupID = adjacentOpenBurstGroupID(from: currentGroupID, by: delta),
+              let group = burstGroupsInActiveCatalogScope.first(where: { $0.id == groupID })
         else { return false }
-
-        let currentGroup = scopedGroups[currentIndex]
-
-        let eligibleGroupIDs = Set(
-            filteredBurstGroupsForReviewQueue
-                .filter { $0.fileIDs.count > 1 }
-                .map(\.id),
-        )
-        guard let nextGroup = scopedGroups
-            .dropFirst(currentIndex + 1)
-            .first(where: { $0.fileIDs.count > 1 && eligibleGroupIDs.contains($0.id) })
-        else { return false }
-
         let filesByID = Dictionary(
             uniqueKeysWithValues: host.activeCatalogFiles.map { ($0.id, $0) },
         )
-        let groupFiles = nextGroup.fileIDs.compactMap { filesByID[$0] }
+        let groupFiles = group.fileIDs.compactMap { filesByID[$0] }
         guard groupFiles.count > 1 else { return false }
-
-        let currentGroupFiles = currentGroup.fileIDs.compactMap { filesByID[$0] }
-        if !host.hasRating(in: currentGroupFiles) {
-            deferBurstGroup(groupID: currentGroupID)
-        }
-
-        activateBurstGroup(groupID: nextGroup.id, groupFiles: groupFiles)
+        activateBurstGroup(groupID: groupID, groupFiles: groupFiles)
         return true
+    }
+
+    /// Bursts (two or more frames) in the active scope still open for review, in order.
+    var openBurstGroupIDs: [Int] {
+        burstGroupsInActiveCatalogScope
+            .filter { $0.fileIDs.count > 1 && isOpenForReview(burstGroupReviewState(groupID: $0.id)) }
+            .map(\.id)
+    }
+
+    /// Whether the burst made of exactly `files` is reviewed or deferred.
+    /// Files that are not one burst in the active scope count as open.
+    func isBurstClosedForReview(files: [FileItem]) -> Bool {
+        guard let first = files.first else { return false }
+        let ids = Set(files.map(\.id))
+        guard let group = burstGroupsInActiveCatalogScope.first(where: { $0.fileIDs.contains(first.id) }),
+              Set(group.fileIDs) == ids
+        else { return false }
+        return !isOpenForReview(burstGroupReviewState(groupID: group.id))
+    }
+
+    private func isOpenForReview(_ state: BurstReviewState) -> Bool {
+        switch state {
+        case .reviewed, .decisionApplied, .manualWinnerOverride, .deferred: false
+        case .none, .algorithmReviewed, .needsReview: true
+        }
     }
 
     private func activateBurstGroup(groupID: Int, groupFiles: [FileItem], startingAt fileID: FileItem.ID? = nil) {

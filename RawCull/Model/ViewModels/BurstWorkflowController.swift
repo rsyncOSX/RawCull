@@ -8,7 +8,6 @@ import RawCullCore
 protocol BurstWorkflowHost: AnyObject {
     var activeCatalogFiles: [FileItem] { get }
     var hasActiveSemanticSearchSelection: Bool { get }
-    func hasRating(in files: [FileItem]) -> Bool
     func updateRating(for files: [FileItem], rating: Int)
     func updateRating(for file: FileItem, rating: Int)
     func refreshCullingDerivedState()

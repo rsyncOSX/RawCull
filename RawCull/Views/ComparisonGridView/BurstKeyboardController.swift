@@ -6,7 +6,6 @@ struct BurstKeyboardController {
     let burstWorkflow: BurstWorkflowController
     let subjectMasks: ReviewSubjectMasks
     let session: BurstWorkspaceSessionModel
-    let groupID: Int
     let selectedFile: FileItem?
     let hasImage: Bool
     let navigate: (Int) -> Void
@@ -70,9 +69,6 @@ struct BurstKeyboardController {
 
             case .nextImage:
                 navigate(1)
-
-            case .nextGroup:
-                burstWorkflow.advanceToNextBurstGroup(after: groupID)
             }
             return .handled
         }
