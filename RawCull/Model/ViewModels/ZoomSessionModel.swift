@@ -24,12 +24,24 @@ final class ZoomSessionModel {
     var rawFitPreviewDimension = 2560
     var rawPreviewMaximumDimension: Int? {
         // Clipping/exposure inspection uses native samples, even while fitted to the window.
-        evaluateRAWExposure || viewport.scale > 1 || pendingInitialZoomMode == .actualPixels ? nil : rawFitPreviewDimension
+        evaluateRAWExposure || isZoomedIn || pendingInitialZoomMode == .actualPixels ? nil : rawFitPreviewDimension
     }
 
     var focusMask: CGImage?
     var subjectOutline: CGImage?
-    var viewport = ComparisonViewportInteractionState()
+    /// Written on every pan and pinch frame. Only views that draw the
+    /// transform or show the scale should read it.
+    var viewport = ComparisonViewportInteractionState() {
+        didSet {
+            let zoomed = viewport.scale > 1
+            if zoomed != isZoomedIn { isZoomedIn = zoomed }
+        }
+    }
+
+    /// Whether the image is zoomed past fit, updated only when that changes.
+    /// `rawPreviewMaximumDimension` reads this instead of `viewport`, so the
+    /// zoom overlay's body is not rebuilt on every gesture frame.
+    private(set) var isZoomedIn = false
     var showSubjectOutline = false
     var isLoadingSubjectOutline = false
     var sourceSelection = ImageSourceSelectionState()

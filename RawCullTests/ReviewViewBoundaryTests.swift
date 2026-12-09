@@ -30,6 +30,33 @@ struct ReviewViewBoundaryTests {
         #expect(changes.withLock { $0 } == 1)
     }
 
+    @Test func `RAW preview size changes only when zoom crosses fit, not on every gesture frame`() {
+        let session = ZoomSessionModel()
+        let changes = Mutex(0)
+        func observe() {
+            withObservationTracking {
+                _ = session.rawPreviewMaximumDimension
+            } onChange: {
+                changes.withLock { $0 += 1 }
+            }
+        }
+        observe()
+        session.viewport.offset = CGSize(width: 10, height: 0)
+        session.viewport.scale = 0.8
+        #expect(changes.withLock { $0 } == 0)
+        session.viewport.scale = 2
+        #expect(changes.withLock { $0 } == 1)
+        #expect(session.rawPreviewMaximumDimension == nil)
+
+        observe()
+        session.viewport.scale = 3
+        session.viewport.offset = CGSize(width: 40, height: 20)
+        #expect(changes.withLock { $0 } == 1)
+        session.viewport.resetTransform()
+        #expect(changes.withLock { $0 } == 2)
+        #expect(session.rawPreviewMaximumDimension == 2560)
+    }
+
     @Test func `burst header observes catalog changes independently of viewport changes`() {
         let viewModel = makeRawCullViewModel()
         let header = BurstWorkspaceHeader(
