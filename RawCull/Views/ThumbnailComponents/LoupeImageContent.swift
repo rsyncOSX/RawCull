@@ -19,7 +19,7 @@ struct LoupeImageContent: View {
             )
 
         case .embeddedJPG:
-            if let embeddedJPGImage = session.embeddedJPGImage {
+            if let embeddedJPGImage = session.displayEmbeddedJPGImage ?? session.embeddedJPGImage {
                 Image(decorative: embeddedJPGImage, scale: 1.0, orientation: .up)
                     .resizable()
                     .scaledToFit()
@@ -37,7 +37,7 @@ struct LoupeImageContent: View {
             }
 
         case .developedRAW:
-            if let developedRAWImage = session.developedRAWImage {
+            if let developedRAWImage = session.displayDevelopedRAWImage ?? session.developedRAWImage {
                 Image(decorative: developedRAWImage, scale: 1.0, orientation: .up)
                     .resizable()
                     .scaledToFit()
