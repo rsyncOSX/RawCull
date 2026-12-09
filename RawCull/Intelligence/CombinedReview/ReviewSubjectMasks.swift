@@ -16,6 +16,15 @@ nonisolated struct ReviewSubjectMask: Hashable, Sendable {
 @Observable @MainActor
 final class ReviewSubjectMasks {
     @ObservationIgnored private weak var feature: CombinedReviewFeature?
+    /// Main subject masks by standardized photo URL, built from
+    /// `displayedResults` at `indexKey`.
+    @ObservationIgnored private var index: [URL: ReviewSubjectMask] = [:]
+    @ObservationIgnored private var indexKey: IndexKey?
+
+    private struct IndexKey: Equatable {
+        let feature: ObjectIdentifier
+        let revision: UInt64
+    }
 
     init(feature: CombinedReviewFeature? = nil) {
         self.feature = feature
@@ -23,13 +32,33 @@ final class ReviewSubjectMasks {
 
     func bind(_ feature: CombinedReviewFeature) {
         self.feature = feature
+        indexKey = nil
     }
 
     /// The reviewed main subject for the photo, if a Review run produced one.
+    ///
+    /// Grid cells call this while building their views, so it must not scan the
+    /// results: each `standardizedFileURL` call costs a `stat`. The index is
+    /// rebuilt only when the results change.
     func mask(for file: FileItem) -> ReviewSubjectMask? {
-        let url = file.url.standardizedFileURL
-        guard let result = feature?.displayedResults.last(where: { $0.file.url.standardizedFileURL == url }) else { return nil }
-        return Self.mainSubjectMask(in: result)
+        guard let feature else { return nil }
+        // Reading the revision also makes the caller observe result changes.
+        let key = IndexKey(feature: ObjectIdentifier(feature), revision: feature.resultsRevision)
+        if key != indexKey {
+            index = Self.makeIndex(feature.displayedResults)
+            indexKey = key
+        }
+        guard !index.isEmpty else { return nil }
+        return index[file.url.standardizedFileURL]
+    }
+
+    /// The last result for each photo wins, as when results were scanned from the end.
+    private static func makeIndex(_ results: [CombinedReviewResult]) -> [URL: ReviewSubjectMask] {
+        var index: [URL: ReviewSubjectMask] = [:]
+        for result in results {
+            index[result.file.url.standardizedFileURL] = mainSubjectMask(in: result)
+        }
+        return index
     }
 
     /// The mask image, or nil when the photo changed after the review or the mask was cleared.

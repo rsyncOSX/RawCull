@@ -161,8 +161,17 @@ final class CombinedReviewFeature {
 
     var progress = "Ready"
     private(set) var failureMessage: String?
-    var result: CombinedReviewResult?
-    var results: [CombinedReviewResult] = []
+    var result: CombinedReviewResult? {
+        didSet { resultsRevision &+= 1 }
+    }
+
+    var results: [CombinedReviewResult] = [] {
+        didSet { resultsRevision &+= 1 }
+    }
+
+    /// Advances whenever `result` or `results` changes, so readers can cache
+    /// values derived from `displayedResults` and still be notified of changes.
+    private(set) var resultsRevision: UInt64 = 0
     var displayedResults: [CombinedReviewResult] {
         if let result, !results.contains(where: { $0.file.id == result.file.id }) {
             return results + [result]

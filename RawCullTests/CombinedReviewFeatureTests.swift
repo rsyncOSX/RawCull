@@ -1,9 +1,11 @@
 import CoreGraphics
 import Foundation
+import Observation
 import PhotoAIContracts
 @testable import RawCull
 import RawCullCore
 import RawParserKit
+import Synchronization
 import Testing
 
 @Suite("Single-image Combined Review", .tags(.smoke))
@@ -811,6 +813,28 @@ struct CombinedReviewFeatureTests {
 
         try Data("edited".utf8).write(to: fixture.file.url)
         #expect(await masks.image(for: mask, file: rescanned) == nil)
+    }
+
+    @Test @MainActor func `mask lookup follows result changes and notifies observers`() async throws {
+        let fixture = try fixture(); defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let feature = makeFeature(fixture, backend: ReviewFakeBackend(hasQwen: false, hasSAM: true))
+        feature.preset = .focusCheck
+        let masks = ReviewSubjectMasks(feature: feature)
+        let photo = makeReviewTestFile(fixture.file.url, id: fixture.file.id)
+        let other = makeReviewTestFile(fixture.root.appendingPathComponent("other.png"))
+
+        let changed = Mutex(false)
+        withObservationTracking { _ = masks.mask(for: photo) } onChange: { changed.withLock { $0 = true } }
+        await feature.analyze([fixture.file])
+        #expect(changed.withLock { $0 })
+        #expect(masks.mask(for: photo) != nil)
+        #expect(masks.mask(for: other) == nil)
+
+        changed.withLock { $0 = false }
+        withObservationTracking { _ = masks.mask(for: photo) } onChange: { changed.withLock { $0 = true } }
+        try await feature.clearAllReviews()
+        #expect(changed.withLock { $0 })
+        #expect(masks.mask(for: photo) == nil)
     }
 
     @Test @MainActor func `running, opening and comparing reviews never changes a rating or tag`() async throws {
