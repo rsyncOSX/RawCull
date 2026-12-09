@@ -328,9 +328,15 @@ extension BurstWorkflowController {
     @discardableResult
     func openAdjacentOpenBurstGroup(from currentGroupID: Int, by delta: Int) -> Bool {
         Logger.process.debugMessageOnly("BurstWorkflowController.openAdjacentOpenBurstGroup()")
-        guard let groupID = adjacentOpenBurstGroupID(from: currentGroupID, by: delta),
-              let group = burstGroupsInActiveCatalogScope.first(where: { $0.id == groupID })
-        else { return false }
+        guard let groupID = adjacentOpenBurstGroupID(from: currentGroupID, by: delta) else { return false }
+        return openBurstGroup(groupID: groupID)
+    }
+
+    /// Opens a burst (two or more frames) in the active scope in Burst Review.
+    @discardableResult
+    func openBurstGroup(groupID: Int) -> Bool {
+        Logger.process.debugMessageOnly("BurstWorkflowController.openBurstGroup()")
+        guard let group = burstGroupsInActiveCatalogScope.first(where: { $0.id == groupID }) else { return false }
         let filesByID = Dictionary(
             uniqueKeysWithValues: host.activeCatalogFiles.map { ($0.id, $0) },
         )
@@ -350,12 +356,17 @@ extension BurstWorkflowController {
     /// Whether the burst made of exactly `files` is reviewed or deferred.
     /// Files that are not one burst in the active scope count as open.
     func isBurstClosedForReview(files: [FileItem]) -> Bool {
-        guard let first = files.first else { return false }
-        let ids = Set(files.map(\.id))
+        guard let groupID = burstGroupID(exactly: files) else { return false }
+        return !isOpenForReview(burstGroupReviewState(groupID: groupID))
+    }
+
+    /// The burst in the active scope made of exactly `files`, if there is one.
+    func burstGroupID(exactly files: [FileItem]) -> Int? {
+        guard let first = files.first else { return nil }
         guard let group = burstGroupsInActiveCatalogScope.first(where: { $0.fileIDs.contains(first.id) }),
-              Set(group.fileIDs) == ids
-        else { return false }
-        return !isOpenForReview(burstGroupReviewState(groupID: group.id))
+              Set(group.fileIDs) == Set(files.map(\.id))
+        else { return nil }
+        return group.id
     }
 
     private func isOpenForReview(_ state: BurstReviewState) -> Bool {

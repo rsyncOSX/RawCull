@@ -41,6 +41,8 @@ struct BurstCullingWorkspaceView: View {
     }
 
     @State private var showCloseUps = false
+    @AppStorage(BurstMapSettings.showsMapKey) private var showsBurstMap = true
+    @State private var showsBurstOverview = false
     /// Below this width People Ranking and the image source move into a "⋯" menu.
     private static let compactToolbarWidth: CGFloat = 1450
     @State private var isToolbarCompact = false
@@ -199,6 +201,15 @@ struct BurstCullingWorkspaceView: View {
                         onTryRAW: sourceSelection.selected == .embeddedJPG
                             ? { sourceSelection.select(.developedRAW) } : nil,
                     )
+                    .overlay(alignment: .bottom) {
+                        if showsBurstOverview, showsBurstMap, groupID != -1 {
+                            BurstMapOverview(
+                                items: burstMapItems, currentID: groupID, mode: .bursts,
+                                select: { burstWorkflow.openBurstGroup(groupID: $0.id) },
+                                close: { showsBurstOverview = false },
+                            )
+                        }
+                    }
                     if showCloseUps {
                         Divider()
                         BurstCloseUpsView(
@@ -225,7 +236,16 @@ struct BurstCullingWorkspaceView: View {
                     }
                 }
                 Divider()
-                BurstFramePicksBar(picks: picks(in: displayedFiles, marks: frameMarks, sharpestID: sharpest?.id))
+                BurstFramePicksBar(
+                    picks: picks(in: displayedFiles, marks: frameMarks, sharpestID: sharpest?.id),
+                    showsTrailing: showsBurstMap && groupID != -1,
+                ) {
+                    BurstMapBar(
+                        items: burstMapItems, currentID: groupID, mode: .bursts,
+                        select: { burstWorkflow.openBurstGroup(groupID: $0.id) },
+                        showsOverview: $showsBurstOverview,
+                    )
+                }
                 BurstWorkspaceFilmstrip(
                     selection: selection, files: files, analysis: analysis,
                     canNavigatePrevious: navigationDestination(by: -1) != nil,
@@ -585,6 +605,14 @@ struct BurstCullingWorkspaceView: View {
     private var selectedIndex: Int {
         guard let selectedFile else { return 0 }
         return files.firstIndex { $0.id == selectedFile.id } ?? 0
+    }
+
+    private var burstMapItems: [BurstMapItem] {
+        BurstMapModel.items(
+            burstWorkflow: burstWorkflow, burstGroups: similarityFeature.burstGroups,
+            files: catalog.files, catalog: catalog.selectedSource?.url,
+            assessments: assessmentNavigation?.entries ?? [],
+        )
     }
 
     private func selectFirstFileIfNeeded() {

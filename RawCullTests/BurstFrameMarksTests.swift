@@ -17,8 +17,8 @@ struct BurstFrameMarksTests {
         func pick(_ kind: BurstFramePick.Kind, _ name: String) -> BurstFramePick {
             BurstFramePick(kind: kind, fileName: name) {}
         }
-        #expect(BurstFramePicksBar.isShown(for: [pick(.aiTop, "a"), pick(.suggested, "b")]))
-        #expect(!BurstFramePicksBar.isShown(for: [pick(.aiTop, "a"), pick(.suggested, "a"), pick(.sharpest, "a")]))
-        #expect(!BurstFramePicksBar.isShown(for: [pick(.suggested, "a"), pick(.sharpest, "b")]))
+        #expect(BurstFramePicks.isShown(for: [pick(.aiTop, "a"), pick(.suggested, "b")]))
+        #expect(!BurstFramePicks.isShown(for: [pick(.aiTop, "a"), pick(.suggested, "a"), pick(.sharpest, "a")]))
+        #expect(!BurstFramePicks.isShown(for: [pick(.suggested, "a"), pick(.sharpest, "b")]))
     }
 }

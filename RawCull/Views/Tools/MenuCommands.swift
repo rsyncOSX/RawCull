@@ -16,6 +16,7 @@ struct MenuCommands: Commands {
     @FocusedValue(\.canCopyTaggedFiles) private var canCopyTaggedFiles
     @FocusedBinding(\.xmpExport) private var xmpExport
     @FocusedBinding(\.xmpImport) private var xmpImport
+    @AppStorage(BurstMapSettings.showsMapKey) private var showsBurstMap = true
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
@@ -45,6 +46,11 @@ struct MenuCommands: Commands {
             }
             .keyboardShortcut("i", modifiers: [.command, .shift])
             .disabled(xmpImport == nil || canCopyTaggedFiles != true)
+        }
+
+        CommandGroup(after: .toolbar) {
+            Toggle("Show Burst Map", isOn: $showsBurstMap)
+                .keyboardShortcut("b", modifiers: [.command, .shift])
         }
 
         CommandMenu("Actions") {

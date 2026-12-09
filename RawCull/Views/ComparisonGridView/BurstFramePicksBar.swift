@@ -2,38 +2,43 @@ import SwiftUI
 
 /// Names each method's best frame when the AI disagrees with the measured picks.
 /// Shows nothing while the AI has no clear leader or every method agrees.
-struct BurstFramePicksBar: View {
+/// `trailing` (the burst map) sits on the right and keeps the bar shown.
+struct BurstFramePicksBar<Trailing: View>: View {
     let picks: [BurstFramePick]
-
-    static func isShown(for picks: [BurstFramePick]) -> Bool {
-        picks.contains { $0.kind == .aiTop } && Set(picks.map(\.fileName)).count > 1
-    }
+    var showsTrailing = false
+    @ViewBuilder var trailing: Trailing
 
     var body: some View {
-        if Self.isShown(for: picks) {
+        let showsPicks = BurstFramePicks.isShown(for: picks)
+        if showsPicks || showsTrailing {
             HStack(spacing: 14) {
-                Label("Best frame differs", systemImage: "arrow.triangle.branch")
-                    .foregroundStyle(.secondary)
-                ForEach(picks) { pick in
-                    Button(action: pick.select) {
-                        HStack(spacing: 4) {
-                            Image(systemName: Self.systemImage(pick.kind))
-                                .foregroundStyle(pick.kind == .aiTop ? Color.purple : Color.secondary)
-                            Text(Self.title(pick.kind)).foregroundStyle(.secondary)
-                            Text(verbatim: pick.fileName).font(.caption.monospaced())
+                if showsPicks {
+                    Label("Best frame differs", systemImage: "arrow.triangle.branch")
+                        .foregroundStyle(.secondary)
+                    ForEach(picks) { pick in
+                        Button(action: pick.select) {
+                            HStack(spacing: 4) {
+                                Image(systemName: Self.systemImage(pick.kind))
+                                    .foregroundStyle(pick.kind == .aiTop ? Color.purple : Color.secondary)
+                                Text(Self.title(pick.kind)).foregroundStyle(.secondary)
+                                Text(verbatim: pick.fileName).font(.caption.monospaced())
+                            }
                         }
+                        .buttonStyle(.plain)
+                        .help("Show \(pick.fileName)")
                     }
-                    .buttonStyle(.plain)
-                    .help("Show \(pick.fileName)")
                 }
                 Spacer(minLength: 0)
+                if showsTrailing {
+                    trailing
+                }
             }
             .font(.caption)
             .lineLimit(1)
             .padding(.horizontal, 16)
-            .padding(.vertical, 6)
-            .frame(maxWidth: .infinity)
-            .background(Color.purple.opacity(0.08))
+            .padding(.vertical, showsTrailing ? 2 : 6)
+            .frame(maxWidth: .infinity, minHeight: 28)
+            .background(showsPicks ? Color.purple.opacity(0.08) : Color.secondary.opacity(0.05))
         }
     }
 
@@ -51,5 +56,17 @@ struct BurstFramePicksBar: View {
         case .suggested: "star"
         case .sharpest: "scope"
         }
+    }
+}
+
+extension BurstFramePicksBar where Trailing == EmptyView {
+    init(picks: [BurstFramePick]) {
+        self.init(picks: picks, showsTrailing: false) { EmptyView() }
+    }
+}
+
+enum BurstFramePicks {
+    static func isShown(for picks: [BurstFramePick]) -> Bool {
+        picks.contains { $0.kind == .aiTop } && Set(picks.map(\.fileName)).count > 1
     }
 }

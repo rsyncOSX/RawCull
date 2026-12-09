@@ -9,6 +9,9 @@ struct AIAssessmentComparison: View {
     @Environment(CullingController.self) private var culling
     @Environment(SharpnessScoringModel.self) private var sharpnessModel
     @Environment(RawCullSimilarityFeature.self) private var similarityFeature
+    @Environment(AIAssessmentNavigation.self) private var assessmentNavigation: AIAssessmentNavigation?
+    @AppStorage(BurstMapSettings.showsMapKey) private var showsBurstMap = true
+    @State private var showsBurstOverview = false
     let access: RawCullCatalogGrant?
     let accessChecked: Bool
     var initialPair: (recommended: String, sharpest: String)?
@@ -54,6 +57,14 @@ struct AIAssessmentComparison: View {
                     }
                     .padding(20)
                 }
+                .overlay(alignment: .bottom) {
+                    if showsBurstOverview, showsBurstMap, let currentGroupID = verifiedGroupID {
+                        BurstMapOverview(
+                            items: burstMapItems, currentID: currentGroupID, mode: .assessments,
+                            select: openAssessment, close: { showsBurstOverview = false },
+                        )
+                    }
+                }
 
                 Text("Click an image to activate it · R burst list · P/N assessment · +/− zoom · 2–5 rate · 0 pick · X reject")
                     .font(.caption.monospaced())
@@ -61,7 +72,13 @@ struct AIAssessmentComparison: View {
                     .padding(8)
                 Divider()
 
-                BurstFramePicksBar(picks: framePicks)
+                let currentGroupID = verifiedGroupID
+                BurstFramePicksBar(picks: framePicks, showsTrailing: showsBurstMap && currentGroupID != nil) {
+                    BurstMapBar(
+                        items: burstMapItems, currentID: currentGroupID, mode: .assessments,
+                        select: openAssessment, showsOverview: $showsBurstOverview,
+                    )
+                }
                 AIAssessmentFilmstrip(
                     frames: entry.frames, leftID: leftFrame?.id, rightID: rightFrame?.id,
                     suggestedID: entry.recommendation, marks: frameMarks,
@@ -224,6 +241,19 @@ struct AIAssessmentComparison: View {
         return catalog.files.first {
             $0.url.standardizedFileURL == expected && $0.size == frame.source.size && $0.dateModified == frame.source.modified
         }
+    }
+
+    private var burstMapItems: [BurstMapItem] {
+        BurstMapModel.items(
+            burstWorkflow: burstWorkflow, burstGroups: similarityFeature.burstGroups,
+            files: catalog.files, catalog: liveCatalog,
+            assessments: assessmentNavigation?.entries ?? [],
+        )
+    }
+
+    private func openAssessment(_ item: BurstMapItem) {
+        guard let id = item.assessmentID else { return }
+        assessmentNavigation?.presentedID = id
     }
 
     /// The burst's position in the open catalog's burst list, the number Burst review shows.

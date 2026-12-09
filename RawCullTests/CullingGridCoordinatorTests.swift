@@ -537,6 +537,53 @@ struct CullingGridCoordinatorTests {
         #expect(workflow.activeBurstComparisonGroupID == 5)
     }
 
+    @Test
+    func `burst map lists multi-frame bursts with their review state and number`() {
+        let first = [makeGridTestFile("map-a1.ARW"), makeGridTestFile("map-a2.ARW")]
+        let single = makeGridTestFile("map-single.ARW")
+        let reviewed = [makeGridTestFile("map-r1.ARW"), makeGridTestFile("map-r2.ARW")]
+        let deferred = [makeGridTestFile("map-d1.ARW"), makeGridTestFile("map-d2.ARW")]
+        let viewModel = makeRawCullViewModel()
+        viewModel.catalog.files = first + [single] + reviewed + deferred
+        viewModel.similarityModel.burstGroups = [
+            BurstGroup(id: 1, fileIDs: first.map(\.id)),
+            BurstGroup(id: 2, fileIDs: [single.id]),
+            BurstGroup(id: 3, fileIDs: reviewed.map(\.id)),
+            BurstGroup(id: 4, fileIDs: deferred.map(\.id))
+        ]
+        viewModel.burstWorkflow.burstReviewSession.replaceRankings([
+            1: makeReviewQueueResult(groupID: 1, fileIDs: first.map(\.id), confidence: .low),
+            3: makeReviewQueueResult(
+                groupID: 3, fileIDs: reviewed.map(\.id), confidence: .low, reviewState: .reviewed,
+            ),
+            4: makeReviewQueueResult(
+                groupID: 4, fileIDs: deferred.map(\.id), confidence: .low, reviewState: .deferred,
+            )
+        ])
+
+        let items = BurstMapModel.items(
+            burstWorkflow: viewModel.burstWorkflow,
+            burstGroups: viewModel.similarityModel.burstGroups,
+            files: viewModel.catalog.files, catalog: nil, assessments: [],
+        )
+
+        #expect(items.map(\.id) == [1, 3, 4])
+        #expect(items.map(\.number) == [1, 3, 4])
+        #expect(items.map(\.state) == [.open, .reviewed, .deferred])
+        #expect(items.allSatisfy { $0.assessmentID == nil })
+        #expect(viewModel.burstWorkflow.burstGroupID(exactly: reviewed) == 3)
+        #expect(viewModel.burstWorkflow.burstGroupID(exactly: [reviewed[0]]) == nil)
+    }
+
+    @Test
+    func `burst map window centres on the current burst and stops at the ends`() {
+        #expect(BurstMapModel.window(count: 30, currentIndex: 9, size: 60) == 0 ..< 30)
+        #expect(BurstMapModel.window(count: 200, currentIndex: 100, size: 60) == 70 ..< 130)
+        #expect(BurstMapModel.window(count: 200, currentIndex: 5, size: 60) == 0 ..< 60)
+        #expect(BurstMapModel.window(count: 200, currentIndex: 195, size: 60) == 140 ..< 200)
+        #expect(BurstMapModel.window(count: 200, currentIndex: nil, size: 60) == 0 ..< 60)
+    }
+
     @Test(.tags(.smoke))
     func `burst browsing leaves the current group's review state unchanged`() {
         let current = [makeGridTestFile("current-a.ARW"), makeGridTestFile("current-b.ARW")]
