@@ -19,7 +19,7 @@ struct ReviewDecisionActions {
 
     /// Ratings are stored by filename, so a name that appears twice in the catalog can't be rated safely.
     func hasDuplicateFilename(_ file: FileItem) -> Bool {
-        catalog.files.lazy.filter { $0.name == file.name }.prefix(2).count > 1
+        catalog.hasDuplicateFileName(file.name)
     }
 
     func rating(for file: FileItem) -> RatingDisplay {

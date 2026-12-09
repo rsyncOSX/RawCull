@@ -109,6 +109,26 @@ struct ReviewDecisionActionsTests {
         #expect(catalog.file(atStandardizedURL: second.url)?.id == second.id)
     }
 
+    @Test func `duplicate filename check follows file changes`() {
+        let catalog = makeRawCullViewModel().catalog
+        let root = URL(fileURLWithPath: "/Volumes/Card/DCIM")
+        let photo = makeReviewTestFile(root.appendingPathComponent("A.ARW"))
+        let other = makeReviewTestFile(root.appendingPathComponent("B.ARW"))
+        let twin = makeReviewTestFile(root.appendingPathComponent("sub/A.ARW"))
+        #expect(!catalog.hasDuplicateFileName("A.ARW"))
+
+        catalog.files = [photo, other]
+        #expect(!catalog.hasDuplicateFileName("A.ARW"))
+        #expect(!catalog.hasDuplicateFileName("C.ARW"))
+
+        catalog.files = [photo, other, twin]
+        #expect(catalog.hasDuplicateFileName("A.ARW"))
+        #expect(!catalog.hasDuplicateFileName("B.ARW"))
+
+        catalog.files = [twin, other]
+        #expect(!catalog.hasDuplicateFileName("A.ARW"))
+    }
+
     @Test func `a photo that changed on disk after the review is not rated`() throws {
         let fixture = try fixture(); defer { try? FileManager.default.removeItem(at: fixture.root) }
         try Data("edited after the review".utf8).write(to: fixture.file.url)

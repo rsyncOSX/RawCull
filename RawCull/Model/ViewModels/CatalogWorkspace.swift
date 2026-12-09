@@ -37,6 +37,10 @@ final class CatalogWorkspace {
     /// `files` changes (at `fileIndexByURLRevision`).
     @ObservationIgnored private var fileIndexByURL: [URL: Int] = [:]
     @ObservationIgnored private var fileIndexByURLRevision: UInt64?
+    /// Filenames that appear more than once in `files`, built on first use
+    /// after `files` changes (at `duplicateFileNamesRevision`).
+    @ObservationIgnored private var duplicateFileNames: Set<String> = []
+    @ObservationIgnored private var duplicateFileNamesRevision: UInt64?
 
     var filteredFiles: [FileItem] = [] {
         didSet { gridRevision &+= 1 }
@@ -115,5 +119,26 @@ final class CatalogWorkspace {
               let index = fileIndexByURL[url.standardizedFileURL], files.indices.contains(index)
         else { return nil }
         return files[index]
+    }
+
+    /// Whether more than one catalog file has `name`. Reading it registers
+    /// observation of `files`.
+    ///
+    /// Review screens call this for each result while building their views, so
+    /// the duplicates are found once per change to `files` instead of by
+    /// scanning the catalog on every call.
+    func hasDuplicateFileName(_ name: String) -> Bool {
+        // Read `files` so views that call this keep their dependency.
+        let files = files
+        if duplicateFileNamesRevision != contentRevision {
+            var seen = Set<String>(minimumCapacity: files.count)
+            var duplicates = Set<String>()
+            for file in files where !seen.insert(file.name).inserted {
+                duplicates.insert(file.name)
+            }
+            duplicateFileNames = duplicates
+            duplicateFileNamesRevision = contentRevision
+        }
+        return duplicateFileNames.contains(name)
     }
 }
