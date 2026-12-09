@@ -131,6 +131,7 @@ struct BurstCullingWorkspaceView: View {
         let assessedFrame = selectedFile.flatMap { file in catalogURL.flatMap { assessment?.frame(for: file, in: $0) } }
         let sharpest = sharpnessLeader(in: displayedFiles)
         let frameMarks = marks(for: displayedFiles, assessment: assessment, catalog: catalogURL, sharpestID: sharpest?.id)
+        let compactToolbarWidth = Self.compactToolbarWidth
         let sharpestFrame = sharpest.flatMap { file in catalogURL.flatMap { assessment?.frame(for: file, in: $0) } }
         VStack(spacing: 0) {
             HStack(spacing: 0) {
@@ -171,7 +172,7 @@ struct BurstCullingWorkspaceView: View {
             }
             .background(.ultraThinMaterial)
             .onGeometryChange(for: Bool.self) { proxy in
-                proxy.size.width < Self.compactToolbarWidth
+                proxy.size.width < compactToolbarWidth
             } action: { isCompact in
                 isToolbarCompact = isCompact
             }
