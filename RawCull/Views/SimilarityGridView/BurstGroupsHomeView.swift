@@ -61,6 +61,7 @@ struct BurstGroupsHomeView: View {
                                     results: burstWorkflow.burstAnalysisResults,
                                 ) : 0,
                                 start: startBatchAssessment,
+                                resume: resumeBatchAssessment,
                                 viewResults: viewBatchResults,
                             )
                         }
@@ -307,6 +308,20 @@ struct BurstGroupsHomeView: View {
         burstBatch.start(plan, navigation: assessmentNavigation) {
             workflow.burstAnalysisGeneration == generation && workflow.hasCompletedBurstAnalysis
                 && catalog.selectedSource?.url.standardizedFileURL == source.url.standardizedFileURL
+        }
+    }
+
+    private func resumeBatchAssessment() {
+        guard let burstBatch, let assessmentNavigation, let plan = burstBatch.resumablePlan,
+              batchDisabledReason(burstBatch) == nil else { return }
+        Logger.process.debugMessageOnly("BurstGroupsHomeView.resumeBatchAssessment(\(burstBatch.remainingBursts) left)")
+        let workflow = burstWorkflow
+        let catalog = catalog
+        let generation = plan.generation
+        let catalogURL = plan.catalog.standardizedFileURL
+        burstBatch.resume(navigation: assessmentNavigation) {
+            workflow.burstAnalysisGeneration == generation && workflow.hasCompletedBurstAnalysis
+                && catalog.selectedSource?.url.standardizedFileURL == catalogURL
         }
     }
 

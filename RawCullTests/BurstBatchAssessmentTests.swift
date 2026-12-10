@@ -203,4 +203,76 @@ struct BurstBatchAssessmentTests {
         #expect(batch.phase == .cancelled)
         #expect(batch.completedBursts < 3)
     }
+
+    @Test func `a cancelled run continues with the bursts it had not finished`() async throws {
+        let lease = CombinedReviewLease()
+        let batch = BurstBatchAssessment(qwen: FakeMCPPhotoAssessor(identity: .init(name: "fake", generation: 1)),
+                                         prepareModel: {}, lease: lease)
+        let groups = (1 ... 3).map { id in (id, [file("\(id)a.ARW"), file("\(id)b.ARW")]) }
+        let plan = BurstBatchAssessment.makePlan(
+            catalog: catalog, catalogName: "Test", generation: 1,
+            groups: groups.map { BurstGroup(id: $0.0, fileIDs: $0.1.map(\.id)) },
+            results: Dictionary(uniqueKeysWithValues: groups.map {
+                ($0.0, result(group: $0.0, files: $0.1, recommended: $0.1[0].id, second: $0.1[1].id))
+            }),
+            files: groups.flatMap(\.1),
+        )
+        let navigation = AIAssessmentNavigation()
+        batch.start(plan, navigation: navigation) { true }
+        batch.cancel()
+        while batch.isRunning {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(batch.phase == .cancelled)
+        #expect(batch.canResume)
+        #expect(batch.remainingBursts == 3 - batch.completedBursts)
+
+        batch.resume(navigation: navigation) { true }
+        while batch.isRunning {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(batch.phase == .finished)
+        #expect(batch.completedBursts == 3)
+        #expect(batch.totalBursts == 3)
+        #expect(!batch.canResume)
+        #expect(batch.resumablePlan == nil)
+    }
+
+    @Test func `continuing after the bursts changed is refused`() async throws {
+        let lease = CombinedReviewLease()
+        let batch = BurstBatchAssessment(qwen: FakeMCPPhotoAssessor(identity: .init(name: "fake", generation: 1)),
+                                         prepareModel: {}, lease: lease)
+        let files = [file("a.ARW"), file("b.ARW")]
+        let plan = BurstBatchAssessment.makePlan(
+            catalog: catalog, catalogName: "Test", generation: 1,
+            groups: [BurstGroup(id: 1, fileIDs: files.map(\.id))],
+            results: [1: result(group: 1, files: files, recommended: files[0].id, second: files[1].id)],
+            files: files,
+        )
+        let navigation = AIAssessmentNavigation()
+        batch.start(plan, navigation: navigation) { true }
+        batch.cancel()
+        while batch.isRunning {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(batch.canResume)
+        batch.resume(navigation: navigation) { false }
+        #expect(!batch.isRunning)
+        #expect(!batch.canResume)
+        #expect(!lease.isHeld)
+    }
+
+    @Test func `an unchanged model refresh defers only to another task holding the lease`() async throws {
+        let lease = CombinedReviewLease()
+        #expect(!lease.shouldDeferUnchangedModelRefresh)
+        let owner = UUID()
+        try lease.acquire(owner)
+        #expect(lease.shouldDeferUnchangedModelRefresh)
+        var deferredInsideOwnRefresh = true
+        await lease.refreshModels(for: owner) {
+            deferredInsideOwnRefresh = lease.shouldDeferUnchangedModelRefresh
+        }
+        #expect(!deferredInsideOwnRefresh)
+        lease.release(owner)
+    }
 }

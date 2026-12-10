@@ -45,6 +45,12 @@ final class CombinedReviewLease {
         }
     }
 
+    /// True when another task holds the lease, so a model refresh with
+    /// nothing new to apply should leave the loaded models alone.
+    var shouldDeferUnchangedModelRefresh: Bool {
+        isHeld && !ownerIsRefreshing
+    }
+
     func invalidate() {
         guard !ownerIsRefreshing else { return }
         invalidateOwner?()

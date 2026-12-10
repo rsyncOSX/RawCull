@@ -76,6 +76,10 @@ final class BurstBatchAssessment {
     private(set) var currentGroupID: Int?
     /// The scope of the current or last run.
     private(set) var scope: Scope = .all
+    /// The plan of a cancelled or interrupted run that can be continued.
+    private(set) var resumablePlan: Plan?
+    /// Bursts of `resumablePlan` already assessed, or tried and failed.
+    @ObservationIgnored private var finishedGroupIDs: Set<Int> = []
 
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private let qwen: (any MCPPhotoAssessing)?
@@ -109,6 +113,17 @@ final class BurstBatchAssessment {
         }
     }
 
+    /// Bursts left to assess when the last run is continued.
+    var remainingBursts: Int {
+        guard let resumablePlan else { return 0 }
+        return resumablePlan.items.count { !finishedGroupIDs.contains($0.groupID) }
+    }
+
+    /// True when a cancelled or interrupted run has bursts left to assess.
+    var canResume: Bool {
+        !isRunning && remainingBursts > 0
+    }
+
     var fractionCompleted: Double {
         totalBursts == 0 ? 0 : Double(completedBursts) / Double(totalBursts)
     }
@@ -136,6 +151,7 @@ final class BurstBatchAssessment {
 
         case .cancelled:
             String(localized: "Cancelled after \(completedBursts) of \(totalBursts) bursts.")
+                + (canResume ? " " + String(localized: "Continue to assess the rest.") : "")
 
         case let .failed(message):
             message
@@ -209,8 +225,9 @@ final class BurstBatchAssessment {
 
     // MARK: Run
 
-    /// Starts assessing the bursts in `plan`. `isStillCurrent` is checked
-    /// between bursts so a re-analysis or catalog change stops the run.
+    /// Starts assessing the bursts in `plan`, clearing the present results.
+    /// `isStillCurrent` is checked between bursts so a re-analysis or catalog
+    /// change stops the run.
     func start(
         _ plan: Plan, navigation: AIAssessmentNavigation,
         isStillCurrent: @escaping @MainActor () -> Bool,
@@ -227,21 +244,67 @@ final class BurstBatchAssessment {
                 : String(localized: "No bursts with two or more frames to assess."))
             return
         }
+        guard acquireLease() else { return }
+        resumablePlan = nil
+        finishedGroupIDs = []
+        completedBursts = 0
+        totalBursts = plan.items.count
+        assessedPhotos = 0
+        failedPhotos = 0
+        navigation.clearSessionEntries()
+        launch(plan, qwen: qwen, navigation: navigation, isStillCurrent: isStillCurrent)
+    }
+
+    /// Continues the cancelled or interrupted run with the bursts it had not
+    /// finished, keeping the present results. The caller checks that the
+    /// bursts are unchanged since `resumablePlan` was made.
+    func resume(navigation: AIAssessmentNavigation, isStillCurrent: @escaping @MainActor () -> Bool) {
+        guard canResume, let plan = resumablePlan else { return }
+        guard let qwen, unavailableReason == nil else {
+            phase = .failed(unavailableReason ?? String(localized: "The Qwen assessment model is unavailable."))
+            return
+        }
+        guard isStillCurrent() else {
+            discardResumableRun()
+            phase = .failed(String(localized: "The bursts changed since the run was cancelled. Start a new assessment."))
+            return
+        }
+        guard acquireLease() else { return }
+        scope = plan.scope
+        launch(plan, qwen: qwen, navigation: navigation, isStillCurrent: isStillCurrent)
+    }
+
+    /// Forgets the run that could be continued, for example when the bursts change.
+    func discardResumableRun() {
+        guard !isRunning else { return }
+        resumablePlan = nil
+        finishedGroupIDs = []
+    }
+
+    private var leaseRunID: UUID?
+
+    private func acquireLease() -> Bool {
         let runID = UUID()
         do {
             try lease.acquire(runID)
         } catch {
             phase = .failed(String(localized: "Another AI task is running. Try again when it finishes."))
-            return
+            return false
         }
+        leaseRunID = runID
         lease.invalidateOwner = { [weak self] in self?.cancel() }
-        completedBursts = 0
-        totalBursts = plan.items.count
-        assessedPhotos = 0
-        failedPhotos = 0
+        return true
+    }
+
+    private func launch(
+        _ plan: Plan, qwen: any MCPPhotoAssessing, navigation: AIAssessmentNavigation,
+        isStillCurrent: @escaping @MainActor () -> Bool,
+    ) {
+        guard let runID = leaseRunID else { return }
+        // Until the run finishes, a cancel or an interruption can continue it.
+        resumablePlan = plan
         currentGroupID = nil
         phase = .preparing
-        navigation.clearSessionEntries()
 
         task = Task { [weak self] in
             let activity = ProcessInfo.processInfo.beginActivity(
@@ -272,6 +335,13 @@ final class BurstBatchAssessment {
         _ plan: Plan, runID: UUID, qwen: any MCPPhotoAssessing, navigation: AIAssessmentNavigation,
         isStillCurrent: @MainActor () -> Bool,
     ) async {
+        defer {
+            currentGroupID = nil
+            if phase == .finished {
+                resumablePlan = nil
+                finishedGroupIDs = []
+            }
+        }
         if await qwen.assessmentIdentity() == nil {
             await lease.refreshModels(for: runID, prepareModel)
         }
@@ -282,9 +352,11 @@ final class BurstBatchAssessment {
         if !Task.isCancelled {
             phase = .running
         }
-        for item in plan.items {
+        for item in plan.items where !finishedGroupIDs.contains(item.groupID) {
             guard !Task.isCancelled else { break }
             guard isStillCurrent() else {
+                resumablePlan = nil
+                finishedGroupIDs = []
                 phase = .failed(String(localized: "The bursts changed during the run. Results so far are kept."))
                 return
             }
@@ -300,12 +372,12 @@ final class BurstBatchAssessment {
                 break
             } catch {
                 Logger.process.error("Burst AI assessment stopped: \(error.localizedDescription, privacy: .public)")
-                phase = .failed(String(localized: "The assessment stopped: the Qwen model changed or became unavailable."))
+                phase = .failed(String(localized: "The assessment stopped: the Qwen model changed or became unavailable. Continue to assess the rest."))
                 return
             }
+            finishedGroupIDs.insert(item.groupID)
             completedBursts += 1
         }
-        currentGroupID = nil
         phase = Task.isCancelled || phase == .cancelling ? .cancelled : .finished
     }
 

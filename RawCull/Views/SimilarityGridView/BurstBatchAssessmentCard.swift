@@ -11,6 +11,8 @@ struct BurstBatchAssessmentCard: View {
     /// Low- and medium-confidence bursts with two distinct top frames.
     let closestCallCount: Int
     let start: (BurstBatchAssessment.Scope) -> Void
+    /// Continues the cancelled or interrupted run with the bursts it had not finished.
+    let resume: () -> Void
     let viewResults: () -> Void
 
     /// The scope waiting for the user to confirm clearing the present results.
@@ -48,11 +50,28 @@ struct BurstBatchAssessmentCard: View {
                     .help("Stop after the photo being assessed")
                 } else {
                     HStack(spacing: 8) {
+                        if batch.canResume {
+                            Button {
+                                resume()
+                            } label: {
+                                Label("Continue (\(batch.remainingBursts) left)", systemImage: "play.fill")
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.large)
+                            .keyboardShortcut(.defaultAction)
+                            .disabled(disabledReason != nil)
+                            .help(disabledReason ?? "Assess the bursts the cancelled run had not reached, keeping the present results")
+                        }
                         if hasResults {
-                            Button("View Results", systemImage: "rectangle.on.rectangle", action: viewResults)
-                                .buttonStyle(.borderedProminent)
-                                .controlSize(.large)
-                                .keyboardShortcut(.defaultAction)
+                            if batch.canResume {
+                                Button("View Results", systemImage: "rectangle.on.rectangle", action: viewResults)
+                                    .controlSize(.large)
+                            } else {
+                                Button("View Results", systemImage: "rectangle.on.rectangle", action: viewResults)
+                                    .buttonStyle(.borderedProminent)
+                                    .controlSize(.large)
+                                    .keyboardShortcut(.defaultAction)
+                            }
                         }
                         assessButton(.closestCalls)
                         assessButton(.all)
@@ -66,7 +85,7 @@ struct BurstBatchAssessmentCard: View {
                         }),
                         presenting: pendingScope,
                     ) { scope in
-                        Button("Clear and Reassess", role: .destructive) { start(scope) }
+                        Button("Clear and Start Over", role: .destructive) { start(scope) }
                         Button("Cancel", role: .cancel) {}
                     } message: { scope in
                         Text(scope == .closestCalls
@@ -148,7 +167,7 @@ struct BurstBatchAssessmentCard: View {
                 ? "Assess the top two frames of the low- and medium-confidence bursts, lowest first"
                 : "Assess the top two frames of every burst"))
 
-        if closest, !hasResults {
+        if closest, !hasResults, !batch.canResume {
             button.buttonStyle(.borderedProminent)
         } else {
             button.buttonStyle(.bordered)

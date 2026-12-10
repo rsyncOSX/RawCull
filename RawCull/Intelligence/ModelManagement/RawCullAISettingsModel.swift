@@ -74,6 +74,9 @@ final class RawCullAISettingsModel: RawCullAIManagedModelLocationsApplying {
     @ObservationIgnored private let evidenceScan: @Sendable () async throws
         -> RawCullSavedBurstEvidenceScanResult
     @ObservationIgnored private var refreshGeneration = 0
+    /// The managed model locations last handed to the model runtime.
+    @ObservationIgnored private var appliedModelLocations: [RawCullAIModelDownloadID: URL]?
+    @ObservationIgnored private let lease: CombinedReviewLease
 
     init(
         modelRuntime: RawCullAIModelRuntime,
@@ -85,8 +88,10 @@ final class RawCullAISettingsModel: RawCullAIManagedModelLocationsApplying {
         modelDownloadCoordinator: RawCullAIModelDownloadCoordinator? = nil,
         rawCullVersion: String? = nil,
         physicalMemory: UInt64 = ProcessInfo.processInfo.physicalMemory,
+        lease: CombinedReviewLease = .shared,
     ) {
         self.modelRuntime = modelRuntime
+        self.lease = lease
         self.userDefaults = userDefaults
         self.physicalMemory = physicalMemory
         self.prefersCLIPForSimilarity = userDefaults.object(
@@ -143,11 +148,20 @@ final class RawCullAISettingsModel: RawCullAIManagedModelLocationsApplying {
             }
         }
 
+        // Settings tabs refresh every time they appear. Reapplying unchanged
+        // models would stop the AI task holding the lease and unload Qwen, so
+        // only the saved burst evidence is rescanned until that task ends.
+        if lease.shouldDeferUnchangedModelRefresh, locations == appliedModelLocations {
+            await rescanSavedBurstEvidence(generation: generation)
+            return
+        }
+
         do {
             if let qwenURL = locations[.qwen3VL2B] {
                 applyQwenStatus(.checking(qwenURL.standardizedFileURL))
             }
             let qwenStatus = try await modelRuntime.applyManagedModelLocations(locations)
+            appliedModelLocations = locations
             try Task.checkCancellation()
             guard refreshGeneration == generation else { return }
             applyQwenStatus(qwenStatus)
@@ -163,6 +177,29 @@ final class RawCullAISettingsModel: RawCullAIManagedModelLocationsApplying {
 
             self.capabilities = capabilities
             publishConfiguration()
+            switch result {
+            case let .success(evidence):
+                savedBurstEvidence = evidence
+                savedBurstScanFailure = nil
+
+            case let .failure(reason):
+                savedBurstEvidence = nil
+                savedBurstScanFailure = reason
+            }
+        } catch is CancellationError {
+            return
+        } catch {
+            guard refreshGeneration == generation else { return }
+            savedBurstEvidence = nil
+            savedBurstScanFailure = String(describing: error)
+        }
+    }
+
+    private func rescanSavedBurstEvidence(generation: Int) async {
+        do {
+            let result = try await evidenceScan()
+            try Task.checkCancellation()
+            guard refreshGeneration == generation else { return }
             switch result {
             case let .success(evidence):
                 savedBurstEvidence = evidence
