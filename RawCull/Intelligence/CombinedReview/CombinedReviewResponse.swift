@@ -181,7 +181,7 @@ nonisolated enum CombinedReviewResponse {
     static func repairInstruction(for issue: ReviewValidationIssue) -> String {
         let field = issue.fieldPath ?? "JSON"
         let action = if field.hasPrefix("selection") || issue.check.hasPrefix("selection.") {
-            "Return composition, exposure, visibility and detail keys, each an eligible row ID STRING or null. Use only the allowed IDs for that category. Never return claim prose or evidence objects."
+            "Return composition, exposure, visibility and detail keys, each exactly ONE eligible row ID STRING or null, never a list such as \"o2,o3\". Use only the allowed IDs for that category. Never return claim prose or evidence objects."
         } else if field.hasPrefix("criteria") || issue.check.hasPrefix("crop.") {
             switch issue.check {
             case "crop.criterionLength": "Shorten each criterion to at most 120 characters; aim for 80. Preserve meaning; use null if unsupported."

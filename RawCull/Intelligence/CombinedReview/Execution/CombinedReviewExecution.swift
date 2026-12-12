@@ -465,7 +465,9 @@ extension CombinedReviewFeature {
             }
             let inspected = result?.observations.filter { $0.regionID != nil && $0.availability == .available }.compactMap(\.regionID) ?? []
             let missing = plan.regions.map(\.id).filter { !inspected.contains($0) } + plan.uninspected
-            let fallback = ReviewImageReport(id: .init(rawValue: file.id.rawValue + ":report"), imageID: file.id, claims: [], limitations: result?.limitations ?? [], incomplete: true,
+            // Same coverage abstentions as a synthesized report: every criterion is unsupported here.
+            let fallback = ReviewImageReport(id: .init(rawValue: file.id.rawValue + ":report"), imageID: file.id, claims: [],
+                                             limitations: (result?.limitations ?? []) + Self.coverageLimitations(imageID: file.id, claims: []), incomplete: true,
                                              inspectedRegions: inspected, uninspectedRegions: missing)
             result?.report = fallback
             try await store.saveManifest(currentManifest())
@@ -520,11 +522,7 @@ extension CombinedReviewFeature {
         \(reconciliation ? "Reconcile independent observations; abstain when unsupported." : "Synthesize the per-image report.")
         Goal: \(snapshot.criteria)
         Return JSON only: {"composition":null,"exposure":null,"visibility":null,"detail":null}.
-        Include all four keys. Each value is ONE eligible row ID string or null to abstain.
-        Choose the most useful supported row for each category. Never write observation prose or evidence objects.
-        Allowed row IDs for each category are listed below. Use only those IDs; never borrow another category.
-        Select detail only when an eligible detail row exists. Null means no supported selection.
-        Code copies the selected criterion text and evidence ID without rewriting. No invented claims or contradictions.
+        \(Self.reportSelectionRules)
         Source: \(source.metadata.fidelity.rawValue), \(source.image.width)x\(source.image.height), SDR sRGB. Failed stages: \(value.failures.count).
         """
         // Reserve 320 bytes for allowed row IDs and 480 for validation feedback.
@@ -579,12 +577,33 @@ extension CombinedReviewFeature {
             let generated = try CombinedReviewResponse.selectedReport(text, imageID: value.file.id, candidates: candidates,
                                                                       limitations: result?.limitations ?? [], regions: inspected, uninspected: missing,
                                                                       incomplete: !missing.isEmpty || !value.failures.isEmpty || value.measurements.isEmpty || value.clip.isEmpty || value.limitations.contains(where: { $0.reason.contains("; criterion abstained") }), preferredRows: preferredRows)
-            let missingCriteria = ["composition", "exposure", "visibility", "detail"].filter { criterion in
-                !generated.claims.contains { $0.type == criterion }
-            }
-            let coverage = missingCriteria.map { ReviewLimitation(id: .init(rawValue: value.file.id.rawValue + ":coverage:" + $0), reason: "No supported " + $0 + " claim; abstained because admitted observations did not establish this criterion.", relatedEvidence: []) }
+            let coverage = Self.coverageLimitations(imageID: value.file.id, claims: generated.claims)
             return ReviewImageReport(id: generated.id, imageID: generated.imageID, claims: generated.claims, limitations: generated.limitations + coverage,
-                                     incomplete: generated.incomplete || !missingCriteria.isEmpty, inspectedRegions: generated.inspectedRegions, uninspectedRegions: generated.uninspectedRegions)
+                                     incomplete: generated.incomplete || !coverage.isEmpty, inspectedRegions: generated.inspectedRegions, uninspectedRegions: generated.uninspectedRegions)
+        }
+    }
+}
+
+extension CombinedReviewFeature {
+    /// Report and reconciliation selection rules. Qwen tended to copy the allowed-ID
+    /// list ("o2,o3") into every key, so the single-ID rule is stated twice.
+    nonisolated static let reportSelectionRules = """
+    Include all four keys. Each value is ONE eligible row ID string or null to abstain.
+    Never copy a whole list such as "o2,o3": pick exactly one ID, for example "o2".
+    Choose the most useful supported row for each category. Never write observation prose or evidence objects.
+    Allowed row IDs for each category are listed below. Use only those IDs; never borrow another category.
+    Select detail only when an eligible detail row exists. Null means no supported selection.
+    Code copies the selected criterion text and evidence ID without rewriting. No invented claims or contradictions.
+    """
+
+    /// One explicit abstention per criterion without a claim, shared by the synthesized
+    /// report and the report used when synthesis fails validation.
+    nonisolated static func coverageLimitations(imageID: ReviewImageID, claims: [ReviewClaim]) -> [ReviewLimitation] {
+        ["composition", "exposure", "visibility", "detail"].filter { criterion in
+            !claims.contains { $0.type == criterion }
+        }.map {
+            ReviewLimitation(id: .init(rawValue: imageID.rawValue + ":coverage:" + $0),
+                             reason: "No supported " + $0 + " claim; abstained because admitted observations did not establish this criterion.", relatedEvidence: [])
         }
     }
 }
