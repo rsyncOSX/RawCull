@@ -216,6 +216,41 @@ make test-scripts      # Python script checks; no models or photographs required
 
 The Swift Testing suites cover RAW parsing, focus and sharpness metrics, similarity and semantic search, Review, Qwen responses, downloads, caches, persistence, cancellation, concurrency, and copy workflows.
 
+### Where the tests live
+
+RawCull's tests are split between this repository and
+[RawCull-test](https://github.com/rsyncOSX/RawCull-test).
+
+**This repository** keeps the tests that need no photos or AI models, plus the release checks:
+
+| Kind | Where | Run with |
+|---|---|---|
+| Unit and integration tests (Swift Testing, hosted in the app) | `RawCullTests` | `make test-full` (the `RawCull` test plan) |
+| Smoke tests: a fast subset of `RawCullTests` | the suites listed in `TestManifests/SmokeTests.txt` | `make test-smoke` |
+| Performance and concurrency stress tests | the 2 tests listed in `TestManifests/PerformanceTests.txt` | `make test-performance` |
+| MCP helper tests | `Tools/RawCullMCP` | `make test-mcp`, `make test-mcp-release` |
+| Script tests | `Scripts/Test*.py` (MCP burst runners, model provenance) | `make test-scripts` |
+| Release and repository checks | `Scripts/VerifyModelProvenance.py`, `VerifyAIImportBoundary.sh`, `VerifyTestEnumeration.swift` | `make release-check` |
+
+One test in `RawCullTests` is opt-in: `QwenFeatureTests` runs a local Qwen model only when
+`QWEN_PHASE3_BUNDLE` and `QWEN_PHASE3_IMAGE` are set. Otherwise it's skipped.
+
+**RawCull-test** holds the tests that need real ARW files, the installed AI models under
+`~/ModelAssets/Release/Models`, or long benchmark runs. It's a Swift package with only the
+RawCull code those tests need, kept in sync with this repository:
+
+| Kind | Examples |
+|---|---|
+| Performance benchmarks | Real-catalog benchmark (`make catalog-performance`), RAW 9 preview benchmark, grid and JPEG benchmarks, trace and signpost analyzers |
+| Real-photo release tests | Sharpness scoring across 11 scenarios, AF comparison export |
+| Installed-model tests | Combined Review input-contract probes, single-image and six-ARW Combined Review regressions with Qwen, SAM 3 and CLIP |
+| People ranking evaluation | `EvaluatePeopleRanking.py`, the eye-landmark pilot |
+| Script tests for those tools | `make test-scripts` in RawCull-test |
+| New features in development | The `NewFeatures` target, where features are built and tested before they move into RawCull |
+
+RawCull-test's `README.md` and `Docs/ReleaseTests.md` describe its commands, model paths
+and results.
+
 ### Troubleshooting: `MDB_MAP_FULL` in the console
 
 You may see many lines like this in the Xcode console, while the app runs or during a test run:
