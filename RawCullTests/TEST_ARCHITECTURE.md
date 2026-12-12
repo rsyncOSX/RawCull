@@ -155,15 +155,14 @@ the suite name, tag, or test body.
 - `ThumbnailProviderTests.swift`: thumbnail request/cache behavior, cache config,
   and cached thumbnail cost.
 
-## Opt-in local Release integration
+## Opt-in real-photo and installed-model tests
 
-`make releastest` runs the separate, hostless `RawCullReleaseTests` target and
-`ReleaseObjects` plan. (The Objects release test was removed with the Objects analysis in version 3.4.9; the plan still runs the Combined Review input probes.) This explicitly requested integration uses real ARW files
-from Downloads and installed Qwen/SAM 3 models, writes a Markdown report there,
-and remains outside all routine test plans. See
-[`RawCullReleaseTests/README.md`](../RawCullReleaseTests/README.md) for configuration
-and the distinction between pipeline validation and AI content accuracy.
-
+The opt-in tests that use real ARW files or installed Qwen, SAM 3 and CLIP models moved
+to [RawCull-test](https://github.com/rsyncOSX/RawCull-test): the release sharpness and AF
+comparison tests, the Combined Review input probes, `CombinedReviewRealModelTests`, and the
+real-catalog performance benchmark. They stay outside RawCull's routine test plans. See
+RawCull-test's `Docs/ReleaseTests.md` for configuration and for the distinction between
+pipeline validation and AI content accuracy.
 
 ## Combined Review phase 1 verification — 2026-10-09
 

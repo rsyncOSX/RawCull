@@ -1,7 +1,7 @@
 import Foundation
 import PhotoAnalysisKit
 
-/// Experimental counterpart of policy 1 in Scripts/EvaluatePeopleRanking.py.
+/// Experimental counterpart of policy 1 in RawCull-test/Scripts/EvaluatePeopleRanking.py.
 /// The caller must verify that every frame shows the same primary human face.
 nonisolated enum PeopleRankingPreview {
     struct Result: Sendable {

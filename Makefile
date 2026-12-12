@@ -44,52 +44,6 @@ test-mcp:
 test-mcp-release: test-mcp
 	sh Scripts/TestMCPRelease.sh
 
-# Opt-in, hostless Release integration against real Downloads ARW files.
-RELEASE_CATALOG ?= $(HOME)/Downloads
-RELEASE_MODELS ?= $(HOME)/ModelAssets/Release/Models
-RELEASE_QWEN ?= $(RELEASE_MODELS)/Qwen/qwen3_vl_2b
-RELEASE_SAM3 ?= $(RELEASE_MODELS)/SAM3
-RELEASE_TEST_DERIVED_DATA ?= $(PWD)/build/ReleaseObjectTests
-
-# Opt-in input-contract probes use Debug for dependency testability; the same
-# pinned preprocessors and compiled model assets are exercised without an app host.
-INPUT_PROBE_MODELS ?= $(HOME)/ModelAssets/Release/Models
-INPUT_PROBE_OUTPUT ?= /tmp/rawcull-combined-input-probe
-
-combinedinputstest:
-	TEST_RUNNER_RAWCULL_INPUT_PROBE_RUN=1 \
-	TEST_RUNNER_RAWCULL_INPUT_PROBE_MODELS="$(INPUT_PROBE_MODELS)" \
-	TEST_RUNNER_RAWCULL_INPUT_PROBE_OUTPUT="$(INPUT_PROBE_OUTPUT)" \
-	TEST_RUNNER_RAWCULL_INPUT_PROBE_REPOSITORY="$(PWD)" \
-	xcodebuild test -project RawCull.xcodeproj -scheme RawCullReleaseTests \
-		-destination 'platform=macOS,arch=arm64' -configuration Debug \
-		-testPlan ReleaseObjects -only-testing:RawCullReleaseTests/CombinedReviewInputProbe \
-		-parallel-testing-enabled NO -enableCodeCoverage NO \
-		-onlyUsePackageVersionsFromResolvedFile
-
-# Sharpness comparisons use the same catalog, without loading Qwen or SAM 3 models.
-releasesharpnesstest:
-	TEST_RUNNER_RAWCULL_RELEASE_SHARPNESS_RUN=1 \
-	TEST_RUNNER_RAWCULL_RELEASE_DIRECTORY="$(RELEASE_CATALOG)" \
-	xcodebuild test -project RawCull.xcodeproj -scheme RawCullReleaseTests \
-		-destination 'platform=macOS,arch=arm64' -configuration Release \
-		-testPlan ReleaseSharpness -only-testing:RawCullReleaseTests/ReleaseSharpnessTest \
-		-parallel-testing-enabled NO -enableCodeCoverage NO \
-		-onlyUsePackageVersionsFromResolvedFile \
-		-derivedDataPath "$(RELEASE_TEST_DERIVED_DATA)"
-
-releaseafcomparison:
-	TEST_RUNNER_RAWCULL_AF_COMPARISON_RUN=1 \
-	TEST_RUNNER_RAWCULL_RELEASE_DIRECTORY="$(RELEASE_CATALOG)" \
-	xcodebuild test -project RawCull.xcodeproj -scheme RawCullReleaseTests \
-		-destination 'platform=macOS,arch=arm64' -configuration Release \
-		-testPlan ReleaseSharpness -only-testing:RawCullReleaseTests/ReleaseSharpnessTest \
-		-parallel-testing-enabled NO -enableCodeCoverage NO \
-		-onlyUsePackageVersionsFromResolvedFile \
-		-derivedDataPath "$(RELEASE_TEST_DERIVED_DATA)"
-
-.PHONY: releaseafcomparison
-
 build-test-enumeration-verifier:
 	xcrun swiftc -module-cache-path $(TEST_ENUMERATION_MODULE_CACHE) \
 		Scripts/VerifyTestEnumeration.swift -o $(TEST_ENUMERATION_VERIFIER)
@@ -106,19 +60,6 @@ verify-smoke-manifest: build-test-enumeration-verifier
 test-smoke: verify-smoke-manifest
 	xcodebuild test $(XCODE_TEST_FLAGS) -testPlan Smoke -enableCodeCoverage NO \
 		-only-testing @$(SMOKE_TEST_MANIFEST)
-
-# Opt-in single-image structured workflow; caller supplies installed assets/image.
-combinedreviewtest:
-	xcodebuild test $(XCODE_TEST_FLAGS) -enableCodeCoverage NO \
-		-only-testing:RawCullTests/CombinedReviewRealModelTests
-
-# Opt-in six-file Sony source/crop probe and bounded selection comparison.
-combinedselectiontest:
-	TEST_RUNNER_RAWCULL_COMBINED_SELECTION_RUN=1 \
-	TEST_RUNNER_RAWCULL_COMBINED_SELECTION_DIRECTORY="$(RELEASE_CATALOG)" \
-	TEST_RUNNER_RAWCULL_COMBINED_REVIEW_QWEN="$(RELEASE_QWEN)" \
-	xcodebuild test $(XCODE_TEST_FLAGS) -enableCodeCoverage NO \
-		-parallel-testing-enabled NO -only-testing:RawCullTests/CombinedReviewRealModelTests
 
 # Copies the app version and build number from the Xcode project into README.md.
 sync-readme-version:
@@ -349,13 +290,4 @@ open-debug:
 	open $(PWD)
 	echo "Debug build complete - app is at: $(APP_PATH)"
 
-.PHONY: combinedreviewtest sync-readme-version combinedselectiontest releastest releasesharpnesstest verify-model-provenance build debug build-test-enumeration-verifier verify-smoke-manifest test-smoke test-full verify-performance-manifest test-performance verify-ai-import-boundary release-preflight archive archive-debug archive-app-store sign-app notarize staple prepare-dmg hash-dmg verify-downloaded-dmg clean check history check-cert open open-debug
-
-# Real ARW catalog benchmark. Output must be a new directory outside this checkout.
-# Example: make catalog-performance CATALOG="/Volumes/Photos/Catalog" PERF_ARGS='--output /tmp/rawcull-before'
-CATALOG ?=
-PERF_ARGS ?=
-.PHONY: catalog-performance
-catalog-performance:
-	@test -n "$(CATALOG)" || (echo 'Set CATALOG to a folder containing ARW files'; exit 1)
-	$(PYTHON) -B Scripts/RunCatalogPerformance.py "$(CATALOG)" $(PERF_ARGS)
+.PHONY: sync-readme-version verify-model-provenance build debug build-test-enumeration-verifier verify-smoke-manifest test-smoke test-full verify-performance-manifest test-performance verify-ai-import-boundary release-preflight archive archive-debug archive-app-store sign-app notarize staple prepare-dmg hash-dmg verify-downloaded-dmg clean check history check-cert open open-debug

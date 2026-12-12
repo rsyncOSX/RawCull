@@ -245,19 +245,13 @@ The message comes back once the database fills again. Nothing in RawCull's code 
 
 ## Performance tools and scripts
 
-Run the opt-in Release benchmark against your own ARW catalog:
+The real-catalog performance benchmark, the RAW and grid preview benchmarks, and their
+trace and signpost analyzers now live in
+[RawCull-test](https://github.com/rsyncOSX/RawCull-test), a Swift package next to
+this repository. It contains the RawCull code those tests need and is kept in sync with
+RawCull. Run `make catalog-performance` there.
 
-```bash
-make catalog-performance CATALOG="/path/to/ARW catalog" \
-  PERF_ARGS='--output /tmp/rawcull-performance-before'
-```
-
-Use a new output directory outside the repository and source catalog. The runner
-records logs, JSON measurements, and a Markdown report; it supports comparison
-with a compatible baseline. These component timings measure image readiness,
-not the first painted frame.
-
-See the [scripts guide](Scripts/README.md) for tool entry points.
+See the [scripts guide](Scripts/README.md) for the tools that stay in RawCull.
 
 A standalone PhotoAnalysisKit comparison on 227 RAW files measured **30% less
 time for serial batch analysis** (25.09 s to 17.48 s) and **49% less median time
@@ -410,27 +404,13 @@ it to an internal TestFlight group if automatic distribution is not enabled.
 An `internal` upload cannot be used for external TestFlight or App Store submission;
 use `appstore` if you want to submit that same tested build later.
 
-### Local release integration tests
+### Real-photo and installed-model tests
 
-Run `make releaseaiobjectstest` to analyze the ARW files directly in Downloads using installed
-Qwen and SAM 3 models, without launching RawCull's UI. A run report
-identified by UUID is written as `RawCull-AI-Objects-<UUID>.md` in Downloads.
-See [release integration instructions](RawCullReleaseTests/README.md) for model
-paths, overrides, and result semantics. The linked guide also contains historical baseline details; use the current Makefile target above for AI Objects.
-
-Additional opt-in checks are available:
-
-```bash
-make releasesharpnesstest  # Catalog sharpness report; no Qwen or SAM 3 required
-make combinedinputstest   # Combined Review input-contract probes with installed models
-make combinedselectiontest # Six-file Sony source/crop probe and selection comparison
-```
-
-The catalog-based checks default to `$HOME/Downloads`; override it with
-`RELEASE_CATALOG=/path/to/photos`. AI Objects defaults to model bundles under
-`$HOME/ModelAssets/Release/Models`; override them with `RELEASE_MODELS`,
-`RELEASE_QWEN`, or `RELEASE_SAM3`. Input-contract probes use `INPUT_PROBE_MODELS`
-and write to `INPUT_PROBE_OUTPUT` (default `/tmp/rawcull-combined-input-probe`).
+The opt-in tests that use real ARW files or the installed AI models (sharpness scoring,
+AF comparison, Combined Review input probes, and the Combined Review regressions) live in
+[RawCull-test](https://github.com/rsyncOSX/RawCull-test). Run them there with
+`make releasesharpnesstest`, `make combinedinputstest`, `make combined-review`, and so on.
+Its `Docs/ReleaseTests.md` describes model paths, overrides, and result semantics.
 
 ## License
 
