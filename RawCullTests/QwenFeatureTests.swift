@@ -1,43 +1,10 @@
-import AppKit
 import CoreGraphics
 import Foundation
-import ImageIO
 @testable import RawCull
-import RawCullCore
 import Testing
 
 @Suite("Qwen feature", .tags(.smoke))
 struct QwenFeatureTests {
-    @Test(.enabled(if: ProcessInfo.processInfo.environment["QWEN_PHASE3_BUNDLE"] != nil &&
-            ProcessInfo.processInfo.environment["QWEN_PHASE3_IMAGE"] != nil))
-    func `Local Qwen model answers a general vision request`() async throws {
-        let environment = ProcessInfo.processInfo.environment
-        let bundlePath = try #require(environment["QWEN_PHASE3_BUNDLE"])
-        let imagePath = try #require(environment["QWEN_PHASE3_IMAGE"])
-        let source = try #require(CGImageSourceCreateWithURL(
-            URL(fileURLWithPath: imagePath) as CFURL, nil,
-        ))
-        let image = try #require(CGImageSourceCreateThumbnailAtIndex(source, 0, [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: 1024
-        ] as CFDictionary))
-        let runtime = QwenInferenceRuntime()
-        let status = await runtime.validate(url: URL(fileURLWithPath: bundlePath))
-        #expect(status.isAvailable)
-        let capabilities = try #require(await runtime.inputCapabilities())
-        #expect(capabilities.maximumContextTokens > 0)
-        #expect(capabilities.maximumResponseTokens == 4096)
-        #expect(capabilities.imagesPerRequest == 1)
-        // Declared metadata must never be presented as observed geometry.
-        #expect(!capabilities.encoderGeometryVerified)
-        let response = try await runtime.respond(to: QwenVisionRequest(
-            instruction: "Describe the main visible subject in one short sentence.",
-            image: image, maximumResponseTokens: 96,
-        ))
-        #expect(!response.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-    }
-
     @Test
     func `Input capabilities are absent before validation and after clear`() async throws {
         let runtime = QwenInferenceRuntime()
@@ -248,35 +215,11 @@ struct QwenFeatureTests {
         try Data(metadata.utf8).write(to: root.appendingPathComponent("metadata.json"))
         return root
     }
-
-    private func makeFile(name: String) -> FileItem {
-        FileItem(
-            id: UUID(),
-            url: URL(fileURLWithPath: "/tmp/\(name)"),
-            name: name,
-            size: 1,
-            dateModified: .distantPast,
-            exifData: nil,
-            afFocusNormalized: nil,
-        )
-    }
 }
 
 private actor GateProbe {
     private(set) var entered = false
     func markEntered() {
         entered = true
-    }
-}
-
-private actor QwenDrainProbe {
-    var entered = false
-    private var continuation: CheckedContinuation<Void, Never>?
-    func park() async {
-        await withCheckedContinuation { entered = true; continuation = $0 }
-    }
-
-    func release() {
-        continuation?.resume(); continuation = nil
     }
 }

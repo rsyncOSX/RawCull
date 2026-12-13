@@ -232,9 +232,6 @@ RawCull's tests are split between this repository and
 | Script tests | `Scripts/Test*.py` (MCP burst runners, model provenance) | `make test-scripts` |
 | Release and repository checks | `Scripts/VerifyModelProvenance.py`, `VerifyAIImportBoundary.sh`, `VerifyTestEnumeration.swift` | `make release-check` |
 
-One test in `RawCullTests` is opt-in: `QwenFeatureTests` runs a local Qwen model only when
-`QWEN_PHASE3_BUNDLE` and `QWEN_PHASE3_IMAGE` are set. Otherwise it's skipped.
-
 **RawCull-test** holds the tests that need real ARW files, the installed AI models under
 `~/ModelAssets/Release/Models`, or long benchmark runs. It's a Swift package with only the
 RawCull code those tests need, kept in sync with this repository:
@@ -243,7 +240,7 @@ RawCull code those tests need, kept in sync with this repository:
 |---|---|
 | Performance benchmarks | Real-catalog benchmark (`make catalog-performance`), RAW 9 preview benchmark, grid and JPEG benchmarks, trace and signpost analyzers |
 | Real-photo release tests | Sharpness scoring across 11 scenarios, AF comparison export |
-| Installed-model tests | Combined Review input-contract probes, single-image and six-ARW Combined Review regressions with Qwen, SAM 3 and CLIP |
+| Installed-model tests | A single Qwen vision request (`make qwentest`), Combined Review input-contract probes, single-image and six-ARW Combined Review regressions with Qwen, SAM 3 and CLIP |
 | People ranking evaluation | `EvaluatePeopleRanking.py`, the eye-landmark pilot |
 | Script tests for those tools | `make test-scripts` in RawCull-test |
 | New features in development | The `NewFeatures` target, where features are built and tested before they move into RawCull |
