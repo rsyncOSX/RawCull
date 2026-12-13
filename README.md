@@ -366,7 +366,10 @@ Follow these steps for every release:
 2. **Build numbers.** Check that the app and the `RawCullModelDownloader` extension
    have the same `CURRENT_PROJECT_VERSION`. `release.sh` sets both when Xcode
    manages build numbers or when `BUILD_NUMBER` is set. `ReleaseMetadataTests`,
-   which runs in `make test-full`, fails when the two differ.
+   which runs in `make test-full`, fails when the two differ. `make upload-app-store`
+   uploads with the project's build number, so App Store Connect shows the same build
+   as the `vX.Y.Z-N` tag. Bump it before each upload: App Store Connect rejects a build
+   number it already has.
 3. **Upload to TestFlight.** Use `appstore`, so the build you test is the one you
    later submit (see [App Store Connect and TestFlight uploads](#app-store-connect-and-testflight-uploads)):
 
@@ -428,9 +431,13 @@ Both commands use the `AppStore` configuration, automatic signing, and pinned
 package versions. They preserve archives and export diagnostics under `build/releases/`.
 They do not submit for App Review or publish the app.
 
-Preview either command by adding `--dry-run`. Xcode manages upload build numbers
-by default. To specify one explicitly for both the app and its extension, use
-`BUILD_NUMBER=400 ./Scripts/release.sh appstore`; choose an unused build number.
+Preview either command by adding `--dry-run`, or with
+`make upload-app-store UPLOAD_ARGS=--dry-run`. `make upload-app-store` sets the
+app's and extension's build number to the project's `CURRENT_PROJECT_VERSION`, the
+number in the release tag. `release.sh` on its own, and `make upload-internal`, let
+Xcode manage upload build numbers. To specify one explicitly, use
+`BUILD_NUMBER=400 ./Scripts/release.sh appstore` or `BUILD_NUMBER=400 make upload-app-store`;
+choose an unused build number.
 For API authentication, set `ASC_KEY_PATH` to your `.p8` file and also set
 `ASC_KEY_ID` and `ASC_ISSUER_ID`. Keep the key outside the repository.
 

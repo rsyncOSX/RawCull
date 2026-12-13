@@ -166,8 +166,13 @@ archive-debug: clean
 upload-internal:
 	./Scripts/release.sh internal
 
+# The App Store upload uses the project's build number, so App Store Connect shows the
+# same build as the release tag (v3.5.4-481). BUILD_NUMBER=N overrides it.
+# upload-internal keeps Xcode-managed numbers, so its builds never take the release's number.
+UPLOAD_BUILD_NUMBER = $(or $(BUILD_NUMBER),$(APP_BUILD_NUMBER))
 upload-app-store:
-	./Scripts/release.sh appstore
+	@test -n "$(UPLOAD_BUILD_NUMBER)" || (echo "Upload blocked: CURRENT_PROJECT_VERSION is empty"; exit 1)
+	BUILD_NUMBER="$(UPLOAD_BUILD_NUMBER)" ./Scripts/release.sh appstore $(UPLOAD_ARGS)
 
 archive-app-store: clean
 	echo "Archiving Apple-hosted App Store build..."
