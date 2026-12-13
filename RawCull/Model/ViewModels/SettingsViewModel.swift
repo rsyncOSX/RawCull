@@ -309,9 +309,11 @@ final class SettingsViewModel {
         await saveSettings()
     }
 
-    /// Get a snapshot of current settings (safe to call from any context)
+    /// Get a snapshot of current settings (safe to call from any context).
+    /// Waits for the initial load, so callers never see the defaults instead of saved values.
     nonisolated func asyncgetsettings() async -> SavedSettings {
-        await MainActor.run {
+        await ensureLoaded()
+        return await MainActor.run {
             SavedSettings(
                 memoryCacheSizeMB: self.memoryCacheSizeMB,
                 gridCacheSizeMB: self.gridCacheSizeMB,

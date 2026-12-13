@@ -33,7 +33,7 @@ nonisolated protocol SubjectMaskFocusScoring: Sendable {
     ) async throws -> SubjectMaskFocusEvidence?
 }
 
-extension SubjectMaskFocusScoring {
+nonisolated extension SubjectMaskFocusScoring {
     func score(
         image: CGImage,
         subjectMask: CGImage,
@@ -236,18 +236,22 @@ nonisolated struct SubjectMaskFocusScorer: SubjectMaskFocusScoring, Sendable {
         height: Int,
     ) -> [UInt8]? {
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
-        guard let context = CGContext(
-            data: &pixels,
-            width: width,
-            height: height,
-            bitsPerComponent: 8,
-            bytesPerRow: width * 4,
-            space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue,
-        ) else { return nil }
-        context.interpolationQuality = .none
-        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-        return pixels
+        // Draw only while the buffer pointer is valid.
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress,
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bytesPerRow: width * 4,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue,
+            ) else { return false }
+            context.interpolationQuality = .none
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        return drawn ? pixels : nil
     }
 
     private nonisolated static func containsAFPoint(
@@ -256,9 +260,10 @@ nonisolated struct SubjectMaskFocusScorer: SubjectMaskFocusScoring, Sendable {
         width: Int,
         height: Int,
     ) -> Bool {
-        guard point.x.isFinite, point.y.isFinite else { return false }
-        let x = min(width - 1, max(0, Int(point.x * CGFloat(width))))
-        let y = min(height - 1, max(0, Int(point.y * CGFloat(height))))
+        // Clamp in floating point first: Int() traps on huge finite values.
+        guard point.x.isFinite, point.y.isFinite, width > 0, height > 0 else { return false }
+        let x = Int(min(CGFloat(width - 1), max(0, point.x * CGFloat(width))))
+        let y = Int(min(CGFloat(height - 1), max(0, point.y * CGFloat(height))))
         return maskAlpha[y * width + x] > 16
     }
 }

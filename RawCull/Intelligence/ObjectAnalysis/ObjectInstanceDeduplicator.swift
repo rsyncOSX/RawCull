@@ -92,7 +92,7 @@ nonisolated enum ObjectInstanceDeduplicator {
                 retained.append(candidate)
             }
         }
-        return retained.prefix(maximumCount).enumerated().map { index, work in
+        return retained.prefix(max(0, maximumCount)).enumerated().map { index, work in
             Retained(
                 descriptor: ObjectInstanceDescriptor(
                     id: String(index + 1), concept: work.candidate.concept.query,
@@ -108,12 +108,16 @@ nonisolated enum ObjectInstanceDeduplicator {
     private static func sample(_ image: CGImage) -> [UInt8]? {
         let side = 256
         var pixels = [UInt8](repeating: 0, count: side * side)
-        guard let context = CGContext(data: &pixels, width: side, height: side,
-                                      bitsPerComponent: 8, bytesPerRow: side,
-                                      space: CGColorSpaceCreateDeviceGray(),
-                                      bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return nil }
-        context.interpolationQuality = .none
-        context.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
-        return pixels
+        // Draw only while the buffer pointer is valid.
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: side, height: side,
+                                          bitsPerComponent: 8, bytesPerRow: side,
+                                          space: CGColorSpaceCreateDeviceGray(),
+                                          bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
+            context.interpolationQuality = .none
+            context.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+            return true
+        }
+        return drawn ? pixels : nil
     }
 }

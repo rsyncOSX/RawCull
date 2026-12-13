@@ -35,6 +35,9 @@ actor ScanAndCreateThumbnails {
     private static let minimumSamplesBeforeEstimation = 10
 
     private var preloadTask: Task<Int, Never>?
+    /// Bumped by every preload and cancel. A preload that finds it changed after an
+    /// await has been superseded, so it stops before touching the shared counters.
+    private var preloadGeneration = 0
     private var fileHandlers: FileHandlers?
 
     private var savedSettings: SavedSettings?
@@ -96,6 +99,7 @@ actor ScanAndCreateThumbnails {
     // MARK: - Preload
 
     func cancelPreload() {
+        preloadGeneration += 1
         preloadTask?.cancel()
         preloadTask = nil
         Logger.process.debugMessageOnly("ScanAndCreateThumbnails.cancelPreload()")
@@ -109,10 +113,15 @@ actor ScanAndCreateThumbnails {
         defer { signposter.endInterval("CatalogThumbnailPreload", interval) }
         let access = await RawCullCatalogAccess.shared.retainAccess(for: [catalogURL])
         Logger.process.debugMessageOnly("ScanAndCreateThumbnails.preloadCatalog()")
-        await ensureReady()
+        let previous = preloadTask
         cancelPreload()
+        let generation = preloadGeneration
+        await ensureReady()
 
         let urls = await DiscoverFiles().discoverFiles(at: catalogURL, recursive: false)
+        // Let a cancelled run drain first: its workers still update the shared counters.
+        _ = await previous?.value
+        guard generation == preloadGeneration, !Task.isCancelled else { return 0 }
         let gateID = await ThumbnailPreloadGate.shared.begin(catalogURL: catalogURL)
 
         let task = Task<Int, Never> {

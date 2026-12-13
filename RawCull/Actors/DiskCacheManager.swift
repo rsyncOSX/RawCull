@@ -36,7 +36,7 @@ actor DiskCacheManager {
                 includingPropertiesForKeys: [.isRegularFileKey],
                 options: .skipsHiddenFiles,
             )
-            for entry in legacyEntries where entry.pathExtension.lowercased() == "jpg" {
+            for entry in legacyEntries where Self.isCacheFileName(entry) {
                 let values = try entry.resourceValues(forKeys: [.isRegularFileKey])
                 if values.isRegularFile == true {
                     try fileManager.removeItem(at: entry)
@@ -122,6 +122,14 @@ actor DiskCacheManager {
 
     // MARK: - Cache utilities
 
+    /// True only for names this cache writes (`<32 hex MD5>.jpg`), so cleanup never
+    /// deletes other files in a directory the cache was pointed at.
+    nonisolated static func isCacheFileName(_ url: URL) -> Bool {
+        let stem = url.deletingPathExtension().lastPathComponent
+        return url.pathExtension == "jpg" && stem.count == 32
+            && stem.allSatisfy { $0.isHexDigit && !$0.isUppercase }
+    }
+
     func getDiskCacheSize() async -> Int {
         let directory = schemaDirectory
 
@@ -163,7 +171,7 @@ actor DiskCacheManager {
                 options: .skipsHiddenFiles,
             ), let expirationDate = Calendar.current.date(byAdding: .day, value: -maxAgeInDays, to: Date()) else { return }
 
-            for fileURL in urls {
+            for fileURL in urls where DiskCacheManager.isCacheFileName(fileURL) {
                 do {
                     let values = try fileURL.resourceValues(forKeys: Set(resourceKeys))
                     if let date = values.contentModificationDate, date < expirationDate {
