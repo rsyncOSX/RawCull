@@ -243,7 +243,7 @@ RawCull code those tests need, kept in sync with this repository:
 | Installed-model tests | A single Qwen vision request (`make qwentest`), Combined Review input-contract probes, single-image and six-ARW Combined Review regressions with Qwen, SAM 3 and CLIP |
 | People ranking evaluation | `EvaluatePeopleRanking.py`, the eye-landmark pilot |
 | Script tests for those tools | `make test-scripts` in RawCull-test |
-| New features in development | The `NewFeatures` target, where features are built and tested before they move into RawCull |
+| New features on real photos | Features built in RawCull, copied to RawCull-test under the same path and tested on real photos and installed models, such as eye state (`make eyestatetest`) |
 
 RawCull-test's `README.md` and `Docs/ReleaseTests.md` describe its commands, model paths
 and results.
