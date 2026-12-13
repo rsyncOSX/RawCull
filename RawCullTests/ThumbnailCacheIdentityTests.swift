@@ -140,10 +140,13 @@ struct ThumbnailCacheIdentityTests {
         try FileManager.default.createDirectory(at: unrelatedThumbnailState, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: similarityRoot, withIntermediateDirectories: true)
 
-        let legacyJPEG = thumbnailRoot.appendingPathComponent("legacy-v2.jpg")
+        // Legacy entries were named by an MD5 hex digest; other JPEGs are not cache files.
+        let legacyJPEG = thumbnailRoot.appendingPathComponent(String(repeating: "ab", count: 16) + ".jpg")
+        let unrelatedJPEG = thumbnailRoot.appendingPathComponent("photo.jpg")
         let nestedSentinel = unrelatedThumbnailState.appendingPathComponent("keep.data")
         let similaritySentinel = similarityRoot.appendingPathComponent("typed-artifact.json")
         try Data([1]).write(to: legacyJPEG)
+        try Data([4]).write(to: unrelatedJPEG)
         try Data([2]).write(to: nestedSentinel)
         try Data([3]).write(to: similaritySentinel)
 
@@ -152,6 +155,7 @@ struct ThumbnailCacheIdentityTests {
         let currentSchemaFile = await cache.cacheFileURL(for: key)
 
         #expect(!FileManager.default.fileExists(atPath: legacyJPEG.path))
+        #expect(FileManager.default.fileExists(atPath: unrelatedJPEG.path))
         #expect(FileManager.default.fileExists(atPath: nestedSentinel.path))
         #expect(FileManager.default.fileExists(atPath: similaritySentinel.path))
         #expect(FileManager.default.fileExists(

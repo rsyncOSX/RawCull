@@ -373,7 +373,11 @@ nonisolated struct ReviewImageSourceService: ReviewImageSourceLoading {
         return result
     }
 
+    /// Reads the file as it is now: URL caches resource values, so the before/after
+    /// comparison would otherwise see the first read twice.
     private static func fileIdentity(_ url: URL) throws -> String {
+        var url = url
+        url.removeAllCachedResourceValues()
         let values = try url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey, .fileResourceIdentifierKey])
         return hash("\(url.standardizedFileURL.path)|\(values.fileSize ?? -1)|\(values.contentModificationDate?.timeIntervalSince1970 ?? -1)|\(String(describing: values.fileResourceIdentifier))")
     }

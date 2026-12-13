@@ -157,7 +157,7 @@ actor FullSizeJPGDiskCache {
                 options: .skipsHiddenFiles,
             ), let expirationDate = Calendar.current.date(byAdding: .day, value: -maxAgeInDays, to: Date()) else { return }
 
-            for fileURL in urls {
+            for fileURL in urls where DiskCacheManager.isCacheFileName(fileURL) {
                 do {
                     let values = try fileURL.resourceValues(forKeys: Set(resourceKeys))
                     if let date = values.contentModificationDate, date < expirationDate {

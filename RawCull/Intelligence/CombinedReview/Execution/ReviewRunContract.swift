@@ -114,7 +114,10 @@ nonisolated struct ReviewFileSnapshot: Codable, Equatable, Sendable {
     var normalizedAFPoint: CGPoint?
     var iso: Int?
 
+    /// Always the file as it is now; URL caches resource values per instance.
     static func fingerprint(_ url: URL) throws -> String {
+        var url = url
+        url.removeAllCachedResourceValues()
         let values = try url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey, .fileResourceIdentifierKey])
         guard values.fileSize != nil else { throw ReviewRunError.sourceUnavailable }
         return ReviewCompatibility.digest("\(url.standardizedFileURL.path)|\(values.fileSize ?? -1)|\(values.contentModificationDate?.timeIntervalSince1970 ?? -1)|\(String(describing: values.fileResourceIdentifier))")

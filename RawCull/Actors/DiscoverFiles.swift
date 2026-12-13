@@ -20,7 +20,8 @@ struct DiscoverFiles {
             guard let enumerator = fileManager.enumerator(
                 at: catalogURL,
                 includingPropertiesForKeys: [.isRegularFileKey],
-                options: recursive ? [] : [.skipsSubdirectoryDescendants],
+                // Like ScanFiles: hidden files (AppleDouble ._X.ARW) are never queued.
+                options: recursive ? [.skipsHiddenFiles] : [.skipsHiddenFiles, .skipsSubdirectoryDescendants],
             ) else { return urls }
 
             while let fileURL = enumerator.nextObject() as? URL {

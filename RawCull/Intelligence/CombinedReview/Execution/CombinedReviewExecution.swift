@@ -92,7 +92,9 @@ extension CombinedReviewFeature {
                   orientation: source.metadata.originalOrientation, fidelity: source.metadata.fidelity.rawValue, policy: source.metadata.policy.rawValue,
                   colorSpace: source.metadata.outputColorSpace, renderSettings: source.metadata.renderSettings, limitations: source.metadata.limitations)
         }
-        guard let sourceRecord, sourceRecord.sourceIdentity == source.metadata.identity else { throw ReviewRunError.incompatible }
+        // A failed source stage is not an incompatible stored record.
+        guard let sourceRecord else { throw ReviewRunError.sourceUnavailable }
+        guard sourceRecord.sourceIdentity == source.metadata.identity else { throw ReviewRunError.incompatible }
         result?.source = sourceRecord
         for reason in source.metadata.limitations {
             limitation(reason)
@@ -151,7 +153,7 @@ extension CombinedReviewFeature {
                     var values: [ReviewSubjectRecord] = []
                     for registered in retained {
                         let candidate = registered.retained
-                        let maskKey = await retain(candidate.mask, force: true)
+                        let maskKey = try await retainRequired(candidate.mask)
                         let subjectID = ReviewSubjectID(rawValue: file.id.rawValue + ":subject:" + String(index) + ":" + candidate.descriptor.id)
                         masks[subjectID] = candidate.mask
                         try values.append(.init(maskContract: SubjectMaskContract.make(mask: candidate.mask, sourceIdentity: source.metadata.identity), registration: registered.registration, id: subjectID, imageID: file.id, concept: concept,
@@ -201,7 +203,7 @@ extension CombinedReviewFeature {
                     }
                     try await records.append(.init(maskContract: SubjectMaskContract.make(mask: candidate.mask, sourceIdentity: source.metadata.identity), registration: registered.registration, id: parent.id, imageID: file.id, concept: "Generic candidate region within " + parent.concept,
                                                    normalizedBounds: bounds, maskConfidence: candidate.descriptor.score, aliases: [],
-                                                   maskInputReference: retain(candidate.mask, force: true), availability: .available))
+                                                   maskInputReference: retainRequired(candidate.mask), availability: .available))
                 }
                 return .init(records: records, omissions: omissions)
             }

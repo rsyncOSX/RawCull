@@ -84,6 +84,20 @@ struct EyeStateLoaderTests {
                                       faceEvidence: { _ in faces })
         let loader = EyeStateLoader(sources: sources, cache: EyeStateCache(directory: directory))
         await #expect(throws: EyeStateLoaderError.sourceChanged) { try await loader.eyeStates(for: url) }
+        // Look under both revisions: a save under the one analysis started with must also fail this.
+        #expect(loader.cachedEyeStates(for: url) == nil)
+        revision.set("r1")
+        #expect(loader.cachedEyeStates(for: url) == nil)
+    }
+
+    @Test func `a record from another face detector revision is not used for ranking`() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let faces = try EyeFixture.faces(width: 400, height: 300, boxes: [CGRect(x: 0.3, y: 0.2, width: 0.4, height: 0.5)],
+                                         detectorRevision: FaceEvidenceAnalyzer.detectorRevision + 1)
+        let image = try EyeFixture.image(width: 400, height: 300)
+        let sources = EyeStateSources(revision: { _ in "r1" }, preview: { _ in image }, faceEvidence: { _ in faces })
+        let loader = EyeStateLoader(sources: sources, cache: EyeStateCache(directory: directory))
+        _ = try await loader.eyeStates(for: url)
         #expect(loader.cachedEyeStates(for: url) == nil)
     }
 }

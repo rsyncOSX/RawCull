@@ -32,7 +32,8 @@ struct AICacheBoundaryTests {
         let thumbnailCache = DiskCacheManager(cacheDirectory: thumbnailRoot)
         let thumbnailURL = thumbnailRoot
             .appendingPathComponent(ThumbnailCacheKey.schemaVersion, isDirectory: true)
-            .appendingPathComponent("thumbnail.jpg")
+            // A name the cache writes (MD5 hex): pruning skips files it didn't create.
+            .appendingPathComponent(String(repeating: "0f", count: 16) + ".jpg")
         try Data([1]).write(to: thumbnailURL)
         try FileManager.default.setAttributes(
             [.modificationDate: Date.distantPast],

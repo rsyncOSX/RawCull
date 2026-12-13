@@ -38,6 +38,8 @@ nonisolated enum ReviewSubjectPriority {
     static func assign(_ subjects: [ReviewSubjectRecord], cues: [ReviewPrimarySubjectCue], contextual: [String],
                        masks: [ReviewSubjectID: CGImage], provenance: String) throws -> [ReviewSubjectRecord] {
         var roles: [ReviewSubjectID: ReviewSubjectRelevance] = [:]
+        // Full-resolution masks are decoded once per subject, not once per cue.
+        var foregrounds: [ReviewSubjectID: [UInt8]] = [:]
         for cue in cues {
             let matching = subjects.filter { $0.concept == cue.concept }
             let pointed: [ReviewSubjectRecord]
@@ -45,16 +47,24 @@ nonisolated enum ReviewSubjectPriority {
                 guard point.x.isFinite, point.y.isFinite, (0 ... 1).contains(point.x), (0 ... 1).contains(point.y) else { throw ReviewImageError.invalidGeometry }
                 pointed = try matching.filter { subject in
                     guard let mask = masks[subject.id] else { return false }
-                    let foreground = try SubjectMaskForeground.decode(mask, width: mask.width, height: mask.height)
+                    let pixels: [UInt8]
+                    if let cached = foregrounds[subject.id] {
+                        pixels = cached
+                    } else {
+                        pixels = try SubjectMaskForeground.decode(mask, width: mask.width, height: mask.height).pixels
+                        foregrounds[subject.id] = pixels
+                    }
                     let x = min(mask.width - 1, Int(point.x * CGFloat(mask.width)))
                     let y = min(mask.height - 1, Int(point.y * CGFloat(mask.height)))
-                    return foreground.pixels[y * mask.width + x] > 16
+                    return pixels[y * mask.width + x] > 16
                 }
             } else {
                 pointed = matching
             }
             for subject in pointed.isEmpty ? matching : pointed {
                 let role: ReviewSubjectRelevance.Role = pointed.count == 1 ? .primaryCandidate : .equallyImportantCandidate
+                // A later cue never demotes a subject an earlier cue ranked higher.
+                if let existing = roles[subject.id], existing.role == .primaryCandidate || existing.role == role { continue }
                 roles[subject.id] = .init(role: role, provenance: provenance + ": " + cue.reason,
                                           uncertainty: role == .primaryCandidate ? "Overview nomination; photographic importance is unverified" : "Ambiguous or equally important instances; stable ID order shares priority")
             }
