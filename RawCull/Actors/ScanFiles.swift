@@ -113,6 +113,8 @@ actor ScanFiles {
         }
 
         directoryReadFailed = false
+        // A new or cancelled scan never keeps the previous catalog's focus points.
+        decodedFocusPoints = nil
         var discoveredCount = 0
         // Logger.process.debugThreadOnly("ScanFiles: func scanFiles()")
 
@@ -217,6 +219,7 @@ actor ScanFiles {
             }.value
             return try JSONDecoder().decode([DecodeFocusPoints].self, from: data)
         } catch {
+            Logger.process.warning("ScanFiles: unreadable focuspoints.json: \(error.localizedDescription, privacy: .public)")
             return nil
         }
     }

@@ -248,7 +248,7 @@ final class CombinedReviewFeature {
                     manifest = try Self.initialManifest(snapshot)
                     try await store.saveManifest(currentManifest())
                     try await execute(backend)
-                } catch is CancellationError { await persistCancellation(); progress = "Cancelled — completed evidence retained" } catch { failureMessage = Self.message(for: error); progress = "Review stopped"; await persistCancellation() }
+                } catch is CancellationError { await persistCancellation(of: id); progress = "Cancelled — completed evidence retained" } catch { failureMessage = Self.message(for: error); progress = "Review stopped"; await persistCancellation(of: id) }
             }
             task = worker
             await worker.value
@@ -295,7 +295,7 @@ final class CombinedReviewFeature {
                     var restored = saved; restored.restore(expected: expected, validArtifacts: valid, retryFailed: false)
                     manifest = restored
                     try await execute(backend)
-                } catch is CancellationError { await persistCancellation(); progress = "Cancelled — completed evidence retained" } catch { failureMessage = "Resume unavailable: \(Self.message(for: error))"; progress = "Resume stopped — rerun with current settings"; await persistCancellation() }
+                } catch is CancellationError { await persistCancellation(of: id); progress = "Cancelled — completed evidence retained" } catch { failureMessage = "Resume unavailable: \(Self.message(for: error))"; progress = "Resume stopped — rerun with current settings"; await persistCancellation(of: id) }
             }
             task = worker; await worker.value
         } catch { isRunning = false; lease.release(id); failureMessage = String(describing: error) }
@@ -364,7 +364,10 @@ final class CombinedReviewFeature {
         return manifest
     }
 
-    func persistCancellation() async {
+    /// Cancels only the run that stopped. A run can fail before its own manifest
+    /// replaces the previous one; that finished run must not become "cancelled".
+    func persistCancellation(of runID: UUID) async {
+        guard manifest?.snapshot.id == runID else { return }
         manifest?.cancel()
         if let manifest {
             do {

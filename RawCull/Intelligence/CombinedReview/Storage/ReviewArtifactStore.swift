@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import OSLog
 
 nonisolated struct ReviewStorageEnvelopeV1<Value: Codable & Sendable>: Codable, Sendable {
     let schemaVersion: Int
@@ -45,7 +46,13 @@ actor ReviewArtifactStore {
         return try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
             .compactMap { url in
                 guard let id = UUID(uuidString: url.deletingPathExtension().lastPathComponent) else { return nil }
-                return try? loadManifest(id)
+                do {
+                    return try loadManifest(id)
+                } catch {
+                    // Skipped, not deleted: an older run may now appear as the latest.
+                    Logger.process.warning("ReviewArtifactStore: skipping unreadable run \(id.uuidString, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                    return nil
+                }
             }
             .sorted {
                 if $0.snapshot.created != $1.snapshot.created {
@@ -113,8 +120,10 @@ actor ReviewArtifactStore {
         } else {
             return false
         }
+        // An available subject is measured from its stored mask, so it needs one.
         return records.allSatisfy { record in
-            guard let key = record.maskInputReference else { return true }
+            guard record.availability == .available else { return true }
+            guard let key = record.maskInputReference else { return false }
             return hasInput(key)
         }
     }
@@ -211,7 +220,13 @@ actor ReviewArtifactStore {
         guard envelope.schemaVersion == 1, ["run", "stage", "rejectedResponse"].contains(envelope.kind),
               !envelope.producerPipelineVersion.isEmpty else { throw ReviewRunError.corrupt }
         if FileManager.default.fileExists(atPath: url.path) {
-            _ = try readHeader(at: url, kind: envelope.kind)
+            // Never overwrite a newer schema or another kind of record. A file that cannot
+            // be decoded at all is corrupt and is replaced, or every retry would fail.
+            do {
+                _ = try readHeader(at: url, kind: envelope.kind)
+            } catch is DecodingError {
+                Logger.process.warning("ReviewArtifactStore: replacing undecodable \(url.lastPathComponent, privacy: .public)")
+            }
         }
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]

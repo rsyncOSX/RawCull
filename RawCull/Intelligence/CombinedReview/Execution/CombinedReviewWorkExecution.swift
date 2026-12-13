@@ -118,6 +118,12 @@ extension CombinedReviewFeature {
         return try? await store.retainInput(Self.encodeInput(image))
     }
 
+    /// For inputs later stages read back, such as subject masks: a failed write fails
+    /// the stage, so it is redone instead of being saved without its input.
+    func retainRequired(_ image: CGImage) async throws -> String {
+        try await store.retainInput(Self.encodeInput(image))
+    }
+
     @concurrent static func encodeInput(_ image: CGImage) async throws -> Data {
         try Task.checkCancellation()
         return try ReviewImageSource.pngData(for: image)

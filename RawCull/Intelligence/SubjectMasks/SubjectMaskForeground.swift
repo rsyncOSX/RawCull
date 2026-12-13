@@ -80,12 +80,17 @@ nonisolated struct SubjectMaskForeground: Sendable {
 
         case .alpha:
             var rgba = [UInt8](repeating: 0, count: width * height * 4)
-            guard let context = CGContext(data: &rgba, width: width, height: height, bitsPerComponent: 8,
-                                          bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
-                                          bitmapInfo: CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue)
-            else { throw SubjectMaskDecodingError.unsupportedEncoding }
-            context.interpolationQuality = .none
-            context.draw(mask, in: CGRect(x: 0, y: 0, width: width, height: height))
+            // Draw only while the buffer pointer is valid.
+            let drawn = rgba.withUnsafeMutableBytes { buffer -> Bool in
+                guard let context = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                                              bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                              bitmapInfo: CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue)
+                else { return false }
+                context.interpolationQuality = .none
+                context.draw(mask, in: CGRect(x: 0, y: 0, width: width, height: height))
+                return true
+            }
+            guard drawn else { throw SubjectMaskDecodingError.unsupportedEncoding }
             foreground = stride(from: 3, to: rgba.count, by: 4).map { rgba[$0] }
         }
         var count = 0, minX = width, minY = height, maxX = -1, maxY = -1

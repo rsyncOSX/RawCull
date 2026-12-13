@@ -42,7 +42,10 @@ actor EyeStateLoader {
         let revision = sources.revision(url)
         let signature = EyeStateCache.signature(sourceRevision: revision, thresholds: analyzer.thresholds,
                                                 model: sources.model()?.identity)
-        guard let cached = cache.load(for: url, signature: signature), sources.revision(url) == revision else { return nil }
+        // Face evidence isn't loaded here, so the preview size can't be checked, but a record
+        // from an older face detector is never used.
+        guard let cached = cache.load(for: url, signature: signature, faceDetectorRevision: FaceEvidenceAnalyzer.detectorRevision),
+              sources.revision(url) == revision else { return nil }
         return cached
     }
 

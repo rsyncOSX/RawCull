@@ -257,6 +257,10 @@ actor SharedMemoryCache {
     ///                    the lower cap, avoiding a full cache flush.
     ///   • `.critical`  → `removeAllObjects()` on both caches and floor the main
     ///                    cache at 50 MiB (50 · 1024 · 1024 bytes) until recovery.
+    /// Smallest limits memory pressure may set; never 0, which NSCache treats as unlimited.
+    nonisolated static let pressureFloorBytes = 50 * 1024 * 1024
+    nonisolated static let gridPressureFloorBytes = 16 * 1024 * 1024
+
     private func handleMemoryPressureEvent() {
         guard let source = memoryPressureSource else { return }
 
@@ -274,9 +278,10 @@ actor SharedMemoryCache {
         case .warning:
             setCurrentPressureLevel(.warning)
             logMemoryPressure("Warning: Memory pressure detected, reducing cache to 60%")
-            let reducedCost = Int(Double(memoryCache.totalCostLimit) * 0.6)
-            memoryCache.totalCostLimit = reducedCost
-            gridThumbnailCache.totalCostLimit = Int(Double(gridThumbnailCache.totalCostLimit) * 0.6)
+            // Floors keep repeated warnings from shrinking a limit to 0, which NSCache treats as unlimited.
+            memoryCache.totalCostLimit = max(Self.pressureFloorBytes, Int(Double(memoryCache.totalCostLimit) * 0.6))
+            gridThumbnailCache.totalCostLimit = max(Self.gridPressureFloorBytes,
+                                                    Int(Double(gridThumbnailCache.totalCostLimit) * 0.6))
             Task {
                 await RAWPreviewRenderer.shared.clearCache()
                 await fileHandlers?.memorypressurewarning(true)
@@ -286,8 +291,9 @@ actor SharedMemoryCache {
             setCurrentPressureLevel(.critical)
             logMemoryPressure("CRITICAL: Memory pressure critical, clearing cache")
             removeAllObjects()
-            memoryCache.totalCostLimit = 50 * 1024 * 1024 // 50MB minimum
+            memoryCache.totalCostLimit = Self.pressureFloorBytes
             removeAllGridObjects()
+            gridThumbnailCache.totalCostLimit = Self.gridPressureFloorBytes
             Task {
                 await RAWPreviewRenderer.shared.clearCache()
                 await fileHandlers?.memorypressurewarning(true)
