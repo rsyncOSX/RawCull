@@ -340,12 +340,14 @@ Managed Background Assets, which work only in a TestFlight or App Store build.
 Follow these steps for every release:
 
 1. **Automated checks.** Tag the release commit first, then run the checks from a
-   clean worktree on that commit. `release-preflight` fails when the `vX.Y.Z` tag for
-   the app's `MARKETING_VERSION` is missing or points to another commit. Keep the tag
+   clean worktree on that commit. Each build gets its own tag, `vX.Y.Z-N`, from the
+   app's `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`, because several builds can
+   share a version. `release-preflight` fails when that tag is missing or points to
+   another commit, and its message gives the exact `git tag` command. Keep the tag
    local until step 5, so you can move it if a fix is needed.
 
    ```bash
-   git tag -a v3.5.4 -m "RawCull 3.5.4"
+   git tag -a v3.5.4-481 -m "RawCull 3.5.4 (481)"
    ```
 
    ```bash
@@ -355,7 +357,7 @@ Follow these steps for every release:
    It runs these in order and stops at the first failure:
 
    ```bash
-   make release-preflight          # Clean worktree, version, tag on HEAD, model provenance
+   make release-preflight          # Clean worktree, version, build tag on HEAD, model provenance
    make verify-ai-import-boundary  # Restricted AI imports
    make test-mcp-release           # MCP helper tests, plus the shared job stores compiled in Release
    make test-smoke                 # App integration and critical paths
@@ -402,12 +404,13 @@ Follow these steps for every release:
      and retrieving the ranked burst recommendations.
 
    If a check fails, fix it on the branch, move the local tag to the new commit
-   (`git tag -f -a vX.Y.Z -m "RawCull X.Y.Z"`) and start again at step 1.
+   (`git tag -f -a vX.Y.Z-N -m "RawCull X.Y.Z (N)"`) and start again at step 1. A fix
+   that bumps `CURRENT_PROJECT_VERSION` needs a new tag instead.
 5. **Submit and publish the tag.** Submit the build for review in App Store Connect;
    the upload commands do not do that. Then push the tag:
 
    ```bash
-   git push origin v3.5.4
+   git push origin v3.5.4-481
    ```
 
 ### App Store Connect and TestFlight uploads

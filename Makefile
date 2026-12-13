@@ -5,6 +5,10 @@ BUNDLE_ID = no.blogspot.$(APP)
 # MARKETING_VERSION, so grepping project.pbxproj picks the wrong one. Looked up
 # once, only when a target uses it, because -showBuildSettings takes ~2 s.
 MARKETING_VERSION = $(eval MARKETING_VERSION := $(shell xcodebuild -showBuildSettings -project RawCull.xcodeproj -scheme $(APP) -configuration Release 2>/dev/null | awk '/^ +MARKETING_VERSION = / {print $$3; exit}'))$(MARKETING_VERSION)
+# The app target's build number (CURRENT_PROJECT_VERSION), looked up the same way.
+APP_BUILD_NUMBER = $(eval APP_BUILD_NUMBER := $(shell xcodebuild -showBuildSettings -project RawCull.xcodeproj -scheme $(APP) -configuration Release 2>/dev/null | awk '/^ +CURRENT_PROJECT_VERSION = / {print $$3; exit}'))$(APP_BUILD_NUMBER)
+# One tag per build, because several builds can share a MARKETING_VERSION: v3.5.4-481.
+RELEASE_TAG = v$(MARKETING_VERSION)-$(APP_BUILD_NUMBER)
 BUILD_PATH = $(PWD)/build
 APP_PATH = "$(BUILD_PATH)/$(APP).app"
 ZIP_PATH = "$(BUILD_PATH)/$(APP).$(MARKETING_VERSION).zip"
@@ -114,13 +118,14 @@ release-check:
 release-preflight:
 	@test -z "$$(git status --porcelain)" || (echo "Release blocked: worktree is not clean"; exit 1)
 	@test -n "$(MARKETING_VERSION)" || (echo "Release blocked: MARKETING_VERSION is empty"; exit 1)
-	@TAG_COMMIT=$$(git rev-parse --verify --quiet "refs/tags/v$(MARKETING_VERSION)^{commit}" || git rev-parse --verify --quiet "refs/tags/$(MARKETING_VERSION)^{commit}" || true); \
+	@test -n "$(APP_BUILD_NUMBER)" || (echo "Release blocked: CURRENT_PROJECT_VERSION is empty"; exit 1)
+	@TAG_COMMIT=$$(git rev-parse --verify --quiet "refs/tags/$(RELEASE_TAG)^{commit}" || true); \
 		if test -z "$$TAG_COMMIT"; then \
-			echo "Release blocked: no v$(MARKETING_VERSION) tag. Tag the release commit first: git tag -a v$(MARKETING_VERSION) -m \"RawCull $(MARKETING_VERSION)\""; \
+			echo "Release blocked: no $(RELEASE_TAG) tag. Tag the release commit first: git tag -a $(RELEASE_TAG) -m \"RawCull $(MARKETING_VERSION) ($(APP_BUILD_NUMBER))\""; \
 			exit 1; \
 		fi; \
 		if test "$$TAG_COMMIT" != "$$(git rev-parse HEAD)"; then \
-			echo "Release blocked: the $(MARKETING_VERSION) tag does not point to this release candidate (HEAD)"; \
+			echo "Release blocked: the $(RELEASE_TAG) tag does not point to this release candidate (HEAD)"; \
 			exit 1; \
 		fi
 	@python3 Scripts/VerifyModelProvenance.py
