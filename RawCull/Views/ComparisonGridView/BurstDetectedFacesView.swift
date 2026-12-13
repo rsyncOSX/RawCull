@@ -134,6 +134,29 @@ actor BurstDetectedFaceLoader {
         return try? await AnimalCloseUpDetector.regions(in: preview)
     }
 
+    /// Eye state for the face strip and People Ranking (Intelligence/EyeState). It reuses this
+    /// loader's preview decode, work limiter and face evidence, and asks Qwen when
+    /// `EyeStateQwenSource` has it.
+    static let eyeStateLoader = EyeStateLoader(sources: EyeStateSources(
+        revision: { BurstCloseUpIdentity.revision($0) },
+        preview: { url in try await BurstDetectedFaceLoader.shared.eyeStatePreview(url) },
+        faceEvidence: { url in try await BurstDetectedFaceLoader.shared.evidence(for: url) },
+        model: { EyeStateQwenSource.shared.model() },
+    ))
+
+    /// Eye states for every detected face in `url`, cache-first.
+    func eyeStates(for url: URL) async throws -> EyeStateResult {
+        let access = await RawCullCatalogAccess.shared.retainAccess(for: [url])
+        defer { withExtendedLifetime(access) {} }
+        return try await Self.eyeStateLoader.eyeStates(for: url)
+    }
+
+    private func eyeStatePreview(_ url: URL) async throws -> CGImage {
+        let access = await RawCullCatalogAccess.shared.retainAccess(for: [url])
+        defer { withExtendedLifetime(access) {} }
+        return try await limited { try await Self.decodePreview(url) }
+    }
+
     func evidence(for url: URL) async throws -> FaceEvidenceResult {
         let access = await RawCullCatalogAccess.shared.retainAccess(for: [url])
         defer { withExtendedLifetime(access) {} }
@@ -236,7 +259,15 @@ struct BurstDetectedFacesView: View {
         case unavailable
     }
 
+    /// Eye state loads after the crops are shown; Qwen takes about 0.8 s per face.
+    private enum EyeStates {
+        case loading
+        case loaded(EyeStateResult)
+        case unavailable
+    }
+
     @State private var state = State.loading
+    @State private var eyes = EyeStates.loading
     @State private var retry = 0
 
     var body: some View {
@@ -279,14 +310,25 @@ struct BurstDetectedFacesView: View {
         }
         .task(id: retry) {
             state = .loading
+            eyes = .loading
             do {
                 try await Task.sleep(for: .milliseconds(150))
                 let detections = try await BurstDetectedFaceLoader.shared.load(url)
                 try Task.checkCancellation()
                 state = .loaded(faces: detections.faces, animals: detections.animals, status: detections.status)
+                guard !detections.faces.isEmpty else { return }
             } catch {
                 guard !Task.isCancelled else { return }
                 state = .unavailable
+                return
+            }
+            do {
+                let result = try await BurstDetectedFaceLoader.shared.eyeStates(for: url)
+                try Task.checkCancellation()
+                eyes = .loaded(result)
+            } catch {
+                guard !Task.isCancelled else { return }
+                eyes = .unavailable
             }
         }
     }
@@ -319,6 +361,12 @@ struct BurstDetectedFacesView: View {
                 .accessibilityLabel(Text(label))
             if face.animalKind != nil {
                 Text(label)
+            } else {
+                switch eyes {
+                case .loading: EyeStateBadge(face: nil)
+                case let .loaded(result): EyeStateBadge(face: result.face(face.id))
+                case .unavailable: EmptyView()
+                }
             }
         }
         .font(.caption2)

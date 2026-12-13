@@ -289,6 +289,11 @@ final class RawCullAISettingsModel: RawCullAIManagedModelLocationsApplying {
     private func applyQwenStatus(_ status: QwenModelStatus) {
         currentQwenStatus = status
         qwenModelStatus = status.capabilityStatus
+        if case let .available(_, modelName) = status {
+            EyeStateQwenSource.shared.publish(modelRuntime.qwenInference, modelName: modelName)
+        } else {
+            EyeStateQwenSource.shared.publish(nil, modelName: nil)
+        }
     }
 }
 

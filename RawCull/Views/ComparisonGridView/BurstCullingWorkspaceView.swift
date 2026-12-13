@@ -35,6 +35,8 @@ struct BurstCullingWorkspaceView: View {
     @State private var peopleCandidate: [URL]?
     @State private var mostFaceDetail: URL?
     @State private var faceSizesVary = false
+    /// Frames People Ranking moved last because their face has closed eyes.
+    @State private var closedEyeFrameCount = 0
 
     private var currentPeopleRequest: PeopleRankingRequest {
         PeopleRankingRequest(groupID: groupID, urls: bestFrameFiles.map(\.url))
@@ -320,6 +322,7 @@ struct BurstCullingWorkspaceView: View {
                 guard !Task.isCancelled, request == currentPeopleRequest else { return }
                 peopleCandidate = candidate.order
                 mostFaceDetail = candidate.mostFaceDetail
+                closedEyeFrameCount = candidate.closedEyeFrames.count
             } catch {
                 guard !Task.isCancelled, request == currentPeopleRequest else { return }
                 peopleRequest = nil
@@ -348,6 +351,7 @@ struct BurstCullingWorkspaceView: View {
             peopleCandidate = nil
             mostFaceDetail = nil
             faceSizesVary = false
+            closedEyeFrameCount = 0
             peopleProgress = 0
             peopleFailure = nil
         }
@@ -439,9 +443,13 @@ struct BurstCullingWorkspaceView: View {
     }
 
     private var peopleRankingHelp: String {
-        peopleCandidate == nil
-            ? String(localized: "Use for bursts with the same person in every frame.")
-            : String(localized: "Return to the original Best Frame order.")
+        if peopleCandidate == nil {
+            return String(localized: "Use for bursts with the same person in every frame. Frames with closed eyes move last.")
+        }
+        if closedEyeFrameCount > 0 {
+            return String(localized: "Return to the original Best Frame order. People Ranking moved \(closedEyeFrameCount) frames with closed eyes last.")
+        }
+        return String(localized: "Return to the original Best Frame order.")
     }
 
     private var canTogglePeopleRanking: Bool {
@@ -455,6 +463,7 @@ struct BurstCullingWorkspaceView: View {
         } else {
             mostFaceDetail = nil
             faceSizesVary = false
+            closedEyeFrameCount = 0
             peopleRequest = currentPeopleRequest
             peopleProgress = 1
             peopleCheckID = UUID()

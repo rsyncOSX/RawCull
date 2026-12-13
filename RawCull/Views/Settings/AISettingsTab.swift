@@ -63,6 +63,7 @@ struct AISettingsTab: View {
 
 private struct AIModelSettingsCard: View {
     @Bindable var model: RawCullAISettingsModel
+    @AppStorage(EyeStateQwenSource.enabledKey) private var checksEyesWithQwen = true
 
     var body: some View {
         SettingsCard {
@@ -131,6 +132,11 @@ private struct AIModelSettingsCard: View {
                     missingMessage: "Qwen vision-language model resources are not installed.",
                     showsLocationAction: false,
                 )
+
+                Toggle("Check eyes with Qwen", isOn: $checksEyesWithQwen)
+                    .font(.system(size: 12, weight: .medium))
+                    .toggleStyle(.switch)
+                    .help("In Burst Review close-ups and People Ranking, ask Qwen whether each face's eyes are open or closed. Without Qwen, or with this off, eye state comes from the eye contours alone. Qwen isn't asked while an AI Analysis review runs.")
 
                 if RawCullAIModelInclusion.clipModels.count > 1 {
                     Divider()

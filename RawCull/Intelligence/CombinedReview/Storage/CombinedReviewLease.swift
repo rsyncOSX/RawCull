@@ -15,6 +15,8 @@ final class CombinedReviewLease {
     func acquire(_ id: UUID) throws {
         guard owner == nil else { throw ReviewRunError.invalidTransition }
         owner = id
+        // Eye state leaves Qwen to the review until the lease is released.
+        EyeStateQwenSource.shared.setPaused(true)
     }
 
     @ObservationIgnored private var releaseWaiters: [UUID: CheckedContinuation<Void, any Error>] = [:]
@@ -22,6 +24,7 @@ final class CombinedReviewLease {
     func release(_ id: UUID) {
         guard owner == id else { return }
         owner = nil; invalidateOwner = nil
+        EyeStateQwenSource.shared.setPaused(false)
         let waiters = releaseWaiters
         releaseWaiters = [:]
         waiters.values.forEach { $0.resume() }

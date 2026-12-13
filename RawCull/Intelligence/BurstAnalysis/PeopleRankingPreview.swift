@@ -3,10 +3,13 @@ import PhotoAnalysisKit
 
 /// Experimental counterpart of policy 1 in RawCull-test/Scripts/EvaluatePeopleRanking.py.
 /// The caller must verify that every frame shows the same primary human face.
+/// Frames whose face has closed eyes move last (`EyeAwarePeopleRanking`).
 nonisolated enum PeopleRankingPreview {
     struct Result: Sendable {
         let order: [URL]
         let mostFaceDetail: URL
+        /// Frames moved last because their face has closed eyes; empty when none moved.
+        var closedEyeFrames: [URL] = []
     }
 
     enum Failure: LocalizedError {
@@ -41,25 +44,32 @@ nonisolated enum PeopleRankingPreview {
                   BurstCloseUpIdentity.revision(url) == revision
             else { throw Failure.previewUnavailable(url.lastPathComponent) }
             return evidence
+        }, eyeState: { url in
+            // Cache only, like the face evidence: never decodes or asks Qwen.
+            BurstDetectedFaceLoader.eyeStateLoader.cachedEyeStates(for: url)?.singleFaceState
         }).order
     }
 
     @concurrent
     static func analyzeAndRank(_ urls: [URL], progress: @MainActor @Sendable (Int) -> Void) async throws -> Result {
-        try await rank(urls, progress: progress) { url in
+        try await rank(urls, progress: progress, evidence: { url in
             try await BurstDetectedFaceLoader.shared.evidence(for: url)
-        }
+        }, eyeState: { url in
+            try? await BurstDetectedFaceLoader.shared.eyeStates(for: url).singleFaceState
+        })
     }
 
     private static func rank(
         _ urls: [URL],
         progress: @MainActor @Sendable (Int) -> Void = { _ in },
         evidence load: (URL) async throws -> FaceEvidenceResult,
+        eyeState: (URL) async -> EyeState?,
     ) async throws -> Result {
         guard urls.count >= 2, Set(urls).count == urls.count else { throw Failure.tooFewFrames }
         var previewSize: CGSize?
         var details: [Double] = []
         var faceSizes: [CGSize] = []
+        var eyeStates: [EyeState?] = []
 
         for (index, url) in urls.enumerated() {
             try Task.checkCancellation()
@@ -82,6 +92,8 @@ nonisolated enum PeopleRankingPreview {
             previewSize = size
             details.append(detail)
             faceSizes.append(face.normalizedBounds.size)
+            // Unavailable eye state leaves the frame where face detail puts it.
+            eyeStates.append(await eyeState(url))
         }
 
         try Task.checkCancellation()
@@ -89,8 +101,10 @@ nonisolated enum PeopleRankingPreview {
         let strongest = details.indices.reduce(0) { best, index in
             details[index] > details[best] ? index : best
         }
-        return Result(order: rankedIndices(details: details).map { urls[$0] },
-                      mostFaceDetail: urls[strongest])
+        let order = EyeAwarePeopleRanking.order(baseline: rankedIndices(details: details), eyeStates: eyeStates)
+        let closed = eyeStates.indices.filter { eyeStates[$0] == .closed }
+        return Result(order: order.map { urls[$0] }, mostFaceDetail: urls[strongest],
+                      closedEyeFrames: closed.count < urls.count ? closed.map { urls[$0] } : [])
     }
 
     /// Compare the full range so a gradual change across a burst is also rejected.
