@@ -13,10 +13,9 @@ private nonisolated struct BurstDetectedCrop: Identifiable, Sendable {
     }
 }
 
-private nonisolated enum BurstFaceStatus: Sendable {
-    case ready
+private nonisolated enum BurstFaceStatus: Equatable, Sendable {
+    case ready(faces: Int)
     case noFace
-    case multipleFaces
     case detailUnavailable
 }
 
@@ -232,19 +231,12 @@ actor BurstDetectedFaceLoader {
                 return BurstDetectedCrop(evidence: target, animalKind: region.kind, crop: crop)
             }
         }
-        let status: BurstFaceStatus = switch result.faces.count {
-        case 0:
+        let status: BurstFaceStatus = if result.faces.isEmpty {
             .noFace
-
-        case 1:
-            if let detail = result.faces.first?.localDetail, detail.isFinite, detail > 0 {
-                .ready
-            } else {
-                .detailUnavailable
-            }
-
-        default:
-            .multipleFaces
+        } else if result.faces.allSatisfy({ face in face.localDetail.map { $0.isFinite && $0 > 0 } ?? false }) {
+            .ready(faces: result.faces.count)
+        } else {
+            .detailUnavailable
         }
         return (faces, animals, status)
     }
@@ -335,14 +327,15 @@ struct BurstDetectedFacesView: View {
 
     private func faceStatusLabel(_ status: BurstFaceStatus) -> some View {
         let title: LocalizedStringKey = switch status {
-        case .ready: "Face ready"
+        case .ready(faces: 1): "Face ready"
+        case let .ready(faces): "\(faces) faces ready"
         case .noFace: "No face detected"
-        case .multipleFaces: "Multiple faces detected"
         case .detailUnavailable: "Face detail unavailable"
         }
-        return Label(title, systemImage: status == .ready ? "checkmark.circle" : "exclamationmark.triangle")
+        let ready = if case .ready = status { true } else { false }
+        return Label(title, systemImage: ready ? "checkmark.circle" : "exclamationmark.triangle")
             .font(.caption)
-            .foregroundStyle(status == .ready ? Color.green : Color.red)
+            .foregroundStyle(ready ? Color.green : Color.red)
             .help("Face evidence for this frame, measured from the embedded preview.")
     }
 

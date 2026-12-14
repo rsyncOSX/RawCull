@@ -1,7 +1,7 @@
 import Foundation
 
 /// Adjusts People Ranking's order with eye state. RawCull's `PeopleRankingPreview`
-/// orders frames by face detail; this moves frames whose single face has closed eyes
+/// orders frames by face detail; this moves frames where any face has closed eyes
 /// after every other frame. Nothing else moves.
 nonisolated enum EyeAwarePeopleRanking {
     /// - Parameters:
