@@ -754,7 +754,7 @@ struct CombinedReviewFeatureTests {
         let photo = makeReviewTestFile(fixture.file.url, id: fixture.file.id)
         let sibling = makeReviewTestFile(fixture.root.appendingPathComponent("sibling.png"))
         viewModel.catalog.files = [photo, sibling]
-        viewModel.similarityModel.burstGroups = [BurstGroup(id: 1, fileIDs: [photo.id, sibling.id])]
+        viewModel.similarityModel.burstGrouping.burstGroups = [BurstGroup(id: 1, fileIDs: [photo.id, sibling.id])]
         viewModel.culling.updateRating(for: photo, rating: 3)
         viewModel.culling.updateRating(for: sibling, rating: -1)
         #expect(viewModel.burstWorkflow.toggleBurstGroupReviewed(groupID: 1))

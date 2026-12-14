@@ -86,7 +86,7 @@ protocol RawCullSimilarityApplicationContext: AnyObject {
 
 /// Application feature boundary for image-similarity hydration, indexing,
 /// ranking, and presentation. `SimilarityScoringModel` remains the single
-/// observable state owner. The remaining burst-state projection is explicitly
+/// observable state owner; burst state lives in the `burstGrouping` model it owns. The remaining burst-state projection is explicitly
 /// tracked as part of the separately scoped persistence boundary.
 @Observable @MainActor
 final class RawCullSimilarityFeature {
@@ -163,29 +163,29 @@ final class RawCullSimilarityFeature {
     }
 
     var isGrouping: Bool {
-        model.isGrouping
+        model.burstGrouping.isGrouping
     }
 
     var burstGroups: [BurstGroup] {
-        model.burstGroups
+        model.burstGrouping.burstGroups
     }
 
     var burstGroupLookup: [UUID: Int] {
-        model.burstGroupLookup
+        model.burstGrouping.burstGroupLookup
     }
 
     var burstSensitivity: Float {
-        get { model.burstSensitivity }
-        set { model.burstSensitivity = newValue }
+        get { model.burstGrouping.burstSensitivity }
+        set { model.burstGrouping.burstSensitivity = newValue }
     }
 
     var burstModeActive: Bool {
-        get { model.burstModeActive }
-        set { model.burstModeActive = newValue }
+        get { model.burstGrouping.burstModeActive }
+        set { model.burstGrouping.burstModeActive = newValue }
     }
 
     var isBusy: Bool {
-        model.isIndexing || model.isGrouping
+        model.isIndexing || model.burstGrouping.isGrouping
     }
 
     func hasCompleteIndex(for files: [FileItem]) -> Bool {

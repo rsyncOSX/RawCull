@@ -65,10 +65,10 @@ struct CullingGridProjectionTests {
         model.ratings.ratingCache[first.name] = 0
         #expect(model.catalogController.cullingGridProjection(ratingFilter: .unrated).fileIDs == [second.id])
         model.navigation.mainViewMode = .similarityGrid
-        model.similarityModel.burstModeActive = true
-        model.similarityModel.burstGroups = [BurstGroup(id: 1, fileIDs: [first.id, second.id])]
+        model.similarityModel.burstGrouping.burstModeActive = true
+        model.similarityModel.burstGrouping.burstGroups = [BurstGroup(id: 1, fileIDs: [first.id, second.id])]
         #expect(model.catalogController.cullingGridProjection(ratingFilter: .all).selectionIDs == [first.id, second.id])
-        model.similarityModel.burstGroups = [BurstGroup(id: 1, fileIDs: [second.id, first.id])]
+        model.similarityModel.burstGrouping.burstGroups = [BurstGroup(id: 1, fileIDs: [second.id, first.id])]
         #expect(model.catalogController.cullingGridProjection(ratingFilter: .all).selectionIDs == [second.id, first.id])
         let count = model.catalogController.gridProjectionBuildCount
         model.sharpnessModel.saliencyInfo[first.id] = SaliencyInfo(subjectLabel: "bird")

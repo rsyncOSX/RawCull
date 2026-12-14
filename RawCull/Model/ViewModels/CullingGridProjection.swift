@@ -72,11 +72,11 @@ extension CatalogController {
         let selectionFiles = key.showsBurstGroups ? groups.flatMap(\.files) : visibleFiles
         let projection = CullingGridProjection(
             key: key, files: visibleFiles, fileIDs: visibleFiles.map(\.id), groups: groups,
-            groupNumbers: Dictionary(similarityModel.burstGroups.enumerated().map { ($0.element.id, $0.offset + 1) },
+            groupNumbers: Dictionary(similarityModel.burstGrouping.burstGroups.enumerated().map { ($0.element.id, $0.offset + 1) },
                                      uniquingKeysWith: { first, _ in first }),
             selectionFiles: selectionFiles, selectionIDs: selectionFiles.map(\.id),
             badges: CullingGridSelectionCoordinator.badgeSelectionItems(
-                visibleFiles: selectionFiles, burstGroupLookup: similarityModel.burstGroupLookup,
+                visibleFiles: selectionFiles, burstGroupLookup: similarityModel.burstGrouping.burstGroupLookup,
                 burstAnalysisResults: burstWorkflow.burstAnalysisResults, saliencyInfo: sharpnessModel.saliencyInfo,
             ),
         )

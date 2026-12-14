@@ -25,7 +25,7 @@ final class WorkspaceNavigationModel {
     }
 
     var showsBurstGroups: Bool {
-        mainViewMode == .similarityGrid && similarityModel.burstModeActive
+        mainViewMode == .similarityGrid && similarityModel.burstGrouping.burstModeActive
     }
 
     func openZoomOverlay(
@@ -53,7 +53,7 @@ final class WorkspaceNavigationModel {
         Logger.process.debugMessageOnly("WorkspaceNavigationModel.selectMainViewMode()")
         closeZoomOverlay()
         if mode != .similarityGrid {
-            similarityModel.burstModeActive = false
+            similarityModel.burstGrouping.burstModeActive = false
         }
         mainViewMode = mode
     }

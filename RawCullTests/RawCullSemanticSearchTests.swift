@@ -617,7 +617,7 @@ struct RawCullSemanticSearchTests {
             similaritySignature: viewModel.currentBurstSimilaritySignature,
             generation: viewModel.burstAnalysisGeneration,
         )
-        viewModel.similarityModel.burstGroups = [
+        viewModel.similarityModel.burstGrouping.burstGroups = [
             BurstGroup(id: 0, fileIDs: scopedFiles.map(\.id))
         ]
 
@@ -635,7 +635,7 @@ struct RawCullSemanticSearchTests {
                 ),
         )
         #expect(
-            viewModel.similarityModel.burstGroups
+            viewModel.similarityModel.burstGrouping.burstGroups
                 == [BurstGroup(id: 0, fileIDs: scopedFiles.map(\.id))],
         )
     }
@@ -679,7 +679,7 @@ struct RawCullSemanticSearchTests {
                 !selected.contains(where: { $0.id == candidate.id })
             },
         )
-        viewModel.similarityModel.burstGroups = [
+        viewModel.similarityModel.burstGrouping.burstGroups = [
             BurstGroup(
                 id: 1,
                 fileIDs: [selected[0].id, outside.id],

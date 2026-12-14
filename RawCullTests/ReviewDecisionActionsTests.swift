@@ -161,7 +161,7 @@ struct ReviewDecisionActionsTests {
         fixture.viewModel.catalog.files = [fixture.file, sibling]
         #expect(fixture.decisions.burstGroupID(for: fixture.file) == nil)
 
-        fixture.viewModel.similarityModel.burstGroups = [BurstGroup(id: 7, fileIDs: [fixture.file.id, sibling.id])]
+        fixture.viewModel.similarityModel.burstGrouping.burstGroups = [BurstGroup(id: 7, fileIDs: [fixture.file.id, sibling.id])]
         let group = try #require(fixture.decisions.burstGroupID(for: fixture.file))
         #expect(group == 7)
         #expect(!fixture.decisions.isReviewed(groupID: group))

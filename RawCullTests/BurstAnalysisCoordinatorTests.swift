@@ -327,7 +327,7 @@ struct BurstAnalysisCoordinatorTests {
             try await Task.sleep(for: .milliseconds(5))
         }
         #expect(viewModel.burstAnalysisProgress.isRunning)
-        viewModel.similarityModel.burstSensitivity = 0.5
+        viewModel.similarityModel.burstGrouping.burstSensitivity = 0.5
         await viewModel.burstWorkflow.reGroupBursts()
         await gate.release()
         _ = await run.value
@@ -361,7 +361,7 @@ struct BurstAnalysisCoordinatorTests {
         )
         // A current-schema file is also returned as the migration candidate.
         harness.repository.migrationCandidate = harness.repository.snapshot
-        harness.similarityModel.burstGroups = [group]
+        harness.similarityModel.burstGrouping.burstGroups = [group]
 
         let result = await harness.coordinator.run(
             request: harness.request,

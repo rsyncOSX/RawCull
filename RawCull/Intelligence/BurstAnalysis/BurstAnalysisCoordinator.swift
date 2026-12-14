@@ -60,7 +60,7 @@ final class BurstAnalysisCoordinator {
         // Unsaved in-memory review marks win over states read from disk.
         let liveReviewStates = BurstReviewStateMapping.liveStates(
             states: initialReviewStates,
-            groups: similarityModel.burstGroups,
+            groups: similarityModel.burstGrouping.burstGroups,
             files: files,
             catalog: request.catalogIdentity,
         )
@@ -112,7 +112,7 @@ final class BurstAnalysisCoordinator {
                 saved: preparation.migrationCandidate?.reviewStateSnapshots ?? [],
                 live: liveReviewStates,
             ),
-            groups: similarityModel.burstGroups,
+            groups: similarityModel.burstGrouping.burstGroups,
             files: files,
             catalog: request.catalogIdentity,
         )
@@ -120,15 +120,15 @@ final class BurstAnalysisCoordinator {
         callbacks.updateProgress(BurstAnalysisProgress(step: .ranking))
         let filesByID = Dictionary(uniqueKeysWithValues: files.map { ($0.id, $0) })
         let rankings = SharpnessScoringModel.rankBursts(
-            groups: similarityModel.burstGroups.filter { $0.fileIDs.count > 1 },
+            groups: similarityModel.burstGrouping.burstGroups.filter { $0.fileIDs.count > 1 },
             filesByID: filesByID,
             scores: sharpnessModel.scores,
             saliencyInfo: sharpnessModel.saliencyInfo,
-            boundaryEvidence: similarityModel.burstBoundaryEvidence,
+            boundaryEvidence: similarityModel.burstGrouping.burstBoundaryEvidence,
             reviewStates: restoredReviewStates,
         )
         let workerResult = BurstAnalysisPipelineResult(
-            groups: similarityModel.burstGroups,
+            groups: similarityModel.burstGrouping.burstGroups,
             rankings: rankings,
             restoredReviewStates: restoredReviewStates,
             cacheOutcome: preparation.cacheOutcome,
@@ -325,7 +325,7 @@ final class BurstAnalysisCoordinator {
         files: [FileItem],
     ) {
         Logger.process.debugMessageOnly("BurstAnalysisCoordinator.applyCachedWorkerState()")
-        similarityModel.applyCachedBurstAnalysis(snapshot)
+        similarityModel.burstGrouping.applyCachedBurstAnalysis(snapshot)
         sharpnessModel.applyPreloadedScores(
             files,
             preloadedScores: snapshot.sharpnessScores,
@@ -364,7 +364,7 @@ final class BurstAnalysisCoordinator {
             sharpnessScores: Self.scoped(sharpnessModel.scores, to: files),
             saliencyInfo: Self.scoped(sharpnessModel.saliencyInfo, to: files),
             groups: result.groups,
-            boundaryEvidence: similarityModel.burstBoundaryEvidence,
+            boundaryEvidence: similarityModel.burstGrouping.burstBoundaryEvidence,
             results: result.rankings.sorted { $0.groupID < $1.groupID },
             reviewStateSnapshots: Self.reviewStateSnapshots(
                 result.restoredReviewStates,
