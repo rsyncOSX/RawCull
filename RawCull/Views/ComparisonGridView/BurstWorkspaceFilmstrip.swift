@@ -45,7 +45,7 @@ struct BurstWorkspaceFilmstrip: View {
                                         .foregroundStyle(.secondary)
                                         .opacity(file.url == mostFaceDetail ? 1 : 0)
                                         .accessibilityHidden(file.url != mostFaceDetail)
-                                        .help("Highest measured face detail in this burst’s embedded previews.")
+                                        .help("Highest measured face detail in this burst’s embedded previews. With several faces, the frame whose least detailed face holds up best.")
                                 }
                             }
                             .frame(width: BurstFilmstripThumbnail.width)

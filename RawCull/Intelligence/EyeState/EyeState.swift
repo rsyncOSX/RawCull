@@ -71,6 +71,15 @@ nonisolated enum EyeStatePolicy {
         if first == .open || second == .open { return .open }
         return .unknown
     }
+
+    /// One frame's state from its faces: closed when any face is closed (one blink
+    /// spoils a group photo), open when every face is open, otherwise unknown.
+    /// Nil for a frame without faces.
+    static func frame(_ faces: [EyeState]) -> EyeState? {
+        guard !faces.isEmpty else { return nil }
+        if faces.contains(.closed) { return .closed }
+        return faces.allSatisfy { $0 == .open } ? .open : .unknown
+    }
 }
 
 /// Eye states for every face in one `FaceEvidenceResult`, in the same order.
@@ -96,9 +105,8 @@ nonisolated struct EyeStateResult: Codable, Equatable, Sendable {
         faces.first { $0.id == id }
     }
 
-    /// The state People Ranking uses: defined only when the frame has exactly one face,
-    /// matching People Ranking's own single-face requirement.
-    var singleFaceState: EyeState? {
-        faces.count == 1 ? faces[0].state : nil
+    /// The state People Ranking uses for the whole frame (`EyeStatePolicy.frame`).
+    var frameState: EyeState? {
+        EyeStatePolicy.frame(faces.map(\.state))
     }
 }

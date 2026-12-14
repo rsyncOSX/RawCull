@@ -136,17 +136,27 @@ struct EyeStateClassificationTests {
         #expect(oneEye.left.state == .open && oneEye.right.reason == .eyeNotFound && oneEye.state == .open)
     }
 
-    @Test func `results round-trip and expose the single-face state`() throws {
+    @Test func `results round-trip and expose the frame state`() throws {
         let result = EyeStateResult(algorithmVersion: 1, thresholds: thresholds, landmarksRevision: 3, faceDetectorRevision: 3,
                                     previewWidth: 10, previewHeight: 10,
                                     faces: [FaceEyeState(id: 0, left: EyeFixture.closed, right: EyeFixture.open, yawRadians: nil)])
         let decoded = try JSONDecoder().decode(EyeStateResult.self, from: JSONEncoder().encode(result))
         #expect(decoded == result)
-        #expect(decoded.singleFaceState == .closed)
+        #expect(decoded.frameState == .closed)
         #expect(decoded.face(0)?.state == .closed && decoded.face(1) == nil)
         let two = EyeStateResult(algorithmVersion: 1, thresholds: thresholds, landmarksRevision: 3, faceDetectorRevision: 3,
                                  previewWidth: 10, previewHeight: 10, faces: result.faces + [FaceEyeState(id: 1, left: EyeFixture.open, right: EyeFixture.open, yawRadians: nil)])
-        #expect(two.singleFaceState == nil)
+        #expect(two.frameState == .closed)
+        let open = EyeStateResult(algorithmVersion: 1, thresholds: thresholds, landmarksRevision: 3, faceDetectorRevision: 3,
+                                  previewWidth: 10, previewHeight: 10, faces: [two.faces[1]])
+        #expect(open.frameState == .open)
+    }
+
+    @Test func `any closed face closes the frame`() {
+        #expect(EyeStatePolicy.frame([.open, .closed, .unknown]) == .closed)
+        #expect(EyeStatePolicy.frame([.open, .open]) == .open)
+        #expect(EyeStatePolicy.frame([.open, .unknown]) == .unknown)
+        #expect(EyeStatePolicy.frame([]) == nil)
     }
 }
 
