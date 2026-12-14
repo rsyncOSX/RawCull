@@ -249,11 +249,11 @@ final class RawCullSimilarityFeature {
         service: (any RawCullSemanticSearchServicing)?,
     ) {
         Logger.process.debugMessageOnly("RawCullSimilarityFeature.replaceSemanticSearchConfiguration()")
-        guard model.semanticSearchCapability != capability
-            || model.semanticSearchBackendDescriptor != service?.backendDescriptor
+        guard model.semanticSearchModel.semanticSearchCapability != capability
+            || model.semanticSearchModel.semanticSearchBackendDescriptor != service?.backendDescriptor
         else { return }
 
-        model.setSemanticSearchCapability(capability, service: service)
+        model.semanticSearchModel.setSemanticSearchCapability(capability, service: service)
         semanticHydrationTask?.cancel()
         semanticHydrationGeneration &+= 1
         let generation = semanticHydrationGeneration
@@ -264,7 +264,7 @@ final class RawCullSimilarityFeature {
         }
         semanticHydrationTask = Task { [weak self] in
             guard let self else { return }
-            await self.model.hydrateSemanticArtifacts(files)
+            await self.model.semanticSearchModel.hydrateSemanticArtifacts(files)
             guard !Task.isCancelled,
                   self.semanticHydrationGeneration == generation
             else { return }
@@ -282,7 +282,7 @@ final class RawCullSimilarityFeature {
             guard let self else { return }
             await self.model.hydrateArtifacts(request.files)
             guard !Task.isCancelled else { return }
-            await self.model.hydrateSemanticArtifacts(request.files)
+            await self.model.semanticSearchModel.hydrateSemanticArtifacts(request.files)
         }
         catalogHydrationTask = task
         await task.value
@@ -319,7 +319,7 @@ final class RawCullSimilarityFeature {
         Logger.process.debugMessageOnly("RawCullSimilarityFeature.index()")
         await model.hydrateArtifacts(request.files)
         guard requestIsCurrent(request.catalogIdentity) else { return }
-        await model.hydrateSemanticArtifacts(request.files)
+        await model.semanticSearchModel.hydrateSemanticArtifacts(request.files)
         guard requestIsCurrent(request.catalogIdentity) else { return }
         await model.indexFiles(
             request.files,

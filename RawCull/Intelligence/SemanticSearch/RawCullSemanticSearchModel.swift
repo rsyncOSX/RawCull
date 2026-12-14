@@ -170,6 +170,7 @@ final class RawCullSemanticSearchModel {
         semanticSearchState = .idle
     }
 
+    @discardableResult
     func hydrateSemanticArtifacts(_ files: [FileItem]) async -> Int {
         _semanticHydrationGeneration &+= 1
         let generation = _semanticHydrationGeneration

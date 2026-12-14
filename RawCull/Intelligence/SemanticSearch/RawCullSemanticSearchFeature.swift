@@ -29,10 +29,14 @@ protocol RawCullSemanticSearchApplicationTarget: AnyObject {
 @MainActor
 final class RawCullSemanticSearchFeature {
     nonisolated static let defaultResultLimit =
-        SimilarityScoringModel.semanticSearchDefaultResultLimit
+        RawCullSemanticSearchModel.semanticSearchDefaultResultLimit
 
     private let similarityModel: SimilarityScoringModel
     private let similarityFeature: RawCullSimilarityFeature
+
+    private var searchModel: RawCullSemanticSearchModel {
+        similarityModel.semanticSearchModel
+    }
 
     private weak var applicationTarget:
         (any RawCullSemanticSearchApplicationTarget)?
@@ -75,10 +79,10 @@ final class RawCullSemanticSearchFeature {
     var presentation: SemanticSearchUIPresentation {
         let indexing = similarityFeature.indexing
         return SemanticSearchUIPresentation(
-            capability: similarityModel.semanticSearchCapability,
-            searchState: similarityModel.semanticSearchState,
-            indexedFileCount: similarityModel.semanticIndexedFileCount,
-            catalogFileCount: similarityModel.semanticCatalogFileCount,
+            capability: searchModel.semanticSearchCapability,
+            searchState: searchModel.semanticSearchState,
+            indexedFileCount: searchModel.semanticIndexedFileCount,
+            catalogFileCount: searchModel.semanticCatalogFileCount,
             isIndexing: indexing.isIndexing
                 && similarityModel.canIndexSemanticSearchArtifacts,
             indexingProgress: indexing.completed,
@@ -89,11 +93,11 @@ final class RawCullSemanticSearchFeature {
     }
 
     var state: RawCullSemanticSearchState {
-        similarityModel.semanticSearchState
+        searchModel.semanticSearchState
     }
 
     var progress: RawCullSemanticSearchProgress? {
-        similarityModel.semanticSearchProgress
+        searchModel.semanticSearchProgress
     }
 
     var resultSummary: RawCullSemanticSearchResultSummary? {
@@ -102,29 +106,29 @@ final class RawCullSemanticSearchFeature {
     }
 
     var selectedFileIDs: Set<FileItem.ID> {
-        similarityModel.semanticSearchSelectedFileIDs
+        searchModel.semanticSearchSelectedFileIDs
     }
 
     var orderedResultIDs: [FileItem.ID] {
-        similarityModel.semanticResultOrder
+        searchModel.semanticResultOrder
             .sorted { $0.value < $1.value }
             .map(\.key)
     }
 
     var indexedFileCount: Int {
-        similarityModel.semanticIndexedFileCount
+        searchModel.semanticIndexedFileCount
     }
 
     var catalogFileCount: Int {
-        similarityModel.semanticCatalogFileCount
+        searchModel.semanticCatalogFileCount
     }
 
     var hasResults: Bool {
-        similarityModel.hasSemanticSearchResults
+        searchModel.hasSemanticSearchResults
     }
 
     var hasEmptyIndex: Bool {
-        similarityModel.semanticSearchHasEmptyIndex
+        searchModel.semanticSearchHasEmptyIndex
     }
 
     var canIndexArtifacts: Bool {
@@ -138,10 +142,10 @@ final class RawCullSemanticSearchFeature {
     func resultEvidence(
         for fileID: FileItem.ID,
     ) -> RawCullSemanticSearchResultEvidence? {
-        guard similarityModel.semanticSearchBackendDescriptor?.backend == "clip",
+        guard searchModel.semanticSearchBackendDescriptor?.backend == "clip",
               case .results = state,
-              let zeroBasedRank = similarityModel.semanticResultOrder[fileID],
-              let score = similarityModel.semanticScores[fileID]
+              let zeroBasedRank = searchModel.semanticResultOrder[fileID],
+              let score = searchModel.semanticScores[fileID]
         else { return nil }
         return RawCullSemanticSearchResultEvidence(
             rank: zeroBasedRank + 1,
@@ -167,7 +171,7 @@ final class RawCullSemanticSearchFeature {
         guard isCurrentAction(generation) else { return }
 
         applicationTarget.prepareApplicationForNewSemanticSearch()
-        await similarityModel.rankSemantically(
+        await searchModel.rankSemantically(
             query: query,
             files: admittedFiles,
         )
@@ -180,7 +184,7 @@ final class RawCullSemanticSearchFeature {
         Logger.process.debugMessageOnly("RawCullSemanticSearchFeature.setShowsAllResults()")
         guard let applicationTarget else { return }
         applicationTarget.invalidateScopedBurstAnalysisForSemanticSelectionChange()
-        similarityModel.setSemanticSearchShowsAllResults(showsAll)
+        searchModel.setSemanticSearchShowsAllResults(showsAll)
         await applicationTarget.applySemanticSearchSelection()
     }
 
@@ -188,21 +192,21 @@ final class RawCullSemanticSearchFeature {
         Logger.process.debugMessageOnly("RawCullSemanticSearchFeature.adjustSelection()")
         guard let applicationTarget else { return }
         applicationTarget.invalidateScopedBurstAnalysisForSemanticSelectionChange()
-        similarityModel.adjustSemanticSearchSelection(by: delta)
+        searchModel.adjustSemanticSearchSelection(by: delta)
         await applicationTarget.applySemanticSearchSelection()
     }
 
     func clear() async {
         Logger.process.debugMessageOnly("RawCullSemanticSearchFeature.clear()")
         actionGeneration &+= 1
-        similarityModel.clearSemanticSearch()
+        searchModel.clearSemanticSearch()
         await applicationTarget?.restoreOrdinaryCatalogAfterSemanticSearch()
     }
 
     func cancel() async {
         Logger.process.debugMessageOnly("RawCullSemanticSearchFeature.cancel()")
         actionGeneration &+= 1
-        similarityModel.cancelSemanticSearch()
+        searchModel.cancelSemanticSearch()
         await applicationTarget?.restoreOrdinaryCatalogAfterSemanticSearch()
     }
 

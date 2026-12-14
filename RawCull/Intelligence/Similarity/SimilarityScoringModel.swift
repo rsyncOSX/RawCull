@@ -47,7 +47,6 @@ final class SimilarityScoringModel {
     nonisolated static let artifactSchemaVersion = SimilarityArtifactDescriptor.currentSchemaVersion
     nonisolated static let embeddingThumbnailMaxPixelSize = 512
     nonisolated static let embeddingPipelineVersion = 3
-    nonisolated static let semanticSearchDefaultResultLimit = RawCullSemanticSearchModel.semanticSearchDefaultResultLimit
 
     private var imageGridContentRevision: UInt64 = 0
     var gridContentRevision: UInt64 {
@@ -69,86 +68,6 @@ final class SimilarityScoringModel {
     // MARK: Semantic search
 
     let semanticSearchModel: RawCullSemanticSearchModel
-
-    func cancelSemanticSearch() {
-        semanticSearchModel.cancelSemanticSearch()
-    }
-
-    func clearSemanticSearch() {
-        semanticSearchModel.clearSemanticSearch()
-    }
-
-    func setSemanticSearchCapability(
-        _ capability: RawCullSemanticSearchCapabilityStatus,
-        service: (any RawCullSemanticSearchServicing)?,
-    ) {
-        semanticSearchModel.setSemanticSearchCapability(capability, service: service)
-    }
-
-    @discardableResult
-    func hydrateSemanticArtifacts(_ files: [FileItem]) async -> Int {
-        await semanticSearchModel.hydrateSemanticArtifacts(files)
-    }
-
-    func classifySubjects(in files: [FileItem]) async -> [UUID: String] {
-        await semanticSearchModel.classifySubjects(in: files)
-    }
-
-    func rankSemantically(query: String, files: [FileItem]) async {
-        await semanticSearchModel.rankSemantically(query: query, files: files)
-    }
-
-    func setSemanticSearchShowsAllResults(_ showsAll: Bool) {
-        semanticSearchModel.setSemanticSearchShowsAllResults(showsAll)
-    }
-
-    func adjustSemanticSearchSelection(by delta: Int) {
-        semanticSearchModel.adjustSemanticSearchSelection(by: delta)
-    }
-
-    var semanticSearchCapability: RawCullSemanticSearchCapabilityStatus {
-        semanticSearchModel.semanticSearchCapability
-    }
-
-    var semanticSearchState: RawCullSemanticSearchState {
-        semanticSearchModel.semanticSearchState
-    }
-
-    var semanticMatches: [RawCullSemanticSearchMatch] {
-        semanticSearchModel.semanticMatches
-    }
-
-    var semanticScores: [UUID: Float] {
-        semanticSearchModel.semanticScores
-    }
-
-    var semanticResultOrder: [UUID: Int] {
-        semanticSearchModel.semanticResultOrder
-    }
-
-    var semanticSearchProgress: RawCullSemanticSearchProgress? {
-        semanticSearchModel.semanticSearchProgress
-    }
-
-    var semanticIndexedFileCount: Int {
-        semanticSearchModel.semanticIndexedFileCount
-    }
-
-    var semanticCatalogFileCount: Int {
-        semanticSearchModel.semanticCatalogFileCount
-    }
-
-    var semanticSearchSelectedFileIDs: Set<UUID> {
-        semanticSearchModel.semanticSearchSelectedFileIDs
-    }
-
-    var hasSemanticSearchResults: Bool {
-        semanticSearchModel.hasSemanticSearchResults
-    }
-
-    var semanticSearchHasEmptyIndex: Bool {
-        semanticSearchModel.semanticSearchHasEmptyIndex
-    }
 
     // MARK: Indexing progress
 
@@ -200,12 +119,8 @@ final class SimilarityScoringModel {
         !files.isEmpty && files.allSatisfy { embeddings[$0.id] != nil }
     }
 
-    var semanticSearchBackendDescriptor: SimilarityBackendDescriptor? {
-        semanticSearchModel.semanticSearchBackendDescriptor
-    }
-
     var canIndexSemanticSearchArtifacts: Bool {
-        guard let semanticBackend = semanticSearchBackendDescriptor else {
+        guard let semanticBackend = semanticSearchModel.semanticSearchBackendDescriptor else {
             return false
         }
         return artifactBackendDescriptors.contains(semanticBackend)
