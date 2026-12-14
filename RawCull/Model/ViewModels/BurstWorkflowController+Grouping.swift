@@ -232,7 +232,7 @@ extension BurstWorkflowController {
         guard !Task.isCancelled, self.catalog.selectedSource?.url == catalog else { return }
         burstReviewSession.restoreReviewStates(restoredBurstReviewStates(
             savedStatesBySignature: savedStatesBySignature,
-            groups: similarityModel.burstGroups,
+            groups: similarityModel.burstGrouping.burstGroups,
             files: sorted,
             catalog: catalog,
         ))
@@ -253,7 +253,7 @@ extension BurstWorkflowController {
     var isDeepAIReviewBlockedByOtherWork: Bool {
         sharpnessModel.isScoring
             || similarityModel.isIndexing
-            || similarityModel.isGrouping
+            || similarityModel.burstGrouping.isGrouping
             || burstAnalysisProgress.isRunning
     }
 
@@ -396,7 +396,7 @@ extension BurstWorkflowController {
         navigation.closeZoomOverlay()
         activeBurstComparisonGroupID = nil
         navigation.mainViewMode = .similarityGrid
-        similarityModel.burstModeActive = true
+        similarityModel.burstGrouping.burstModeActive = true
     }
 
     func undoLastBurstAction() {
@@ -422,11 +422,11 @@ extension BurstWorkflowController {
     var hasCompletedBurstAnalysis: Bool {
         completedBurstAnalysisContext != nil
             && !burstAnalysisProgress.isRunning
-            && !similarityModel.isGrouping
+            && !similarityModel.burstGrouping.isGrouping
     }
 
     var hasExistingBurstGroupIndex: Bool {
-        hasCompletedBurstAnalysis && !similarityModel.burstGroups.isEmpty
+        hasCompletedBurstAnalysis && !similarityModel.burstGrouping.burstGroups.isEmpty
     }
 
     var hasExistingFullCatalogBurstGroupIndex: Bool {
@@ -453,7 +453,7 @@ extension BurstWorkflowController {
         Logger.process.debugMessageOnly("BurstWorkflowController.useExistingBurstGroupIndex()")
         burstReviewQueueFilter = .all
         navigation.selectMainViewMode(.similarityGrid)
-        similarityModel.burstModeActive = true
+        similarityModel.burstGrouping.burstModeActive = true
     }
 
     var filteredBurstGroupsForReviewQueue: [BurstGroup] {
@@ -462,11 +462,11 @@ extension BurstWorkflowController {
 
     var burstGroupsInActiveCatalogScope: [BurstGroup] {
         guard host.hasActiveSemanticSearchSelection else {
-            return similarityModel.burstGroups
+            return similarityModel.burstGrouping.burstGroups
         }
 
         let activeIDs = Set(host.activeCatalogFiles.map(\.id))
-        return similarityModel.burstGroups.compactMap { group in
+        return similarityModel.burstGrouping.burstGroups.compactMap { group in
             let scopedIDs = group.fileIDs.filter(activeIDs.contains)
             guard !scopedIDs.isEmpty else { return nil }
             return BurstGroup(id: group.id, fileIDs: scopedIDs)
@@ -528,7 +528,7 @@ extension BurstWorkflowController {
     }
 
     func burstCandidate(for file: FileItem) -> BurstCandidateScore? {
-        guard let groupID = similarityModel.burstGroupLookup[file.id] else { return nil }
+        guard let groupID = similarityModel.burstGrouping.burstGroupLookup[file.id] else { return nil }
         return burstAnalysisResults[groupID]?.candidates.first { $0.fileID == file.id }
     }
 
@@ -558,7 +558,7 @@ extension BurstWorkflowController {
 
     private func recomputeBurstRankings(files: [FileItem]) {
         Logger.process.debugMessageOnly(
-            "BurstWorkflowController.recomputeBurstRankings(): ranking \(similarityModel.burstGroups.count) groups",
+            "BurstWorkflowController.recomputeBurstRankings(): ranking \(similarityModel.burstGrouping.burstGroups.count) groups",
         )
         let results = makeBurstRankings(files: files, reviewStates: burstReviewStates)
         burstReviewSession.replaceRankings(Dictionary(uniqueKeysWithValues: results.map { ($0.groupID, $0) }))
@@ -571,17 +571,17 @@ extension BurstWorkflowController {
     ) -> [BurstAnalysisResult] {
         let filesByID = Dictionary(uniqueKeysWithValues: files.map { ($0.id, $0) })
         return SharpnessScoringModel.rankBursts(
-            groups: similarityModel.burstGroups.filter { $0.fileIDs.count > 1 },
+            groups: similarityModel.burstGrouping.burstGroups.filter { $0.fileIDs.count > 1 },
             filesByID: filesByID,
             scores: sharpnessModel.scores,
             saliencyInfo: sharpnessModel.saliencyInfo,
-            boundaryEvidence: similarityModel.burstBoundaryEvidence,
+            boundaryEvidence: similarityModel.burstGrouping.burstBoundaryEvidence,
             reviewStates: reviewStates,
         )
     }
 
     private func groupID(for groupFiles: [FileItem]) -> Int {
-        groupFiles.lazy.compactMap { self.similarityModel.burstGroupLookup[$0.id] }.first ?? -1
+        groupFiles.lazy.compactMap { self.similarityModel.burstGrouping.burstGroupLookup[$0.id] }.first ?? -1
     }
 
     private func canApplyOneClickCulling(groupID: Int) -> Bool {
@@ -605,7 +605,7 @@ extension BurstWorkflowController {
         )
 
         let filesByID = Dictionary(uniqueKeysWithValues: files.map { ($0.id, $0) })
-        for group in similarityModel.burstGroups {
+        for group in similarityModel.burstGrouping.burstGroups {
             let groupFiles = group.fileIDs.compactMap { filesByID[$0] }
             guard let winner = manualOverrideWinner(in: groupFiles)?.file else { continue }
             burstReviewSession.applyManualWinnerOverride(groupID: group.id, winnerID: winner.id)
@@ -692,7 +692,7 @@ extension BurstWorkflowController {
         completedBurstAnalysisContext = nil
         burstReviewSession.reset()
         selection.comparisonFileIDs = []
-        similarityModel.clearBurstGrouping()
+        similarityModel.burstGrouping.reset()
     }
 
     func cancelAndResetBurstAnalysis() {
@@ -739,8 +739,8 @@ extension BurstWorkflowController {
                 embeddings: similarityModel.embeddings,
                 sharpnessScores: sharpnessModel.scores,
                 saliencyInfo: sharpnessModel.saliencyInfo,
-                groups: similarityModel.burstGroups,
-                boundaryEvidence: similarityModel.burstBoundaryEvidence,
+                groups: similarityModel.burstGrouping.burstGroups,
+                boundaryEvidence: similarityModel.burstGrouping.burstBoundaryEvidence,
                 results: Array(burstAnalysisResults.values),
                 reviewStateSnapshots: reviewStateSnapshots(catalog: catalog, files: files),
             ),
@@ -756,7 +756,7 @@ extension BurstWorkflowController {
         guard let catalog = self.catalog.selectedSource?.url else { return [:] }
         return BurstReviewStateMapping.restore(
             snapshots: snapshot.reviewStateSnapshots,
-            groups: similarityModel.burstGroups,
+            groups: similarityModel.burstGrouping.burstGroups,
             files: files ?? self.catalog.files,
             catalog: catalog,
         )
@@ -765,7 +765,7 @@ extension BurstWorkflowController {
     func reviewStateSnapshots(catalog: URL, files: [FileItem]) -> [BurstReviewStateSnapshot] {
         BurstReviewStateMapping.snapshots(
             states: burstReviewStates,
-            groups: similarityModel.burstGroups,
+            groups: similarityModel.burstGrouping.burstGroups,
             files: files,
             catalog: catalog,
         )
@@ -791,7 +791,7 @@ extension BurstWorkflowController {
 
     var currentBurstSimilaritySignature: BurstSimilaritySignature {
         BurstAnalysisSnapshotFactory.similaritySignature(
-            burstSensitivity: similarityModel.burstSensitivity,
+            burstSensitivity: similarityModel.burstGrouping.burstSensitivity,
             backendDescriptor: similarityModel.backendDescriptor,
             artifactBackendDescriptors: similarityModel.artifactBackendDescriptors,
         )

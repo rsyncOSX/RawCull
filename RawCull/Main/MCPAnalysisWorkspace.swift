@@ -172,7 +172,7 @@ extension RawCullViewModel: MCPAnalysisWorkspace {
     }
 
     var isSemanticSearchActive: Bool {
-        similarityModel.semanticSearchState != .idle
+        similarityModel.semanticSearchModel.semanticSearchState != .idle
     }
 
     func clearActiveSemanticSearchForMCP() async {

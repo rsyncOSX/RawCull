@@ -538,7 +538,7 @@ struct RawCullViewModelCullingTests {
 
         viewModel.catalog.selectedSource = catalog
         viewModel.catalog.files = [currentA, currentB]
-        viewModel.similarityModel.burstGroups = [BurstGroup(id: 9, fileIDs: [currentA.id, currentB.id])]
+        viewModel.similarityModel.burstGrouping.burstGroups = [BurstGroup(id: 9, fileIDs: [currentA.id, currentB.id])]
 
         let snapshot = makeBurstSnapshot(
             catalog: catalog.url,
@@ -565,7 +565,7 @@ struct RawCullViewModelCullingTests {
 
         viewModel.catalog.selectedSource = catalog
         viewModel.catalog.files = [currentA, currentC]
-        viewModel.similarityModel.burstGroups = [BurstGroup(id: 1, fileIDs: [currentA.id, currentC.id])]
+        viewModel.similarityModel.burstGrouping.burstGroups = [BurstGroup(id: 1, fileIDs: [currentA.id, currentC.id])]
 
         let snapshot = makeBurstSnapshot(
             catalog: catalog.url,
@@ -621,7 +621,7 @@ struct RawCullViewModelCullingTests {
 
         #expect(!viewModel.burstWorkflow.burstAnalysisCoordinator.hasActiveTask)
         #expect(!viewModel.burstAnalysisProgress.isRunning)
-        #expect(viewModel.similarityModel.burstGroups.isEmpty)
+        #expect(viewModel.similarityModel.burstGrouping.burstGroups.isEmpty)
         #expect(viewModel.burstWorkflow.burstAnalysisResults.isEmpty)
         #expect(viewModel.burstWorkflow.burstReviewStates.isEmpty)
     }
@@ -727,7 +727,7 @@ struct RawCullViewModelCullingTests {
 
         #expect(restored)
         #expect(viewModel.burstWorkflow.hasExistingFullCatalogBurstGroupIndex)
-        #expect(viewModel.similarityModel.burstGroups == [group])
+        #expect(viewModel.similarityModel.burstGrouping.burstGroups == [group])
         #expect(!viewModel.sharpnessModel.isScoring)
         #expect(!viewModel.similarityModel.isIndexing)
         #expect(!viewModel.burstAnalysisProgress.isRunning)

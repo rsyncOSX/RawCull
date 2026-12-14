@@ -36,7 +36,7 @@ extension CatalogController {
 
     func refreshSemanticSearchSelection() async {
         Logger.process.debugMessageOnly("CatalogController.refreshSemanticSearchSelection()")
-        similarityModel.burstModeActive = false
+        similarityModel.burstGrouping.burstModeActive = false
         if burstWorkflow.activeBurstComparisonGroupID != nil
             || navigation.mainViewMode == .comparisonGrid {
             burstWorkflow.activeBurstComparisonGroupID = nil
@@ -53,7 +53,7 @@ extension CatalogController: RawCullSemanticSearchApplicationTarget {
         Logger.process.debugMessageOnly("CatalogController.prepareApplicationForNewSemanticSearch()")
         burstWorkflow.discardScopedBurstAnalysisIfNeeded()
         selection.selectedFileIDs = []
-        similarityModel.burstModeActive = false
+        similarityModel.burstGrouping.burstModeActive = false
         burstWorkflow.activeBurstComparisonGroupID = nil
     }
 

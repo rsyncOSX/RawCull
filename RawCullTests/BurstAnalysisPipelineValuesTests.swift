@@ -55,7 +55,7 @@ struct BurstAnalysisPipelineValuesTests {
             generation: 3,
         )
 
-        viewModel.similarityModel.burstSensitivity = 0.11
+        viewModel.similarityModel.burstGrouping.burstSensitivity = 0.11
         let replacement = viewModel.burstWorkflow.makeBurstAnalysisPipelineRequest(
             catalog: catalog,
             files: files,

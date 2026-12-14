@@ -160,22 +160,22 @@ struct TypedAIPersistenceMatrixTests {
         )
 
         let oldHydration = Task {
-            await model.hydrateSemanticArtifacts([file])
+            await model.semanticSearchModel.hydrateSemanticArtifacts([file])
         }
         await store.waitUntilSuspended()
-        model.setSemanticSearchCapability(
+        model.semanticSearchModel.setSemanticSearchCapability(
             .ready(location: nil, backend: matrixOpenAIBackend),
             service: newService,
         )
-        let newCount = await model.hydrateSemanticArtifacts([file])
+        let newCount = await model.semanticSearchModel.hydrateSemanticArtifacts([file])
         await store.release()
         let oldCount = await oldHydration.value
 
         #expect(oldCount == 0)
         #expect(newCount == 1)
-        #expect(model.semanticIndexedFileCount == 1)
-        #expect(model.semanticSearchBackendDescriptor == matrixOpenAIBackend)
-        #expect(model.semanticSearchState == .idle)
+        #expect(model.semanticSearchModel.semanticIndexedFileCount == 1)
+        #expect(model.semanticSearchModel.semanticSearchBackendDescriptor == matrixOpenAIBackend)
+        #expect(model.semanticSearchModel.semanticSearchState == .idle)
     }
 
     @Test

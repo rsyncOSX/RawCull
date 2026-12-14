@@ -47,11 +47,11 @@ final class SimilarityScoringModel {
     nonisolated static let artifactSchemaVersion = SimilarityArtifactDescriptor.currentSchemaVersion
     nonisolated static let embeddingThumbnailMaxPixelSize = 512
     nonisolated static let embeddingPipelineVersion = 3
-    nonisolated static let semanticSearchDefaultResultLimit = RawCullSemanticSearchModel.semanticSearchDefaultResultLimit
 
-    private var imageGridContentRevision: UInt64 = 0
+    /// Changes whenever burst groups or semantic results change, so the grid
+    /// projection knows to rebuild.
     var gridContentRevision: UInt64 {
-        imageGridContentRevision &+ semanticSearchModel.gridContentRevision
+        burstGrouping.contentRevision &+ semanticSearchModel.gridContentRevision
     }
 
     // MARK: State
@@ -70,85 +70,11 @@ final class SimilarityScoringModel {
 
     let semanticSearchModel: RawCullSemanticSearchModel
 
-    func cancelSemanticSearch() {
-        semanticSearchModel.cancelSemanticSearch()
-    }
+    // MARK: Burst grouping
 
-    func clearSemanticSearch() {
-        semanticSearchModel.clearSemanticSearch()
-    }
-
-    func setSemanticSearchCapability(
-        _ capability: RawCullSemanticSearchCapabilityStatus,
-        service: (any RawCullSemanticSearchServicing)?,
-    ) {
-        semanticSearchModel.setSemanticSearchCapability(capability, service: service)
-    }
-
-    @discardableResult
-    func hydrateSemanticArtifacts(_ files: [FileItem]) async -> Int {
-        await semanticSearchModel.hydrateSemanticArtifacts(files)
-    }
-
-    func classifySubjects(in files: [FileItem]) async -> [UUID: String] {
-        await semanticSearchModel.classifySubjects(in: files)
-    }
-
-    func rankSemantically(query: String, files: [FileItem]) async {
-        await semanticSearchModel.rankSemantically(query: query, files: files)
-    }
-
-    func setSemanticSearchShowsAllResults(_ showsAll: Bool) {
-        semanticSearchModel.setSemanticSearchShowsAllResults(showsAll)
-    }
-
-    func adjustSemanticSearchSelection(by delta: Int) {
-        semanticSearchModel.adjustSemanticSearchSelection(by: delta)
-    }
-
-    var semanticSearchCapability: RawCullSemanticSearchCapabilityStatus {
-        semanticSearchModel.semanticSearchCapability
-    }
-
-    var semanticSearchState: RawCullSemanticSearchState {
-        semanticSearchModel.semanticSearchState
-    }
-
-    var semanticMatches: [RawCullSemanticSearchMatch] {
-        semanticSearchModel.semanticMatches
-    }
-
-    var semanticScores: [UUID: Float] {
-        semanticSearchModel.semanticScores
-    }
-
-    var semanticResultOrder: [UUID: Int] {
-        semanticSearchModel.semanticResultOrder
-    }
-
-    var semanticSearchProgress: RawCullSemanticSearchProgress? {
-        semanticSearchModel.semanticSearchProgress
-    }
-
-    var semanticIndexedFileCount: Int {
-        semanticSearchModel.semanticIndexedFileCount
-    }
-
-    var semanticCatalogFileCount: Int {
-        semanticSearchModel.semanticCatalogFileCount
-    }
-
-    var semanticSearchSelectedFileIDs: Set<UUID> {
-        semanticSearchModel.semanticSearchSelectedFileIDs
-    }
-
-    var hasSemanticSearchResults: Bool {
-        semanticSearchModel.hasSemanticSearchResults
-    }
-
-    var semanticSearchHasEmptyIndex: Bool {
-        semanticSearchModel.semanticSearchHasEmptyIndex
-    }
+    /// Burst groups and their state. Grouping reads this model's embeddings
+    /// and similarity service, so it is started through `groupBursts`.
+    let burstGrouping = SimilarityBurstGroupingModel()
 
     // MARK: Indexing progress
 
@@ -166,28 +92,6 @@ final class SimilarityScoringModel {
     /// When true, applyFilters sorts the file list by ascending distance.
     var sortBySimilarity = false
 
-    // MARK: Burst grouping
-
-    /// Burst groups computed by sequential distance clustering.
-    var burstGroups: [BurstGroup] = [] {
-        didSet { imageGridContentRevision &+= 1 }
-    }
-
-    /// Quick lookup: fileID → group id.
-    var burstGroupLookup: [UUID: Int] = [:] {
-        didSet { imageGridContentRevision &+= 1 }
-    }
-
-    /// Distance threshold for burst clustering. Lower = tighter groups.
-    var burstSensitivity: Float = 0.25
-    /// When true, the grid renders a selected burst-group category instead of
-    /// the burst-groups home view.
-    var burstModeActive = false
-    /// True while groupBursts() is running.
-    var isGrouping = false
-    /// Per-boundary evidence from the latest burst grouping run.
-    var burstBoundaryEvidence: [BurstBoundaryEvidence] = []
-
     var backendDescriptor: SimilarityBackendDescriptor {
         similarityService.backendDescriptor
     }
@@ -200,12 +104,8 @@ final class SimilarityScoringModel {
         !files.isEmpty && files.allSatisfy { embeddings[$0.id] != nil }
     }
 
-    var semanticSearchBackendDescriptor: SimilarityBackendDescriptor? {
-        semanticSearchModel.semanticSearchBackendDescriptor
-    }
-
     var canIndexSemanticSearchArtifacts: Bool {
-        guard let semanticBackend = semanticSearchBackendDescriptor else {
+        guard let semanticBackend = semanticSearchModel.semanticSearchBackendDescriptor else {
             return false
         }
         return artifactBackendDescriptors.contains(semanticBackend)
@@ -223,12 +123,8 @@ final class SimilarityScoringModel {
     @ObservationIgnored private let artifactStore: any SimilarityArtifactStoring
     @ObservationIgnored private var _artifactHydrationGeneration = 0
     @ObservationIgnored private var _indexingStartedAt: Date?
-    @ObservationIgnored private var _groupingTask: Task<BurstGroupingOutput?, Never>?
-    @ObservationIgnored private var _groupingGeneration = 0
     @ObservationIgnored private var _rankingTask: Task<SimilarityDistanceComputation, Never>?
     @ObservationIgnored private var _rankingGeneration = 0
-    @ObservationIgnored private var _adjacentDistanceCache: [String: Float] = [:]
-    @ObservationIgnored private var _adjacentDistanceCacheSignature = 0
 
     init(
         similarityService: any RawCullSimilarityServicing = RawCullVisionSimilarityService(),
@@ -257,8 +153,7 @@ final class SimilarityScoringModel {
 
     private func resetImageSimilarityState() {
         cancelIndexing()
-        _groupingTask?.cancel()
-        _groupingTask = nil
+        burstGrouping.reset()
         _rankingTask?.cancel()
         _rankingTask = nil
         _rankingGeneration &+= 1
@@ -267,33 +162,10 @@ final class SimilarityScoringModel {
         distances = [:]
         anchorFileID = nil
         sortBySimilarity = false
-        burstGroups = []
-        burstGroupLookup = [:]
-        burstBoundaryEvidence = []
-        burstModeActive = false
-        isGrouping = false
-        // Bump rather than zero: a continuation pending from before the reset
-        // must never match the generation of a grouping started after it.
-        _groupingGeneration &+= 1
-        _adjacentDistanceCache = [:]
-        _adjacentDistanceCacheSignature = 0
         indexingFailures = []
         indexingPersistenceFailures = []
         indexingOperationFailure = nil
         indexingPhase = .idle
-    }
-
-    func clearBurstGrouping() {
-        _groupingTask?.cancel()
-        _groupingTask = nil
-        _groupingGeneration &+= 1
-        burstGroups = []
-        burstGroupLookup = [:]
-        burstBoundaryEvidence = []
-        burstModeActive = false
-        isGrouping = false
-        _adjacentDistanceCache = [:]
-        _adjacentDistanceCacheSignature = 0
     }
 
     func cancelIndexing() {
@@ -742,148 +614,18 @@ final class SimilarityScoringModel {
 
     // MARK: - Burst grouping
 
-    // Cluster `files` into burst groups using a sequential O(n) distance pass.
-    // `files` must be sorted by effective capture time before calling.
-
+    /// Cluster `files` into burst groups from this model's current embeddings.
+    /// `files` must be sorted by effective capture time before calling.
     func groupBursts(
         files: [FileItem],
         configuration: BurstGroupingConfig? = nil,
     ) async {
-        Logger.process.debugMessageOnly(
-            "SimilarityScoringModel.groupBursts(): grouping \(files.count) files",
+        await burstGrouping.group(
+            files: files,
+            artifacts: embeddings,
+            service: similarityService,
+            configuration: configuration,
         )
-        guard !files.isEmpty else {
-            _groupingTask?.cancel()
-            _groupingTask = nil
-            burstGroups = []
-            burstGroupLookup = [:]
-            burstBoundaryEvidence = []
-            Logger.process.debugMessageOnly(
-                "SimilarityScoringModel.groupBursts(): cleared groups because no files were supplied",
-            )
-            return
-        }
-
-        _groupingTask?.cancel()
-        _groupingTask = nil
-
-        isGrouping = true
-        _groupingGeneration &+= 1
-        let generation = _groupingGeneration
-
-        let snapshot = embeddings
-        let service = similarityService
-        let config = configuration ?? BurstGroupingConfig(
-            visualDistanceThreshold: burstSensitivity,
-        )
-        let signature = Self.cacheSignature(files: files, artifacts: snapshot)
-        let cachedAdjacentDistances = _adjacentDistanceCacheSignature == signature
-            ? _adjacentDistanceCache
-            : [:]
-
-        let work = Task { @concurrent () -> BurstGroupingOutput? in
-            let eligibleRuns = files.split { snapshot[$0.id] == nil }
-            var groups: [BurstGroup] = []
-            var boundaryEvidence: [BurstBoundaryEvidence] = []
-
-            for runSlice in eligibleRuns {
-                guard !Task.isCancelled else { return nil }
-                let run = Array(runSlice)
-                // Partial distances would make the engine split at every
-                // missing pair, so a cancelled computation publishes nothing.
-                guard let adjacentDistances = Self.computeAdjacentDistances(
-                    files: run,
-                    artifacts: snapshot,
-                    service: service,
-                    cached: cachedAdjacentDistances,
-                ) else { return nil }
-                let output = BurstGroupingEngine.group(
-                    files: run,
-                    adjacentDistances: adjacentDistances,
-                    config: config,
-                )
-                for group in output.groups {
-                    groups.append(
-                        BurstGroup(id: groups.count, fileIDs: group.fileIDs),
-                    )
-                }
-                boundaryEvidence.append(contentsOf: output.boundaryEvidence)
-            }
-            guard !Task.isCancelled else { return nil }
-            return BurstGroupingOutput(
-                groups: groups,
-                boundaryEvidence: boundaryEvidence,
-            )
-        }
-        _groupingTask = work
-
-        let output = await withTaskCancellationHandler {
-            await work.value
-        } onCancel: {
-            work.cancel()
-        }
-
-        if _groupingTask == work {
-            _groupingTask = nil
-        }
-
-        guard _groupingGeneration == generation else { return }
-        isGrouping = false
-        guard !work.isCancelled, let output else { return }
-
-        burstGroups = output.groups
-        burstGroupLookup = Dictionary(
-            uniqueKeysWithValues: output.groups.flatMap { group in
-                group.fileIDs.map { ($0, group.id) }
-            },
-        )
-        burstBoundaryEvidence = output.boundaryEvidence
-        _adjacentDistanceCache = Dictionary(
-            uniqueKeysWithValues: output.boundaryEvidence.compactMap { evidence in
-                guard let distance = evidence.visualDistance else { return nil }
-                return (
-                    BurstPairKey.cacheKey(
-                        previousID: evidence.previousID,
-                        currentID: evidence.currentID,
-                    ),
-                    distance,
-                )
-            },
-        )
-        _adjacentDistanceCacheSignature = signature
-        let eligibleCount = files.lazy.filter { snapshot[$0.id] != nil }.count
-        let excludedCount = files.count - eligibleCount
-        Logger.process.debugMessageOnly(
-            "SimilarityScoringModel.groupBursts(): \(burstGroups.count) burst groups from "
-                + "\(eligibleCount) similarity-indexed files; excluded \(excludedCount) files "
-                + "without artifacts (threshold \(config.visualDistanceThreshold))",
-        )
-    }
-
-    func applyCachedBurstAnalysis(_ snapshot: BurstAnalysisCacheSnapshot) {
-        Logger.process.debugMessageOnly(
-            "SimilarityScoringModel.applyCachedBurstAnalysis(): applying \(snapshot.groups.count) cached groups",
-        )
-        burstGroups = snapshot.groups
-        burstBoundaryEvidence = snapshot.boundaryEvidence
-        burstGroupLookup = Dictionary(
-            uniqueKeysWithValues: snapshot.groups.flatMap { group in
-                group.fileIDs.map { ($0, group.id) }
-            },
-        )
-        _adjacentDistanceCache = Dictionary(
-            uniqueKeysWithValues: snapshot.boundaryEvidence.compactMap { evidence in
-                guard let distance = evidence.visualDistance else { return nil }
-                return (
-                    BurstPairKey.cacheKey(
-                        previousID: evidence.previousID,
-                        currentID: evidence.currentID,
-                    ),
-                    distance,
-                )
-            },
-        )
-        _adjacentDistanceCacheSignature = 0
     }
 
     // MARK: - Private state helpers
@@ -995,44 +737,6 @@ final class SimilarityScoringModel {
         AIImageSource(id: file.id, url: file.url, displayName: file.name)
     }
 
-    nonisolated static func computeAdjacentDistances(
-        files: [FileItem],
-        artifacts: [UUID: SimilarityArtifact],
-        service: any RawCullSimilarityServicing,
-        cached: [String: Float] = [:],
-    ) -> [String: Float]? {
-        guard files.count > 1 else { return Task.isCancelled ? nil : [:] }
-
-        var distances = cached
-        for index in files.indices.dropFirst() {
-            if index & 0x3F == 0, Task.isCancelled {
-                return nil
-            }
-            let previousID = files[index - 1].id
-            let currentID = files[index].id
-            let key = BurstPairKey.cacheKey(
-                previousID: previousID,
-                currentID: currentID,
-            )
-            if distances[key] != nil {
-                continue
-            }
-
-            guard let previous = artifacts[previousID],
-                  let current = artifacts[currentID]
-            else { continue }
-
-            do {
-                if let distance = try service.distance(from: previous, to: current) {
-                    distances[key] = distance
-                }
-            } catch {
-                continue
-            }
-        }
-        return Task.isCancelled ? nil : distances
-    }
-
     @concurrent
     private nonisolated static func computeDistances(
         anchorID: UUID,
@@ -1071,23 +775,5 @@ final class SimilarityScoringModel {
             distances: result,
             failureCount: failureCount,
         )
-    }
-
-    private nonisolated static func cacheSignature(
-        files: [FileItem],
-        artifacts: [UUID: SimilarityArtifact],
-    ) -> Int {
-        var hasher = Hasher()
-        hasher.combine(files.count)
-        for file in files {
-            hasher.combine(file.id)
-            guard let artifact = artifacts[file.id] else {
-                hasher.combine(0)
-                continue
-            }
-            hasher.combine(artifact.descriptor)
-            hasher.combine(artifact.payload)
-        }
-        return hasher.finalize()
     }
 }
