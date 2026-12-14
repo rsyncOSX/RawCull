@@ -632,7 +632,7 @@ struct PhotoAIKitSimilarityMigrationTests {
         )
         #expect(await removalModel.hydrateArtifacts(remainingFiles) == 2)
         await removalModel.groupBursts(files: remainingFiles)
-        #expect(Set(removalModel.burstGroups.flatMap(\.fileIDs)) == Set(remainingFiles.map(\.id)))
+        #expect(Set(removalModel.burstGrouping.burstGroups.flatMap(\.fileIDs)) == Set(remainingFiles.map(\.id)))
         #expect(await PerFileAnalysisArtifactStore(
             storageDirectory: storeDirectory,
         ).usage().entryCount == 3)
@@ -931,9 +931,9 @@ struct PhotoAIKitSimilarityMigrationTests {
 
         await model.groupBursts(files: [first, excluded, last])
 
-        #expect(model.burstGroups.map(\.fileIDs) == [[first.id], [last.id]])
-        #expect(model.burstGroupLookup[excluded.id] == nil)
-        #expect(model.burstBoundaryEvidence.isEmpty)
+        #expect(model.burstGrouping.burstGroups.map(\.fileIDs) == [[first.id], [last.id]])
+        #expect(model.burstGrouping.burstGroupLookup[excluded.id] == nil)
+        #expect(model.burstGrouping.burstBoundaryEvidence.isEmpty)
     }
 
     @Test(.tags(.critical))

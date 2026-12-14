@@ -112,8 +112,8 @@ struct CullingGridCoordinatorTests {
         model.catalog.selectedSource = ARWSourceCatalog(name: "Catalog", url: URL(filePath: "/test"))
         model.catalog.filteredFiles = [first, second]
         model.navigation.mainViewMode = .similarityGrid
-        model.similarityModel.burstModeActive = true
-        model.similarityModel.burstGroups = [BurstGroup(id: 1, fileIDs: [first.id, second.id])]
+        model.similarityModel.burstGrouping.burstModeActive = true
+        model.similarityModel.burstGrouping.burstGroups = [BurstGroup(id: 1, fileIDs: [first.id, second.id])]
         model.burstWorkflow.burstReviewSession.replaceRankings([1: makeReviewQueueResult(
             groupID: 1, fileIDs: [first.id, second.id], confidence: .medium,
         )])
@@ -126,14 +126,14 @@ struct CullingGridCoordinatorTests {
         } onChange: {
             changed.withLock { $0 = true }
         }
-        session.setReviewState(.reviewed, groupID: 1, scopedGroups: model.similarityModel.burstGroups)
+        session.setReviewState(.reviewed, groupID: 1, scopedGroups: model.similarityModel.burstGrouping.burstGroups)
         #expect(changed.withLock { $0 })
         #expect(model.burstWorkflow.burstReviewStates[1] == .reviewed)
         #expect(model.burstWorkflow.burstAnalysisResults[1]?.reviewState == .reviewed)
         #expect(model.catalogController.cullingGridProjection(ratingFilter: .all).groups.isEmpty)
         #expect(model.catalogController.gridProjectionBuildCount == buildCount + 1)
         let revision = session.contentRevision
-        session.setReviewState(.deferred, groupID: 1, scopedGroups: model.similarityModel.burstGroups)
+        session.setReviewState(.deferred, groupID: 1, scopedGroups: model.similarityModel.burstGrouping.burstGroups)
         #expect(session.contentRevision == revision + 1)
         #expect(session.results[1]?.reviewState == .deferred)
         model.burstWorkflow.activeBurstComparisonGroupID = 1
@@ -353,14 +353,14 @@ struct CullingGridCoordinatorTests {
         let first = makeGridTestFile("first.ARW"), middle = makeGridTestFile("middle.ARW")
         let replacement = makeGridTestFile("replacement.ARW"), last = makeGridTestFile("last.ARW")
         model.catalog.filteredFiles = [first, middle, last, replacement]
-        model.similarityModel.burstGroups = [BurstGroup(id: 1, fileIDs: [first.id, middle.id, last.id])]
+        model.similarityModel.burstGrouping.burstGroups = [BurstGroup(id: 1, fileIDs: [first.id, middle.id, last.id])]
         model.sharpnessModel.scores = [first.id: 0.8]
         let baseline = model.catalogController.cullingGridProjection(ratingFilter: .all)
         model.sharpnessModel.scores = [first.id: 0.9, middle.id: 0.7]
         #expect(model.catalogController.cullingGridProjection(ratingFilter: .all).key == baseline.key)
         model.sharpnessModel.scores = [:]
         #expect(model.catalogController.cullingGridProjection(ratingFilter: .all).key != baseline.key)
-        model.similarityModel.burstGroups = [BurstGroup(id: 1, fileIDs: [first.id, replacement.id, last.id])]
+        model.similarityModel.burstGrouping.burstGroups = [BurstGroup(id: 1, fileIDs: [first.id, replacement.id, last.id])]
         #expect(model.catalogController.cullingGridProjection(ratingFilter: .all).groups.first?.files.map(\.id) == [first.id, replacement.id, last.id])
         model.catalog.filteredFiles = [first, replacement, last]
         #expect(model.catalogController.cullingGridProjection(ratingFilter: .all).fileIDs == [first.id, replacement.id, last.id])
@@ -439,7 +439,7 @@ struct CullingGridCoordinatorTests {
 
         let missingResults = Dictionary(uniqueKeysWithValues: results.map { ($0.groupID, $0) })
         let viewModel = makeRawCullViewModel()
-        viewModel.similarityModel.burstGroups = [missingResultGroup]
+        viewModel.similarityModel.burstGrouping.burstGroups = [missingResultGroup]
         viewModel.burstWorkflow.burstReviewSession.replaceRankings(missingResults)
         viewModel.burstWorkflow.burstReviewQueueFilter = .needsReview
         #expect(viewModel.burstWorkflow.filteredBurstGroupsForReviewQueue == [missingResultGroup])
@@ -455,7 +455,7 @@ struct CullingGridCoordinatorTests {
         let reviewedPeer = makeGridTestFile("reviewed-peer.ARW")
         let viewModel = makeRawCullViewModel()
 
-        viewModel.similarityModel.burstGroups = [
+        viewModel.similarityModel.burstGrouping.burstGroups = [
             BurstGroup(id: 1, fileIDs: [reviewFile.id, reviewPeer.id]),
             BurstGroup(id: 2, fileIDs: [deferredFile.id, deferredPeer.id]),
             BurstGroup(id: 3, fileIDs: [reviewedFile.id, reviewedPeer.id])
@@ -495,7 +495,7 @@ struct CullingGridCoordinatorTests {
         let next = [makeGridTestFile("next-a.ARW"), makeGridTestFile("next-b.ARW")]
         let viewModel = makeRawCullViewModel()
         viewModel.catalog.files = first + [single] + reviewed + deferred + next
-        viewModel.similarityModel.burstGroups = [
+        viewModel.similarityModel.burstGrouping.burstGroups = [
             BurstGroup(id: 1, fileIDs: first.map(\.id)),
             BurstGroup(id: 2, fileIDs: [single.id]),
             BurstGroup(id: 3, fileIDs: reviewed.map(\.id)),
@@ -545,7 +545,7 @@ struct CullingGridCoordinatorTests {
         let deferred = [makeGridTestFile("map-d1.ARW"), makeGridTestFile("map-d2.ARW")]
         let viewModel = makeRawCullViewModel()
         viewModel.catalog.files = first + [single] + reviewed + deferred
-        viewModel.similarityModel.burstGroups = [
+        viewModel.similarityModel.burstGrouping.burstGroups = [
             BurstGroup(id: 1, fileIDs: first.map(\.id)),
             BurstGroup(id: 2, fileIDs: [single.id]),
             BurstGroup(id: 3, fileIDs: reviewed.map(\.id)),
@@ -563,7 +563,7 @@ struct CullingGridCoordinatorTests {
 
         let items = BurstMapModel.items(
             burstWorkflow: viewModel.burstWorkflow,
-            burstGroups: viewModel.similarityModel.burstGroups,
+            burstGroups: viewModel.similarityModel.burstGrouping.burstGroups,
             catalogFiles: viewModel.catalog, catalog: nil, assessments: [],
         )
 
@@ -586,7 +586,7 @@ struct CullingGridCoordinatorTests {
         let viewModel = makeRawCullViewModel()
         viewModel.catalog.files = burst
         let group = BurstGroup(id: 1, fileIDs: burst.map(\.id))
-        viewModel.similarityModel.burstGroups = [group]
+        viewModel.similarityModel.burstGrouping.burstGroups = [group]
         let ranking = makeReviewQueueResult(groupID: 1, fileIDs: burst.map(\.id), confidence: .low)
         viewModel.burstWorkflow.burstReviewSession.replaceRankings([1: ranking])
 
@@ -601,7 +601,7 @@ struct CullingGridCoordinatorTests {
         let entry = BurstBatchAssessment.entry(for: plan.items[0], result: result, plan: plan, runID: UUID())
         func assessmentIDs() -> [UUID?] {
             BurstMapModel.items(
-                burstWorkflow: viewModel.burstWorkflow, burstGroups: viewModel.similarityModel.burstGroups,
+                burstWorkflow: viewModel.burstWorkflow, burstGroups: viewModel.similarityModel.burstGrouping.burstGroups,
                 catalogFiles: viewModel.catalog, catalog: catalogURL, assessments: [entry],
             ).map(\.assessmentID)
         }
@@ -630,7 +630,7 @@ struct CullingGridCoordinatorTests {
         let next = [makeGridTestFile("next-a.ARW"), makeGridTestFile("next-b.ARW")]
         let viewModel = makeRawCullViewModel()
         viewModel.catalog.files = current + next
-        viewModel.similarityModel.burstGroups = [
+        viewModel.similarityModel.burstGrouping.burstGroups = [
             BurstGroup(id: 1, fileIDs: current.map(\.id)),
             BurstGroup(id: 2, fileIDs: next.map(\.id))
         ]
@@ -656,7 +656,7 @@ struct CullingGridCoordinatorTests {
         let safeFiles = [makeGridTestFile("safe-one.ARW"), makeGridTestFile("safe-two.ARW")]
         let viewModel = makeRawCullViewModel()
 
-        viewModel.similarityModel.burstGroups = [
+        viewModel.similarityModel.burstGrouping.burstGroups = [
             BurstGroup(id: 0, fileIDs: [firstSingle.id]),
             BurstGroup(id: 1, fileIDs: needsReviewFiles.map(\.id)),
             BurstGroup(id: 2, fileIDs: deferredFiles.map(\.id)),
@@ -730,7 +730,7 @@ struct CullingGridCoordinatorTests {
         let secondSingle = makeGridTestFile("single-second.ARW")
         let burstFiles = [makeGridTestFile("burst-first.ARW"), makeGridTestFile("burst-second.ARW")]
         let viewModel = makeRawCullViewModel()
-        viewModel.similarityModel.burstGroups = [
+        viewModel.similarityModel.burstGrouping.burstGroups = [
             BurstGroup(id: 0, fileIDs: [firstSingle.id]),
             BurstGroup(id: 1, fileIDs: burstFiles.map(\.id)),
             BurstGroup(id: 2, fileIDs: [secondSingle.id])
@@ -747,7 +747,7 @@ struct CullingGridCoordinatorTests {
         let second = makeGridTestFile("single-review-second.ARW")
         let burst = [makeGridTestFile("burst-a.ARW"), makeGridTestFile("burst-b.ARW")]
         let model = makeRawCullViewModel()
-        model.similarityModel.burstGroups = [
+        model.similarityModel.burstGrouping.burstGroups = [
             BurstGroup(id: 0, fileIDs: [first.id]),
             BurstGroup(id: 1, fileIDs: burst.map(\.id)),
             BurstGroup(id: 2, fileIDs: [second.id])
@@ -761,7 +761,7 @@ struct CullingGridCoordinatorTests {
         #expect(snapshots.count == 2)
         let restored = model.burstWorkflow.restoredBurstReviewStates(
             savedStatesBySignature: Dictionary(uniqueKeysWithValues: snapshots.map { ($0.signature, $0.state) }),
-            groups: model.similarityModel.burstGroups, files: files, catalog: catalog,
+            groups: model.similarityModel.burstGrouping.burstGroups, files: files, catalog: catalog,
         )
         #expect(restored == [0: .reviewed, 2: .reviewed])
         #expect(model.burstWorkflow.burstAnalysisResult(for: -1) == nil)
@@ -777,7 +777,7 @@ struct CullingGridCoordinatorTests {
         let first = makeGridTestFile("toggle-first.ARW")
         let second = makeGridTestFile("toggle-second.ARW")
         let catalog = URL(fileURLWithPath: "/tmp/toggle-catalog")
-        viewModel.similarityModel.burstGroups = [
+        viewModel.similarityModel.burstGrouping.burstGroups = [
             BurstGroup(id: 1, fileIDs: [first.id, second.id])
         ]
         viewModel.burstWorkflow.burstReviewSession.replaceRankings([
@@ -808,7 +808,7 @@ struct CullingGridCoordinatorTests {
         let reviewedFiles = [makeGridTestFile("reviewed-first.ARW"), makeGridTestFile("reviewed-second.ARW")]
         let deferredFiles = [makeGridTestFile("deferred-first.ARW"), makeGridTestFile("deferred-second.ARW")]
         let viewModel = makeRawCullViewModel()
-        viewModel.similarityModel.burstGroups = [
+        viewModel.similarityModel.burstGrouping.burstGroups = [
             BurstGroup(id: 1, fileIDs: reviewedFiles.map(\.id)),
             BurstGroup(id: 2, fileIDs: deferredFiles.map(\.id))
         ]
@@ -843,7 +843,7 @@ struct CullingGridCoordinatorTests {
         let singleton = makeGridTestFile("single.ARW")
         let first = makeGridTestFile("burst-a.ARW")
         let second = makeGridTestFile("burst-b.ARW")
-        viewModel.similarityModel.burstGroups = [
+        viewModel.similarityModel.burstGrouping.burstGroups = [
             BurstGroup(id: 0, fileIDs: [singleton.id]),
             BurstGroup(id: 1, fileIDs: [first.id, second.id])
         ]

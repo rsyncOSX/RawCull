@@ -86,7 +86,7 @@ protocol RawCullSimilarityApplicationContext: AnyObject {
 
 /// Application feature boundary for image-similarity hydration, indexing,
 /// ranking, and presentation. `SimilarityScoringModel` remains the single
-/// observable state owner. The remaining burst-state projection is explicitly
+/// observable state owner; burst state lives in the `burstGrouping` model it owns. The remaining burst-state projection is explicitly
 /// tracked as part of the separately scoped persistence boundary.
 @Observable @MainActor
 final class RawCullSimilarityFeature {
@@ -163,29 +163,29 @@ final class RawCullSimilarityFeature {
     }
 
     var isGrouping: Bool {
-        model.isGrouping
+        model.burstGrouping.isGrouping
     }
 
     var burstGroups: [BurstGroup] {
-        model.burstGroups
+        model.burstGrouping.burstGroups
     }
 
     var burstGroupLookup: [UUID: Int] {
-        model.burstGroupLookup
+        model.burstGrouping.burstGroupLookup
     }
 
     var burstSensitivity: Float {
-        get { model.burstSensitivity }
-        set { model.burstSensitivity = newValue }
+        get { model.burstGrouping.burstSensitivity }
+        set { model.burstGrouping.burstSensitivity = newValue }
     }
 
     var burstModeActive: Bool {
-        get { model.burstModeActive }
-        set { model.burstModeActive = newValue }
+        get { model.burstGrouping.burstModeActive }
+        set { model.burstGrouping.burstModeActive = newValue }
     }
 
     var isBusy: Bool {
-        model.isIndexing || model.isGrouping
+        model.isIndexing || model.burstGrouping.isGrouping
     }
 
     func hasCompleteIndex(for files: [FileItem]) -> Bool {
@@ -249,11 +249,11 @@ final class RawCullSimilarityFeature {
         service: (any RawCullSemanticSearchServicing)?,
     ) {
         Logger.process.debugMessageOnly("RawCullSimilarityFeature.replaceSemanticSearchConfiguration()")
-        guard model.semanticSearchCapability != capability
-            || model.semanticSearchBackendDescriptor != service?.backendDescriptor
+        guard model.semanticSearchModel.semanticSearchCapability != capability
+            || model.semanticSearchModel.semanticSearchBackendDescriptor != service?.backendDescriptor
         else { return }
 
-        model.setSemanticSearchCapability(capability, service: service)
+        model.semanticSearchModel.setSemanticSearchCapability(capability, service: service)
         semanticHydrationTask?.cancel()
         semanticHydrationGeneration &+= 1
         let generation = semanticHydrationGeneration
@@ -264,7 +264,7 @@ final class RawCullSimilarityFeature {
         }
         semanticHydrationTask = Task { [weak self] in
             guard let self else { return }
-            await self.model.hydrateSemanticArtifacts(files)
+            await self.model.semanticSearchModel.hydrateSemanticArtifacts(files)
             guard !Task.isCancelled,
                   self.semanticHydrationGeneration == generation
             else { return }
@@ -282,7 +282,7 @@ final class RawCullSimilarityFeature {
             guard let self else { return }
             await self.model.hydrateArtifacts(request.files)
             guard !Task.isCancelled else { return }
-            await self.model.hydrateSemanticArtifacts(request.files)
+            await self.model.semanticSearchModel.hydrateSemanticArtifacts(request.files)
         }
         catalogHydrationTask = task
         await task.value
@@ -319,7 +319,7 @@ final class RawCullSimilarityFeature {
         Logger.process.debugMessageOnly("RawCullSimilarityFeature.index()")
         await model.hydrateArtifacts(request.files)
         guard requestIsCurrent(request.catalogIdentity) else { return }
-        await model.hydrateSemanticArtifacts(request.files)
+        await model.semanticSearchModel.hydrateSemanticArtifacts(request.files)
         guard requestIsCurrent(request.catalogIdentity) else { return }
         await model.indexFiles(
             request.files,

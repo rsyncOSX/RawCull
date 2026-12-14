@@ -64,7 +64,7 @@ struct RawCullIntelligenceRuntimeTests {
         )
         let runtime = applicationState.intelligenceRuntime
         let viewModel = applicationState.viewModel
-        let originalCapability = viewModel.similarityModel.semanticSearchCapability
+        let originalCapability = viewModel.similarityModel.semanticSearchModel.semanticSearchCapability
 
         runtime.settingsModel.selectedCLIPModel = .openAI
 
@@ -73,10 +73,10 @@ struct RawCullIntelligenceRuntimeTests {
                 == runtime.modelRuntime.visionSimilarityService.backendDescriptor,
         )
         #expect(
-            viewModel.similarityModel.semanticSearchCapability
+            viewModel.similarityModel.semanticSearchModel.semanticSearchCapability
                 == runtime.settingsModel.selectedSemanticSearchStatus,
         )
-        #expect(viewModel.similarityModel.semanticSearchCapability == originalCapability)
+        #expect(viewModel.similarityModel.semanticSearchModel.semanticSearchCapability == originalCapability)
         #expect(runtime.settingsModel.selectedCLIPModel == .dataComp)
     }
 
@@ -191,7 +191,7 @@ struct RawCullIntelligenceRuntimeTests {
         runtime.apply(configuration: staleConfiguration)
 
         #expect(similarityModel.backendDescriptor == runtimeTestBackend)
-        #expect(similarityModel.semanticSearchCapability == newerCapability)
+        #expect(similarityModel.semanticSearchModel.semanticSearchCapability == newerCapability)
         #expect(runtime.lastAcceptedConfigurationRevision == 3)
         #expect(runtime.lastAppliedConfigurationIdentity == newerConfiguration.identity)
     }
@@ -231,7 +231,7 @@ struct RawCullIntelligenceRuntimeTests {
         #expect(runtime.similarityFeature.semanticHydrationTask == nil)
         #expect(similarityModel.backendDescriptor == current.identity.similarityBackend)
         #expect(
-            similarityModel.semanticSearchCapability
+            similarityModel.semanticSearchModel.semanticSearchCapability
                 == current.semanticSearch.capability,
         )
     }

@@ -119,13 +119,13 @@ struct RawCullSimilarityFeatureTests {
         gate.release()
         await task.value
 
-        #expect(model.burstGroups.isEmpty)
-        #expect(model.burstBoundaryEvidence.isEmpty)
-        #expect(!model.isGrouping)
+        #expect(model.burstGrouping.burstGroups.isEmpty)
+        #expect(model.burstGrouping.burstBoundaryEvidence.isEmpty)
+        #expect(!model.burstGrouping.isGrouping)
 
         // An uncancelled run over the same files yields the single burst.
         await model.groupBursts(files: files)
-        #expect(model.burstGroups.map(\.fileIDs) == [files.map(\.id)])
+        #expect(model.burstGrouping.burstGroups.map(\.fileIDs) == [files.map(\.id)])
     }
 
     @Test(.timeLimit(.minutes(1)))

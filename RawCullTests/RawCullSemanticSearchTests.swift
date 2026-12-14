@@ -318,29 +318,29 @@ struct RawCullSemanticSearchTests {
         accept(90, preserve: true)
         let observed = Mutex(false)
         withObservationTracking {
-            _ = model.semanticSearchState
+            _ = model.semanticSearchModel.semanticSearchState
         } onChange: {
             observed.withLock { $0 = true }
         }
         let revision = model.gridContentRevision
-        await model.rankSemantically(query: "bird", files: fixture.files)
+        await model.semanticSearchModel.rankSemantically(query: "bird", files: fixture.files)
         #expect(observed.withLock { $0 })
         #expect(model.gridContentRevision > revision)
-        #expect(model.semanticScores[file.id] == 0.5)
+        #expect(model.semanticSearchModel.semanticScores[file.id] == 0.5)
         accept(90, preserve: false)
         accept(10, preserve: false, backend: visionOnlyTestBackend)
-        await model.rankSemantically(query: "bird", files: fixture.files)
-        #expect(model.semanticScores[file.id] == 0.9)
-        let state = model.semanticSearchState
-        let selection = model.semanticResultOrder
-        _ = await model.classifySubjects(in: fixture.files)
-        #expect(model.semanticSearchState == state)
-        #expect(model.semanticResultOrder == selection)
-        model.clearSemanticSearch()
-        #expect(model.semanticIndexedFileCount == 1)
+        await model.semanticSearchModel.rankSemantically(query: "bird", files: fixture.files)
+        #expect(model.semanticSearchModel.semanticScores[file.id] == 0.9)
+        let state = model.semanticSearchModel.semanticSearchState
+        let selection = model.semanticSearchModel.semanticResultOrder
+        _ = await model.semanticSearchModel.classifySubjects(in: fixture.files)
+        #expect(model.semanticSearchModel.semanticSearchState == state)
+        #expect(model.semanticSearchModel.semanticResultOrder == selection)
+        model.semanticSearchModel.clearSemanticSearch()
+        #expect(model.semanticSearchModel.semanticIndexedFileCount == 1)
         model.reset()
         #expect(model.semanticSearchModel === semantic)
-        #expect(model.semanticIndexedFileCount == 0)
+        #expect(model.semanticSearchModel.semanticIndexedFileCount == 0)
     }
 
     @MainActor
@@ -356,18 +356,18 @@ struct RawCullSemanticSearchTests {
             semanticSearchCapability: .ready(location: nil, backend: semanticTestBackend),
             semanticSearchService: service, artifactStore: store,
         )
-        let task = Task { await model.hydrateSemanticArtifacts(fixture.files) }
+        let task = Task { await model.semanticSearchModel.hydrateSemanticArtifacts(fixture.files) }
         await store.waitUntilLoading()
-        model.setSemanticSearchCapability(.unavailable(reason: "removed", expectedLocations: []), service: nil)
+        model.semanticSearchModel.setSemanticSearchCapability(.unavailable(reason: "removed", expectedLocations: []), service: nil)
         let file = try #require(fixture.files.first)
         await store.release([file.id: semanticArtifact(
             source: SimilarityScoringModel.source(for: file), backend: semanticTestBackend, value: 90,
         )])
         #expect(await task.value == 0)
-        #expect(model.semanticIndexedFileCount == 0)
-        #expect(model.semanticCatalogFileCount == 0)
-        #expect(model.semanticSearchState == .idle)
-        #expect(model.semanticSearchBackendDescriptor == nil)
+        #expect(model.semanticSearchModel.semanticIndexedFileCount == 0)
+        #expect(model.semanticSearchModel.semanticCatalogFileCount == 0)
+        #expect(model.semanticSearchModel.semanticSearchState == .idle)
+        #expect(model.semanticSearchModel.semanticSearchBackendDescriptor == nil)
     }
 
     @Test
@@ -460,19 +460,19 @@ struct RawCullSemanticSearchTests {
             artifactStore: fixture.store,
         )
         let feature = RawCullSemanticSearchFeature(similarityModel: model)
-        #expect(await model.hydrateSemanticArtifacts(fixture.files) == 25)
+        #expect(await model.semanticSearchModel.hydrateSemanticArtifacts(fixture.files) == 25)
 
-        await model.rankSemantically(
+        await model.semanticSearchModel.rankSemantically(
             query: "bird in flight",
             files: fixture.files,
         )
 
-        var summary = try #require(model.semanticSearchState.resultSummary)
+        var summary = try #require(model.semanticSearchModel.semanticSearchState.resultSummary)
         #expect(summary.resultCount == 20)
         #expect(summary.rankedImageCount == 25)
         #expect(summary.hiddenRankedImageCount == 5)
-        #expect(model.semanticResultOrder.count == 20)
-        #expect(model.semanticSearchProgress == .scoring(
+        #expect(model.semanticSearchModel.semanticResultOrder.count == 20)
+        #expect(model.semanticSearchModel.semanticSearchProgress == .scoring(
             query: "bird in flight",
             completedCount: 25,
             candidateCount: 25,
@@ -486,17 +486,17 @@ struct RawCullSemanticSearchTests {
         #expect(strongestEvidence.rank == 1)
         #expect(strongestEvidence.score == 0.25)
 
-        model.setSemanticSearchShowsAllResults(true)
-        summary = try #require(model.semanticSearchState.resultSummary)
+        model.semanticSearchModel.setSemanticSearchShowsAllResults(true)
+        summary = try #require(model.semanticSearchModel.semanticSearchState.resultSummary)
         #expect(summary.resultCount == 25)
         #expect(summary.hiddenRankedImageCount == 0)
-        #expect(model.semanticResultOrder.count == 25)
+        #expect(model.semanticSearchModel.semanticResultOrder.count == 25)
 
-        model.setSemanticSearchShowsAllResults(false)
-        summary = try #require(model.semanticSearchState.resultSummary)
+        model.semanticSearchModel.setSemanticSearchShowsAllResults(false)
+        summary = try #require(model.semanticSearchModel.semanticSearchState.resultSummary)
         #expect(summary.resultCount == 20)
         #expect(summary.hiddenRankedImageCount == 5)
-        #expect(model.semanticResultOrder.count == 20)
+        #expect(model.semanticSearchModel.semanticResultOrder.count == 20)
     }
 
     @MainActor
@@ -525,7 +525,7 @@ struct RawCullSemanticSearchTests {
         #expect(await provider.queries().isEmpty)
         #expect(viewModel.semanticSearchFeature.state == .idle)
         #expect(
-            await viewModel.similarityModel.hydrateSemanticArtifacts(
+            await viewModel.similarityModel.semanticSearchModel.hydrateSemanticArtifacts(
                 fixture.files,
             ) == 25,
         )
@@ -566,7 +566,7 @@ struct RawCullSemanticSearchTests {
         viewModel.catalog.files = fixture.files
         viewModel.catalog.filteredFiles = fixture.files
         #expect(
-            await viewModel.similarityModel.hydrateSemanticArtifacts(
+            await viewModel.similarityModel.semanticSearchModel.hydrateSemanticArtifacts(
                 fixture.files,
             ) == 25,
         )
@@ -617,7 +617,7 @@ struct RawCullSemanticSearchTests {
             similaritySignature: viewModel.currentBurstSimilaritySignature,
             generation: viewModel.burstAnalysisGeneration,
         )
-        viewModel.similarityModel.burstGroups = [
+        viewModel.similarityModel.burstGrouping.burstGroups = [
             BurstGroup(id: 0, fileIDs: scopedFiles.map(\.id))
         ]
 
@@ -635,7 +635,7 @@ struct RawCullSemanticSearchTests {
                 ),
         )
         #expect(
-            viewModel.similarityModel.burstGroups
+            viewModel.similarityModel.burstGrouping.burstGroups
                 == [BurstGroup(id: 0, fileIDs: scopedFiles.map(\.id))],
         )
     }
@@ -666,7 +666,7 @@ struct RawCullSemanticSearchTests {
             url: fixture.root,
         )
         #expect(
-            await viewModel.similarityModel.hydrateSemanticArtifacts(
+            await viewModel.similarityModel.semanticSearchModel.hydrateSemanticArtifacts(
                 fixture.files,
             ) == 4,
         )
@@ -679,7 +679,7 @@ struct RawCullSemanticSearchTests {
                 !selected.contains(where: { $0.id == candidate.id })
             },
         )
-        viewModel.similarityModel.burstGroups = [
+        viewModel.similarityModel.burstGrouping.burstGroups = [
             BurstGroup(
                 id: 1,
                 fileIDs: [selected[0].id, outside.id],
@@ -727,7 +727,7 @@ struct RawCullSemanticSearchTests {
         viewModel.catalog.filteredFiles = fixture.files
         viewModel.selection.selectedFileIDs = Set(fixture.files.prefix(2).map(\.id))
         #expect(
-            await viewModel.similarityModel.hydrateSemanticArtifacts(
+            await viewModel.similarityModel.semanticSearchModel.hydrateSemanticArtifacts(
                 fixture.files,
             ) == 25,
         )
@@ -737,7 +737,7 @@ struct RawCullSemanticSearchTests {
         viewModel.selection.selectedFileIDs = Set(fixture.files.prefix(2).map(\.id))
         await viewModel.burstWorkflow.prepareForFullCatalogReindex()
 
-        #expect(viewModel.similarityModel.semanticSearchState == .idle)
+        #expect(viewModel.similarityModel.semanticSearchModel.semanticSearchState == .idle)
         #expect(viewModel.selection.selectedFileIDs.isEmpty)
         #expect(viewModel.catalogController.activeCatalogFiles.count == 25)
         #expect(viewModel.catalog.filteredFiles.count == 25)
@@ -762,7 +762,7 @@ struct RawCullSemanticSearchTests {
         )
         viewModel.catalog.files = fixture.files
         viewModel.catalog.filteredFiles = fixture.files
-        #expect(await viewModel.similarityModel.hydrateSemanticArtifacts(fixture.files) == 1)
+        #expect(await viewModel.similarityModel.semanticSearchModel.hydrateSemanticArtifacts(fixture.files) == 1)
 
         let oldTask = Task {
             await viewModel.semanticSearchFeature.search(for: "old")
@@ -805,7 +805,7 @@ struct RawCullSemanticSearchTests {
         )
         viewModel.catalog.files = fixture.files
         viewModel.catalog.filteredFiles = fixture.files
-        #expect(await viewModel.similarityModel.hydrateSemanticArtifacts(fixture.files) == 1)
+        #expect(await viewModel.similarityModel.semanticSearchModel.hydrateSemanticArtifacts(fixture.files) == 1)
 
         let searchTask = Task {
             await viewModel.semanticSearchFeature.search(for: "cancel me")
@@ -857,7 +857,7 @@ struct RawCullSemanticSearchTests {
         ]
         viewModel.ratings.ratingFilter = .stars(5)
         #expect(
-            await viewModel.similarityModel.hydrateSemanticArtifacts(
+            await viewModel.similarityModel.semanticSearchModel.hydrateSemanticArtifacts(
                 fixture.files,
             ) == 3,
         )
@@ -897,56 +897,56 @@ struct RawCullSemanticSearchTests {
             semanticSearchService: service,
             artifactStore: fixture.store,
         )
-        #expect(await model.hydrateSemanticArtifacts(fixture.files) == 2)
+        #expect(await model.semanticSearchModel.hydrateSemanticArtifacts(fixture.files) == 2)
 
-        await model.rankSemantically(query: "portrait", files: fixture.files)
-        let partial = try #require(model.semanticSearchState.resultSummary)
+        await model.semanticSearchModel.rankSemantically(query: "portrait", files: fixture.files)
+        let partial = try #require(model.semanticSearchModel.semanticSearchState.resultSummary)
         #expect(partial.resultCount == 2)
         #expect(partial.indexedFileCount == 2)
         #expect(partial.excludedFileCount == 1)
 
-        model.setSemanticSearchCapability(
+        model.semanticSearchModel.setSemanticSearchCapability(
             .unavailable(
                 reason: "CLIP is missing.",
                 expectedLocations: [],
             ),
             service: nil,
         )
-        #expect(model.semanticSearchState == .idle)
-        #expect(model.semanticMatches.isEmpty)
-        await model.rankSemantically(query: "portrait", files: fixture.files)
-        #expect(model.semanticSearchState == .failed(
+        #expect(model.semanticSearchModel.semanticSearchState == .idle)
+        #expect(model.semanticSearchModel.semanticMatches.isEmpty)
+        await model.semanticSearchModel.rankSemantically(query: "portrait", files: fixture.files)
+        #expect(model.semanticSearchModel.semanticSearchState == .failed(
             query: "portrait",
             message: "CLIP is missing.",
         ))
 
-        model.setSemanticSearchCapability(
+        model.semanticSearchModel.setSemanticSearchCapability(
             .ready(location: nil, backend: semanticTestBackend),
             service: service,
         )
-        await model.rankSemantically(query: "portrait", files: fixture.files)
-        #expect(model.semanticSearchState == .emptyIndex(
+        await model.semanticSearchModel.rankSemantically(query: "portrait", files: fixture.files)
+        #expect(model.semanticSearchModel.semanticSearchState == .emptyIndex(
             query: "portrait",
             excludedFileCount: 3,
         ))
-        #expect(await model.hydrateSemanticArtifacts(fixture.files) == 2)
-        #expect(model.semanticSearchState == .idle)
+        #expect(await model.semanticSearchModel.hydrateSemanticArtifacts(fixture.files) == 2)
+        #expect(model.semanticSearchModel.semanticSearchState == .idle)
 
         let failingService = RawCullCLIPSemanticSearchService(
             textProvider: SemanticTestTextProvider(shouldFail: true),
             comparator: SemanticPayloadComparator(),
         )
-        model.setSemanticSearchCapability(
+        model.semanticSearchModel.setSemanticSearchCapability(
             .failed(location: nil, reason: "Provider replaced for test."),
             service: nil,
         )
-        model.setSemanticSearchCapability(
+        model.semanticSearchModel.setSemanticSearchCapability(
             .ready(location: nil, backend: semanticTestBackend),
             service: failingService,
         )
-        #expect(await model.hydrateSemanticArtifacts(fixture.files) == 2)
-        await model.rankSemantically(query: "portrait", files: fixture.files)
-        guard case .failed(query: "portrait", _) = model.semanticSearchState else {
+        #expect(await model.semanticSearchModel.hydrateSemanticArtifacts(fixture.files) == 2)
+        await model.semanticSearchModel.rankSemantically(query: "portrait", files: fixture.files)
+        guard case .failed(query: "portrait", _) = model.semanticSearchModel.semanticSearchState else {
             Issue.record("Expected the provider-failure semantic state.")
             return
         }
