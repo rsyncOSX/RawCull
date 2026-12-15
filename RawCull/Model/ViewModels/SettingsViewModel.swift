@@ -112,8 +112,8 @@ final class SettingsViewModel {
     var scoringSalientWeight: Float = 0.75
     /// Subject size bonus multiplier (default: 0.1)
     var scoringSubjectSizeFactor: Float = 0.1
-    /// Thumbnail pixel size used when decoding images for sharpness scoring (default: 512)
-    var scoringThumbnailMaxPixelSize: Int = 512
+    /// Thumbnail pixel size used when decoding images for sharpness scoring (default: 1024)
+    var scoringThumbnailMaxPixelSize: Int = SharpnessScoringSizeOption.minimumPixelSize
     /// Optional user intent preset used to tune sharpness scoring (default: Auto)
     var scoringPhotoType: SharpnessPhotoType = .auto
     /// Scoring quality/compute trade-off (default: Fast, preserves current speed)
@@ -193,7 +193,6 @@ final class SettingsViewModel {
                 self.scoringSubjectSizeFactor = savedSettings.scoringSubjectSizeFactor
                 self.scoringThumbnailMaxPixelSize = SharpnessScoringSizeOption.normalizedPixelSize(
                     savedSettings.scoringThumbnailMaxPixelSize,
-                    for: savedSettings.scoringQuality,
                 )
                 self.scoringPhotoType = savedSettings.scoringPhotoType
                 self.scoringQuality = savedSettings.scoringQuality
@@ -237,7 +236,6 @@ final class SettingsViewModel {
                 scoringSubjectSizeFactor: scoringSubjectSizeFactor,
                 scoringThumbnailMaxPixelSize: SharpnessScoringSizeOption.normalizedPixelSize(
                     scoringThumbnailMaxPixelSize,
-                    for: scoringQuality,
                 ),
                 scoringPhotoType: scoringPhotoType,
                 scoringQuality: scoringQuality,
@@ -328,7 +326,6 @@ final class SettingsViewModel {
                 scoringSubjectSizeFactor: self.scoringSubjectSizeFactor,
                 scoringThumbnailMaxPixelSize: SharpnessScoringSizeOption.normalizedPixelSize(
                     self.scoringThumbnailMaxPixelSize,
-                    for: self.scoringQuality,
                 ),
                 scoringPhotoType: self.scoringPhotoType,
                 scoringQuality: self.scoringQuality,
@@ -384,7 +381,7 @@ struct SavedSettings: Codable {
         scoringEnableSubjectClassification: Bool = true,
         scoringSalientWeight: Float = 0.75,
         scoringSubjectSizeFactor: Float = 0.1,
-        scoringThumbnailMaxPixelSize: Int = 512,
+        scoringThumbnailMaxPixelSize: Int = SharpnessScoringSizeOption.minimumPixelSize,
         scoringPhotoType: SharpnessPhotoType = .auto,
         scoringQuality: SharpnessScoringQuality = .fast,
         scoringSource: SharpnessScoringSource = .embeddedPreview,
@@ -411,7 +408,6 @@ struct SavedSettings: Codable {
         self.scoringSource = scoringSource
         self.scoringThumbnailMaxPixelSize = SharpnessScoringSizeOption.normalizedPixelSize(
             scoringThumbnailMaxPixelSize,
-            for: scoringQuality,
         )
         self.focusMaskPreBlurRadius = Self.clamp(focusMaskPreBlurRadius, 0.3 ... 4.0)
         self.focusMaskThreshold = Self.clamp(focusMaskThreshold, 0.01 ... 0.70)
@@ -436,7 +432,8 @@ struct SavedSettings: Codable {
             scoringEnableSubjectClassification: (try? c.decode(Bool.self, forKey: .scoringEnableSubjectClassification)) ?? true,
             scoringSalientWeight: (try? c.decode(Float.self, forKey: .scoringSalientWeight)) ?? 0.75,
             scoringSubjectSizeFactor: (try? c.decode(Float.self, forKey: .scoringSubjectSizeFactor)) ?? 0.1,
-            scoringThumbnailMaxPixelSize: (try? c.decode(Int.self, forKey: .scoringThumbnailMaxPixelSize)) ?? 512,
+            scoringThumbnailMaxPixelSize: (try? c.decode(Int.self, forKey: .scoringThumbnailMaxPixelSize))
+                ?? SharpnessScoringSizeOption.minimumPixelSize,
             scoringPhotoType: (try? c.decode(SharpnessPhotoType.self, forKey: .scoringPhotoType)) ?? .auto,
             scoringQuality: scoringQuality,
             scoringSource: (try? c.decode(SharpnessScoringSource.self, forKey: .scoringSource)) ?? .embeddedPreview,

@@ -21,7 +21,7 @@ struct ScoringParametersSheetView: View {
                 Button("Reset") {
                     let defaults = FocusDetectorConfig()
                     config = defaults
-                    thumbnailMaxPixelSize = 512
+                    thumbnailMaxPixelSize = SharpnessScoringSizeOption.minimumPixelSize
                     scoringQuality = .fast
                     scoringSource = .embeddedPreview
                     saveScoringSettings()
@@ -61,7 +61,6 @@ struct ScoringParametersSheetView: View {
         .onAppear {
             thumbnailMaxPixelSize = SharpnessScoringSizeOption.normalizedPixelSize(
                 thumbnailMaxPixelSize,
-                for: scoringQuality,
             )
         }
     }
@@ -79,23 +78,17 @@ struct ScoringParametersSheetView: View {
                     if newValue == .highPrecision {
                         thumbnailMaxPixelSize = SharpnessScoringSizeOption.highPrecisionDefaultPixelSize
                     } else if thumbnailMaxPixelSize <= 0 {
-                        thumbnailMaxPixelSize = newValue.minimumThumbnailMaxPixelSize
+                        thumbnailMaxPixelSize = SharpnessScoringSizeOption.minimumPixelSize
                     }
                 }
 
-                Text("Fast preserves today's scoring path. Balanced and High Precision decode larger previews and blend a fine-detail pass for better small-subject ranking at higher compute cost.")
+                Text("Fast is the default. Balanced and High Precision blend in a fine-detail pass for better small-subject ranking at higher compute cost. High Precision also switches to 2048 px.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
                 Picker("Thumbnail size", selection: $thumbnailMaxPixelSize) {
-                    if scoringQuality == .highPrecision {
-                        ForEach(SharpnessScoringSizeOption.allCases) { option in
-                            Text(option.title).tag(option.rawValue)
-                        }
-                    } else {
-                        Text("512 px").tag(512)
-                        Text("768 px").tag(768)
-                        Text("1024 px").tag(1024)
+                    ForEach(SharpnessScoringSizeOption.allCases) { option in
+                        Text(option.title).tag(option.rawValue)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -184,7 +177,6 @@ struct ScoringParametersSheetView: View {
         SettingsViewModel.shared.scoringSubjectSizeFactor = config.subjectSizeFactor
         SettingsViewModel.shared.scoringThumbnailMaxPixelSize = SharpnessScoringSizeOption.normalizedPixelSize(
             thumbnailMaxPixelSize,
-            for: scoringQuality,
         )
         SettingsViewModel.shared.scoringQuality = scoringQuality
         SettingsViewModel.shared.scoringSource = scoringSource

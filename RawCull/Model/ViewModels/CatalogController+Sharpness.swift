@@ -182,7 +182,6 @@ extension CatalogController {
         let s = SettingsViewModel.shared
         sharpnessModel.thumbnailMaxPixelSize = SharpnessScoringSizeOption.normalizedPixelSize(
             s.scoringThumbnailMaxPixelSize,
-            for: s.scoringQuality,
         )
         sharpnessModel.focusMaskModel.config.borderInsetFraction = s.scoringBorderInsetFraction
         sharpnessModel.focusMaskModel.config.enableSubjectClassification = s.scoringEnableSubjectClassification
