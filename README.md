@@ -12,6 +12,15 @@ RawCull is a native macOS app for reviewing and culling RAW photographs. It comb
 
 > Built for Apple Silicon with Swift 6 and SwiftUI.
 
+## Testing at a glance
+
+RawCull is tested in two repositories:
+
+- **This repository** runs synthetic tests: generated images, temporary files and mock data. They need no photos or AI models.
+- **[RawCull-test](https://github.com/rsyncOSX/RawCull-test)** runs the tests on real photos: decoding ARW files, creating and caching thumbnails, concurrent preloading while browsing, sharpness scoring, and the installed AI models.
+
+See [Test](#test) for the commands and the full breakdown.
+
 ## Highlights
 
 | | Feature | What it gives you |
@@ -22,7 +31,7 @@ RawCull is a native macOS app for reviewing and culling RAW photographs. It comb
 | 🔍 | **Close-ups** | Compare magnified crops across selected burst frames using recorded autofocus points, detected faces, or manually selected regions. |
 | 🔎 | **Search by meaning** | Find photos with natural-language queries using local CLIP embeddings. |
 | 🖼️ | **Review** | Ask what is wrong with a photo. Focus check measures subject sharpness with SAM 3 masks; Describe gives a Qwen assessment; Full adds per-object crops and a written report. Tag, rate and mark reviewed from the result. |
-| 🤖 | **Burst AI assessment** | Run a local Qwen assessment of the recommended and alternate frame in every burst, with progress and cancel. Results open in the AI Assessments window. |
+| 🤖 | **Burst AI assessment** | Run a local Qwen assessment of the recommended and alternate frame in every burst, with progress and cancel. Results open in the AI Assessment view. |
 | ⭐️ | **A complete culling flow** | Tag, reject, rate, filter, compare, and persist your decisions. |
 | 📦 | **Flexible export** | Export JPEG previews or copy selected RAW files with live rsync progress. |
 | 🏷️ | **XMP ratings** | Exchange star ratings with other apps through XMP sidecar files, with a preview and conflict choices. |
@@ -139,7 +148,9 @@ The app keeps UI, workflow, caching, persistence, and culling policy in RawCull 
 | [PhotoAIKit](https://github.com/rsyncOSX/PhotoAIKit) | CLIP, SAM 3, Qwen, model validation, similarity, and mask storage |
 | [RawCullCore](https://github.com/rsyncOSX/RawCullCore) | Shared catalog, EXIF, burst grouping, ranking, and review models |
 | [RsyncArguments](https://github.com/rsyncOSX/RsyncArguments) + [RsyncProcessStreaming](https://github.com/rsyncOSX/RsyncProcessStreaming) | Safe copy configuration and streaming execution |
+| [PhotoEvidenceKit](https://github.com/rsyncOSX/PhotoEvidenceKit) | Close-ups panel: magnified crops compared across burst frames |
 | [XMPSidecarKit](https://github.com/rsyncOSX/XMPSidecarKit) | Star rating and reject exchange through XMP sidecar files |
+| [ParseRsyncOutput](https://github.com/rsyncOSX/ParseRsyncOutput) | Parsing rsync output into transfer statistics |
 | [DecodeEncodeGeneric](https://github.com/rsyncOSX/DecodeEncodeGeneric) | Codable persistence helpers |
 
 Inside the app, `RawCullViewModel` creates and owns the workspace models. Each model
@@ -326,7 +337,7 @@ Run these from the repository root. The sibling packages `RawCullCore`, `PhotoAI
    "$(cat graphify-out/.graphify_python)" graphify-out/rebuild.py
    ```
 
-The last line it prints gives the counts, about `Graph: 7488 nodes, …`. This writes `graph.json` and `GRAPH_REPORT.md`, which is all that graph queries need.
+The last line it prints gives the counts, about `Graph: 7627 nodes, …`. This writes `graph.json` and `GRAPH_REPORT.md`, which is all that graph queries need.
 
 Use only `rebuild.py`. `/graphify` and `graphify update` scan the app folder alone (about 6,200 nodes) and replace the full graph. Don't delete `rebuild.py`, `label_overrides.json`, `licence_semantic.json` or `.graphify_python` in `graphify-out/`: the rebuild needs them and git doesn't track them.
 
@@ -347,7 +358,7 @@ Follow these steps for every release:
    local until step 5, so you can move it if a fix is needed.
 
    ```bash
-   git tag -a v3.5.4-481 -m "RawCull 3.5.4 (481)"
+   git tag -a v3.5.4-482 -m "RawCull 3.5.4 (482)"
    ```
 
    ```bash
@@ -398,7 +409,7 @@ Follow these steps for every release:
      and Esc, open **Region details**, and open the Review Record window.
    - Rate a photo 4 stars, open its review and check that the tag button reads
      **Tagged** and is disabled, so it can't erase the stars. Check the same in the
-     AI Assessments window.
+     AI Assessment view.
    - After updating from an earlier build, check that the AI Analysis view and the
      "Show legacy AI Analysis" setting are gone and that the app launches cleanly
      with an old Objects mask cache on disk.
@@ -413,7 +424,7 @@ Follow these steps for every release:
    the upload commands do not do that. Then push the tag:
 
    ```bash
-   git push origin v3.5.4-481
+   git push origin v3.5.4-482
    ```
 
 ### App Store Connect and TestFlight uploads
