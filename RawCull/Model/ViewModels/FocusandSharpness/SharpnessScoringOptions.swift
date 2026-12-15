@@ -59,14 +59,6 @@ nonisolated enum SharpnessScoringQuality: String, CaseIterable, Codable, Identif
         }
     }
 
-    nonisolated var minimumThumbnailMaxPixelSize: Int {
-        switch self {
-        case .fast: 512
-        case .balanced: 768
-        case .highPrecision: 1024
-        }
-    }
-
     var maxConcurrentScoringTasks: Int {
         switch self {
         case .fast: 6
@@ -120,6 +112,9 @@ enum SharpnessScoringSizeOption: Int, CaseIterable, Identifiable {
     case px1536 = 1536
     case px2048 = 2048
 
+    /// Default and minimum. Below this, near-equal frames in a burst change order:
+    /// about half of the high-confidence picks at 512 px differed at 2048 px.
+    nonisolated static let minimumPixelSize = SharpnessScoringSizeOption.px1024.rawValue
     nonisolated static let highPrecisionDefaultPixelSize = SharpnessScoringSizeOption.px2048.rawValue
     nonisolated static let maximumPixelSize = SharpnessScoringSizeOption.px2048.rawValue
 
@@ -135,8 +130,8 @@ enum SharpnessScoringSizeOption: Int, CaseIterable, Identifiable {
         }
     }
 
-    nonisolated static func normalizedPixelSize(_ value: Int, for quality: SharpnessScoringQuality) -> Int {
+    nonisolated static func normalizedPixelSize(_ value: Int) -> Int {
         guard value > 0 else { return maximumPixelSize }
-        return min(max(value, quality.minimumThumbnailMaxPixelSize), maximumPixelSize)
+        return min(max(value, minimumPixelSize), maximumPixelSize)
     }
 }

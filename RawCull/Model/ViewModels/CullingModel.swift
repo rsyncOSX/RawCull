@@ -118,6 +118,7 @@ final class CullingModel {
         if let index = savedFiles.firstIndex(where: { $0.catalog == catalog }) {
             savedFiles[index].filerecords = []
             savedFiles[index].burstWinnerOverrides = []
+            savedFiles[index].burstReviewStates = []
             scheduleSave()
         }
     }
@@ -283,6 +284,45 @@ final class CullingModel {
         guard pruned.count != original.count else { return }
         savedFiles[index].burstWinnerOverrides = pruned
         scheduleSave()
+    }
+
+    // MARK: - Burst review marks
+
+    /// The saved marks of a catalog, or nil when none were ever saved here.
+    func burstReviewStates(in catalog: URL) -> [BurstReviewStateSnapshot]? {
+        savedFiles.first(where: { $0.catalog == catalog })?.burstReviewStates
+    }
+
+    /// Set the marks of the given bursts; `.none` removes one. Marks of bursts not in
+    /// `states` are kept, so they return when the grouping that made them does.
+    func updateBurstReviewStates(_ states: [BurstGroupSignature: BurstReviewState], in catalog: URL) {
+        Logger.process.debugMessageOnly("CullingModel.updateBurstReviewStates()")
+        guard canMutate else { return }
+        let saved = burstReviewStates(in: catalog)
+        let previous = BurstReviewStateMapping.savedStates(saved ?? [])
+        let updated = previous.merging(states) { _, new in new }.filter { $0.value != .none }
+        guard updated != previous else { return }
+
+        let index = ensureCatalog(catalog, dateStart: Date().en_string_from_date())
+        savedFiles[index].burstReviewStates = updated
+            .map { BurstReviewStateSnapshot(signature: $0.key, state: $0.value) }
+            .sorted { $0.signature.memberKeys.lexicographicallyPrecedes($1.signature.memberKeys) }
+        scheduleSave()
+    }
+
+    /// Move marks that only exist in the burst cache here, before the cache is deleted.
+    /// Returns false when they could not be saved, so the caller keeps the cache.
+    func importBurstReviewStates(from cache: BurstAnalysisCache) async -> Bool {
+        let cached = await cache.savedReviewStates()
+        guard !cached.isEmpty else { return true }
+        guard await ensureLoaded() else { return false }
+        for entry in cached {
+            let catalog = savedFiles.compactMap(\.catalog).first { $0.path == entry.catalogPath }
+                ?? URL(fileURLWithPath: entry.catalogPath, isDirectory: true)
+            guard burstReviewStates(in: catalog) == nil else { continue }
+            updateBurstReviewStates(BurstReviewStateMapping.savedStates(entry.states), in: catalog)
+        }
+        return await flushPersistence()
     }
 
     nonisolated static func canonicalMemberNames(_ names: [String]) -> [String] {

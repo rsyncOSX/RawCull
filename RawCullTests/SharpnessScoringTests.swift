@@ -103,14 +103,16 @@ struct SharpnessScoringTests {
     @MainActor
     func `scoring quality maps to compute cost and precision config`() {
         let model = SharpnessScoringModel()
+        #expect(model.thumbnailMaxPixelSize == 1024)
+        // A smaller size saved by an earlier version is raised to the minimum.
         model.thumbnailMaxPixelSize = 512
 
         model.scoringQuality = .fast
-        #expect(model.effectiveThumbnailMaxPixelSize == 512)
+        #expect(model.effectiveThumbnailMaxPixelSize == 1024)
         #expect(model.effectiveFocusConfig.fineDetailBlendWeight == 0)
 
         model.scoringQuality = .balanced
-        #expect(model.effectiveThumbnailMaxPixelSize == 768)
+        #expect(model.effectiveThumbnailMaxPixelSize == 1024)
         #expect(model.effectiveFocusConfig.fineDetailBlendWeight == 0.25)
 
         model.scoringQuality = .highPrecision

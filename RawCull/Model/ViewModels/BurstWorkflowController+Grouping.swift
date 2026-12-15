@@ -115,6 +115,11 @@ extension BurstWorkflowController {
 
         await prepareForFullCatalogReindex()
         guard isCurrentBurstCatalogPreparation(preparationGeneration) else { return }
+        if ratings.cullingModel.burstReviewStates(in: catalog) == nil {
+            let cached = await burstAnalysisCoordinator.cachedReviewStates(catalog: catalog)
+            ratings.cullingModel.updateBurstReviewStates(BurstReviewStateMapping.savedStates(cached), in: catalog)
+            guard isCurrentBurstCatalogPreparation(preparationGeneration) else { return }
+        }
         await burstAnalysisCoordinator.deleteCache(catalog: catalog)
         await similarityFeature.hydrateBurstArtifacts(self.catalog.files)
         guard isCurrentBurstCatalogPreparation(preparationGeneration) else { return }
@@ -224,9 +229,9 @@ extension BurstWorkflowController {
             ?? burstAnalysisTargetFiles
         guard !sorted.isEmpty, !Task.isCancelled else { return }
 
-        let savedStatesBySignature = Dictionary(
-            uniqueKeysWithValues: reviewStateSnapshots(catalog: catalog, files: sorted)
-                .map { ($0.signature, $0.state) },
+        let savedStatesBySignature = BurstReviewStateMapping.savedStates(
+            ratings.cullingModel.burstReviewStates(in: catalog)
+                ?? reviewStateSnapshots(catalog: catalog, files: sorted),
         )
         await similarityModel.groupBursts(files: sorted)
         guard !Task.isCancelled, self.catalog.selectedSource?.url == catalog else { return }
@@ -257,7 +262,9 @@ extension BurstWorkflowController {
             || burstAnalysisProgress.isRunning
     }
 
-    /// Rate the recommended frame in `groupFiles` at ★★★ and reject all others.
+    /// Rate the recommended frame in `groupFiles` at ★★★ and leave the others as they are.
+    /// The recommendation is only the sharpest frame, often by a few percent, so it is
+    /// no reason to reject the rest.
     func keepBestInGroup(from groupFiles: [FileItem]) {
         Logger.process.debugMessageOnly("BurstWorkflowController.keepBestInGroup()")
         guard !groupFiles.isEmpty else { return }
@@ -268,16 +275,12 @@ extension BurstWorkflowController {
             .flatMap { id in groupFiles.first { $0.id == id } }
             ?? Self.sharpestFile(in: groupFiles, scores: sharpnessModel.scores)
             ?? groupFiles[0]
-        let others = groupFiles.filter { $0.id != best.id }
         captureUndo(groupID: groupID, files: groupFiles)
         host.updateRating(for: best, rating: 3)
-        if !others.isEmpty {
-            host.updateRating(for: others, rating: -1)
-        }
         markDecisionApplied(groupID: groupID)
     }
 
-    /// Rate the recommended frame at ★★★, second best at ★★, and reject others.
+    /// Rate the recommended frame at ★★★, second best at ★★, and leave the others as they are.
     func keepTopTwoInGroup(from groupFiles: [FileItem]) {
         Logger.process.debugMessageOnly("BurstWorkflowController.keepTopTwoInGroup()")
         guard !groupFiles.isEmpty else { return }
@@ -287,7 +290,6 @@ extension BurstWorkflowController {
         let rankedIDs = result?.candidates.map(\.fileID) ?? groupFiles
             .sorted { (sharpnessModel.scores[$0.id] ?? 0) > (sharpnessModel.scores[$1.id] ?? 0) }
             .map(\.id)
-        let top = Set(rankedIDs.prefix(2))
         captureUndo(groupID: groupID, files: groupFiles)
         if let firstID = rankedIDs.first, let first = groupFiles.first(where: { $0.id == firstID }) {
             host.updateRating(for: first, rating: 3)
@@ -295,10 +297,6 @@ extension BurstWorkflowController {
         if rankedIDs.count > 1,
            let second = groupFiles.first(where: { $0.id == rankedIDs[1] }) {
             host.updateRating(for: second, rating: 2)
-        }
-        let others = groupFiles.filter { !top.contains($0.id) }
-        if !others.isEmpty {
-            host.updateRating(for: others, rating: -1)
         }
         markDecisionApplied(groupID: groupID)
     }
@@ -636,7 +634,24 @@ extension BurstWorkflowController {
         }
     }
 
+    /// Save the marks of every current burst with the ratings, where clearing the burst
+    /// cache can't remove them and a failed save is reported and retried.
+    private func saveReviewMarks(_ states: [Int: BurstReviewState], groups: [BurstGroup], catalog: URL) {
+        ratings.cullingModel.updateBurstReviewStates(
+            BurstReviewStateMapping.liveStates(
+                states: states,
+                groups: groups,
+                files: self.catalog.files,
+                catalog: catalog,
+            ),
+            in: catalog,
+        )
+    }
+
     private func persistBurstReviewStates() {
+        if let catalog = catalog.selectedSource?.url {
+            saveReviewMarks(burstReviewStates, groups: similarityModel.burstGrouping.burstGroups, catalog: catalog)
+        }
         guard let context = completedBurstAnalysisContext,
               catalog.selectedSource?.url == context.catalog,
               burstAnalysisGeneration == context.generation,
@@ -658,7 +673,24 @@ extension BurstWorkflowController {
         _ result: BurstAnalysisPipelineResult,
         request: BurstAnalysisPipelineRequest,
     ) -> BurstAnalysisPipelineResult {
-        burstReviewSession.applyAnalysis(rankings: result.rankings, restoredReviewStates: result.restoredReviewStates)
+        // Saved marks win over the cache's copy. Marks from before they were saved
+        // with the ratings exist only in the cache, so save them now.
+        var states = result.restoredReviewStates
+        var rankings = result.rankings
+        if let saved = ratings.cullingModel.burstReviewStates(in: request.catalogIdentity) {
+            states = BurstReviewStateMapping.restore(
+                snapshots: saved,
+                groups: result.groups,
+                files: request.orderedFiles,
+                catalog: request.catalogIdentity,
+            )
+            for index in rankings.indices {
+                rankings[index].reviewState = states[rankings[index].groupID] ?? .none
+            }
+        } else {
+            saveReviewMarks(states, groups: result.groups, catalog: request.catalogIdentity)
+        }
+        burstReviewSession.applyAnalysis(rankings: rankings, restoredReviewStates: states)
         applyManualWinnerOverrides(files: request.orderedFiles)
         completedBurstAnalysisContext = makeCompletedBurstAnalysisContext(
             catalog: request.catalogIdentity,

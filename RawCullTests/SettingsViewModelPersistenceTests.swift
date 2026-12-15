@@ -152,6 +152,23 @@ extension ConcurrencyTests {
             #expect(settings.focusMaskFeatherRadius == 0.0)
         }
 
+        @Test(arguments: [nil, 512, 768])
+        @MainActor
+        func `missing and smaller scoring sizes load as 1024 px`(saved: Int?) async throws {
+            let url = makeIsolatedSettingsURL()
+            defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+            await SettingsViewModel(settingsFileURL: url, loadOnInit: false).saveSettings()
+            var json = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+            json["scoringThumbnailMaxPixelSize"] = saved
+
+            let settings = try JSONDecoder().decode(
+                SavedSettings.self,
+                from: JSONSerialization.data(withJSONObject: json),
+            )
+
+            #expect(settings.scoringThumbnailMaxPixelSize == 1024)
+        }
+
         @Test
         @MainActor
         func `save writes normalized settings`() async throws {

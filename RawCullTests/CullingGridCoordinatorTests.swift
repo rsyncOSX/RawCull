@@ -173,6 +173,41 @@ struct CullingGridCoordinatorTests {
         #expect(model.burstWorkflow.burstReviewStates[1] == .decisionApplied)
     }
 
+    @Test
+    func `keep best and keep top two rate only their picks and can be undone`() {
+        let model = makeRawCullViewModel()
+        let files = ["best.ARW", "unrated.ARW", "starred.ARW", "rejected.ARW"].map { makeGridTestFile($0) }
+        let ids = files.map(\.id)
+        model.catalog.selectedSource = ARWSourceCatalog(name: "Catalog", url: URL(filePath: "/test"))
+        model.catalog.files = files
+        model.culling.updateRating(for: files[2], rating: 4)
+        model.culling.updateRating(for: files[3], rating: -1)
+        model.similarityModel.burstGrouping.burstGroups = [BurstGroup(id: 1, fileIDs: ids)]
+        model.similarityModel.burstGrouping.burstGroupLookup = Dictionary(uniqueKeysWithValues: ids.map { ($0, 1) })
+        model.sharpnessModel.scores = [ids[0]: 0.7]
+        var result = makeBurstResult(groupID: 1, fileIDs: ids, recommendedFileID: ids[0])
+        result.candidates = ids.map { id in
+            var candidate = result.candidates[0]
+            candidate.fileID = id
+            return candidate
+        }
+        model.burstWorkflow.burstReviewSession.replaceRankings([1: result])
+        let ratings = { files.map { model.ratings.cullingModel.rating(for: $0.name, in: URL(filePath: "/test")) } }
+
+        model.burstWorkflow.keepBestInGroup(from: files)
+        #expect(ratings() == [3, nil, 4, -1])
+        #expect(model.burstWorkflow.burstReviewStates[1] == .decisionApplied)
+
+        model.burstWorkflow.undoLastBurstAction()
+        #expect(ratings() == [nil, nil, 4, -1])
+
+        model.burstWorkflow.keepTopTwoInGroup(from: files)
+        #expect(ratings() == [3, 2, 4, -1])
+
+        model.burstWorkflow.undoLastBurstAction()
+        #expect(ratings() == [nil, nil, 4, -1])
+    }
+
     @Test func `thumbnail workspace follows the current catalog across view switches`() {
         let viewModel = makeRawCullViewModel()
         #expect(!viewModel.navigation.canShowThumbnailWorkspace)

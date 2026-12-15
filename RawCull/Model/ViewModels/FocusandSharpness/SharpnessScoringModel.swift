@@ -38,7 +38,7 @@ final class SharpnessScoringModel {
     var scoringSource: SharpnessScoringSource = .embeddedPreview
 
     var focusMaskModel = FocusMaskModel()
-    var thumbnailMaxPixelSize: Int = 512
+    var thumbnailMaxPixelSize: Int = SharpnessScoringSizeOption.minimumPixelSize
     var scoringProgress: Int = 0
     var scoringTotal: Int = 0
     var scoringEstimatedSeconds: Int = 0
@@ -69,7 +69,7 @@ final class SharpnessScoringModel {
     }
 
     var effectiveThumbnailMaxPixelSize: Int {
-        SharpnessScoringSizeOption.normalizedPixelSize(thumbnailMaxPixelSize, for: scoringQuality)
+        SharpnessScoringSizeOption.normalizedPixelSize(thumbnailMaxPixelSize)
     }
 
     var scoringSignature: SharpnessScoringSignature {
