@@ -285,8 +285,8 @@ private struct ShortcutSection: Identifiable {
         tint: .orange,
         shortcuts: [
             ShortcutRow(["Return"], "Open the selected burst for comparison"),
-            ShortcutRow(["B"], "Keep the best photo in the burst"),
-            ShortcutRow(["2"], "Keep the top two photos in the burst"),
+            ShortcutRow(["B"], "Give the suggested photo three stars"),
+            ShortcutRow(["2"], "Give the top two photos three and two stars"),
             ShortcutRow(["U"], "Undo the last burst action"),
             ShortcutRow(["Esc"], "Leave burst grouping")
         ],
@@ -340,7 +340,7 @@ private struct ShortcutSection: Identifiable {
         symbol: "rectangle.split.2x1",
         tint: .pink,
         shortcuts: manualComparison.shortcuts + [
-            ShortcutRow(["B"], "Keep the best photo in the burst"),
+            ShortcutRow(["B"], "Give the suggested photo three stars"),
             ShortcutRow(["Esc"], "Return to the burst group")
         ],
     )

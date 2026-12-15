@@ -11,7 +11,7 @@ struct BurstGroupsHomeHeader: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Burst Groups")
                     .font(.system(size: 34, weight: .bold))
-                Text("Find the strongest frame from every sequence.")
+                Text("Find the sharpest frames in every sequence.")
                     .font(.title3)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

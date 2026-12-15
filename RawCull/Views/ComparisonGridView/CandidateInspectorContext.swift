@@ -92,7 +92,7 @@ struct CandidateInspectorContext {
     var file: FileItem
     var candidate: BurstCandidateScore
     var rank: Int
-    var confidence: BurstDecisionConfidence
+    var confidenceTitle: String
     var rating: Int
     var saliencyLabel: String?
     var sharpnessScore: Float?
@@ -138,7 +138,9 @@ struct CandidateInspectorContext {
             file: selectedFile,
             candidate: candidate,
             rank: candidateIndex + 1,
-            confidence: result.confidence,
+            confidenceTitle: BurstGroupPresentation.confidenceTitle(
+                result.confidence, isSharpest: BurstGroupPresentation.topRankedIsSharpest(in: result),
+            ),
             rating: rating,
             saliencyLabel: saliencyInfo[selectedFile.id]?.subjectLabel,
             sharpnessScore: sharpnessScores[selectedFile.id],

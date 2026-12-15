@@ -17,7 +17,7 @@ struct BurstRecommendationExplanationTests {
 
     @Test func `medium confidence states the lead, one caution and the limit`() {
         #expect(explain(Fixture.a) == [
-            "Sharpest frame; Best Frame score 9 points ahead of DSC07119.ARW.",
+            "Sharpest frame; ranking score 9 points ahead of DSC07119.ARW.",
             "Review recommended: top two are close.",
             "Sharpness is measured around the AF point, not on this Close-up region.",
         ])
@@ -26,7 +26,7 @@ struct BurstRecommendationExplanationTests {
     @Test func `high confidence without cautions has no caution line`() {
         let lines = explain(Fixture.a, in: Fixture.result(confidence: .high, cautions: []))
         #expect(lines.count == 2)
-        #expect(lines.first == "Sharpest frame; Best Frame score 9 points ahead of DSC07119.ARW.")
+        #expect(lines.first == "Sharpest frame; ranking score 9 points ahead of DSC07119.ARW.")
     }
 
     @Test func `low confidence shows only the first caution`() {
@@ -39,7 +39,7 @@ struct BurstRecommendationExplanationTests {
             Fixture.candidate(Fixture.a, overall: 0.861, sharpness: 1.0, relative: 1.0),
             Fixture.candidate(Fixture.b, overall: 0.859, sharpness: 0.99, relative: 0.9),
         ])
-        #expect(explain(Fixture.a, in: result).first == "Sharpest frame; Best Frame score less than 1 point ahead of DSC07119.ARW.")
+        #expect(explain(Fixture.a, in: result).first == "Sharpest frame; ranking score less than 1 point ahead of DSC07119.ARW.")
     }
 
     @Test func `leader that is not the sharpest names the sharper frame`() {
@@ -48,14 +48,14 @@ struct BurstRecommendationExplanationTests {
             Fixture.candidate(Fixture.b, overall: 0.75, sharpness: 1.0, relative: 1.0),
         ])
         #expect(explain(Fixture.a, in: result).first
-            == "Best Frame score 5 points ahead of DSC07119.ARW; DSC07119.ARW measures sharper.")
+            == "Ranking score 5 points ahead of DSC07119.ARW; DSC07119.ARW measures sharper.")
         #expect(explain(Fixture.b, in: result).first
-            == "Best Frame score 5 points behind DSC07124.ARW, though it measures sharper.")
+            == "Ranking score 5 points behind DSC07124.ARW, though it measures sharper.")
     }
 
     @Test func `second best gets a one-line contrast and the limit`() {
         #expect(explain(Fixture.b) == [
-            "Best Frame score 9 points behind DSC07124.ARW.",
+            "Ranking score 9 points behind DSC07124.ARW.",
             "Sharpness is measured around the AF point, not on this Close-up region.",
         ])
     }
@@ -67,7 +67,7 @@ struct BurstRecommendationExplanationTests {
     @Test func `manual override says your pick and names the ranking's pick`() {
         let result = Fixture.result(reviewState: .manualWinnerOverride, recommended: Fixture.b, secondBest: Fixture.a)
         #expect(explain(Fixture.b, in: result).first == "Your pick. The ranking put DSC07124.ARW first, 9 points higher.")
-        #expect(explain(Fixture.a, in: result).first == "Ranked first by Best Frame score; you picked DSC07119.ARW.")
+        #expect(explain(Fixture.a, in: result).first == "Ranked first by ranking score; you picked DSC07119.ARW.")
         #expect(explain(Fixture.c, in: result).isEmpty)
     }
 

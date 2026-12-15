@@ -31,7 +31,7 @@ struct BurstEvidenceShelf: View {
                 VStack(alignment: .trailing, spacing: 3) {
                     scoreRow("Normalized sharpness", value: sharpness)
                         .help("Measured sharpness scaled to the maximum used by the ranking.")
-                    scoreRow("Best Frame score", value: overallScore)
+                    scoreRow("Ranking score", value: overallScore)
                         .help("Weighted score using sharpness, focus-point availability, subject saliency, and capture metadata.")
                 }
                 .frame(minWidth: 108)

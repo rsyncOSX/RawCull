@@ -98,13 +98,15 @@ within a burst:
 - **Burst views** order each burst's frames by sharpness. The grid and the loupe view
   sort only by name or by similarity; they never sort by sharpness.
 - **Sharpness** in the info panel's Culling section is the frame's score relative to the
-  sharpest frame in its burst, for example `Good · 78 % of burst best`. In a burst where
+  sharpest frame in its burst, for example `Good · 78 % of burst’s sharpest`. In a burst where
   every frame is soft, the best of them still reads as sharp. Frames outside a burst
   show the raw focus ratio instead.
-- **Best frame** in each burst uses the same score, normalised by that burst's best frame.
-  It means the sharpest frame, not the best photograph. In a burst with high confidence,
-  **B** gives it three stars and **2** also gives the second frame two. Neither changes
-  the other frames, and **U** undoes the last one.
+- **Sharpest** marks the recommended frame when it leads its burst clearly. It names what
+  was measured, not the best photograph. Smaller leads show **Suggested** or **Check
+  frame**. The **Ranking** order also weighs focus point, subject and exposure. In a
+  **Clearly sharpest** burst, **B** gives the recommended frame three stars and **2**
+  also gives the second frame two. Neither changes the other frames, and **U** undoes
+  the last one.
 
 Scoring uses a preview of 1024 px or more; **Scoring Parameters** also offers 1536 and
 2048 px. Build 482 and earlier used 512 px by default, where near-equal frames easily

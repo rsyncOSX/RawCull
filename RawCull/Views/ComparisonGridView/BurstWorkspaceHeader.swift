@@ -21,8 +21,10 @@ struct BurstWorkspaceHeader: View {
         if let count = similarityFeature.burstGroups.first(where: { $0.id == groupID })?.fileIDs.count {
             details.append(String(localized: "\(count) frames"))
         }
-        if let confidence = burstWorkflow.burstAnalysisResult(for: groupID)?.confidence {
-            details.append(BurstCloseUpEvidencePresenter.confidenceText(confidence))
+        if let result = burstWorkflow.burstAnalysisResult(for: groupID) {
+            details.append(BurstCloseUpEvidencePresenter.confidenceText(
+                result.confidence, isSharpest: BurstGroupPresentation.topRankedIsSharpest(in: result),
+            ))
         }
         details.append(openPosition)
         return details
@@ -62,7 +64,7 @@ struct BurstWorkspaceHeader: View {
 
             if groupID != -1 {
                 Picker(selection: $sortBySharpness) {
-                    Text("Best frame").tag(false)
+                    Text("Ranking").tag(false)
                     Text("Sharpness").tag(true)
                 } label: {
                     Text("Sort burst")
@@ -71,7 +73,7 @@ struct BurstWorkspaceHeader: View {
                 .controlSize(.small)
                 .frame(width: 290)
                 .fixedSize(horizontal: false, vertical: true)
-                .help("Change the display order. Sharpness orders frames by focus around the AF point, else the subject, strongest first.")
+                .help("Change the display order. Ranking also weighs focus point, subject and exposure. Sharpness orders frames by focus around the AF point, else the subject, sharpest first.")
             }
 
             BurstAssessmentButton(

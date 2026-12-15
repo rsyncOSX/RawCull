@@ -259,7 +259,7 @@ struct ScanStatsSheetView: View {
     private var burstLabelGuideRows: [(label: String, description: String)] {
         [
             // ("Burst N", "The numbered burst group currently open for review."),
-            ("High confidence", "RawCull found a clear best frame and one-click culling is safe."),
+            ("Clearly sharpest", "One frame leads the ranking clearly. B gives it three stars. It may not be the best photo."),
             ("Review recommended", "RawCull suggests a frame, but the group should be inspected."),
             ("Low confidence", "RawCull cannot choose safely; manual review is needed."),
             ("Evidence", "Reasons RawCull favors the suggested frame."),
@@ -269,8 +269,8 @@ struct ScanStatsSheetView: View {
             ("Deferred", "You postponed the group for later."),
             ("Manual winner", "Your selected winner overrides the automatic pick."),
             ("Applied", "A burst culling action has already been applied."),
-            ("Best / Suggested / Check frame", "Recommendation badges for automatic picks."),
-            ("Manual / Auto best", "Manual choice and original automatic best badges."),
+            ("Sharpest / Suggested / Check frame", "Recommendation badges for automatic picks."),
+            ("Manual / Ranked first", "Manual choice and the original automatic pick."),
             ("Keeper / Top 2 / Rejected", "Culling outcomes applied to burst frames."),
             ("Subject labels", "Saliency hints such as person when a subject is classified.")
         ]

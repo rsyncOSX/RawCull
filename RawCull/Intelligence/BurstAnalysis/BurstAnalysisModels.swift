@@ -131,7 +131,7 @@ struct BurstGroupPresentation: Equatable {
 
         switch result.confidence {
         case .high:
-            return "Best"
+            return topRankedIsSharpest(in: result) ? "Sharpest" : "Suggested"
 
         case .medium:
             return "Suggested"
@@ -139,6 +139,22 @@ struct BurstGroupPresentation: Equatable {
         case .low:
             return "Check frame"
         }
+    }
+
+    /// The ranking also weighs focus point, subject and exposure, so its first frame
+    /// is nearly always, but not by definition, the sharpest one.
+    nonisolated static func topRankedIsSharpest(in result: BurstAnalysisResult) -> Bool {
+        guard let pick = result.candidates.first else { return false }
+        return result.candidates.allSatisfy { $0.sharpnessComponent <= pick.sharpnessComponent }
+    }
+
+    /// High confidence is a clear lead in the score, not a judgement that the
+    /// photograph is the best one, so it is named for what was measured.
+    nonisolated static func confidenceTitle(
+        _ confidence: BurstDecisionConfidence, isSharpest: Bool = true,
+    ) -> String {
+        guard confidence == .high else { return confidence.title }
+        return isSharpest ? "Clearly sharpest" : "Clear lead"
     }
 }
 

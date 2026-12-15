@@ -362,7 +362,7 @@ struct AIAssessmentFilmstrip: View {
             .fixedSize(horizontal: false, vertical: true)
 
             VStack(alignment: .trailing, spacing: 8) {
-                Toggle("Sort by Best Frame rank", isOn: $sortByRank)
+                Toggle("Sort by burst ranking", isOn: $sortByRank)
                     .toggleStyle(.checkbox)
                 Button(action: reset) {
                     Label("Reset to saved pair", systemImage: "arrow.counterclockwise")
@@ -408,7 +408,7 @@ private struct AIAssessmentFilmstripItem: View {
                 .buttonStyle(.plain)
             }
             if let rank = frame.rank {
-                Text("Best Frame #\(rank)").foregroundStyle(.secondary)
+                Text("Ranked #\(rank)").foregroundStyle(.secondary)
             }
             HStack(spacing: 6) {
                 if file == nil, let score = marks.aiScore {

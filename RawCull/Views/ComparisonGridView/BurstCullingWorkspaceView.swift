@@ -436,7 +436,7 @@ struct BurstCullingWorkspaceView: View {
         if peopleProgress > 0 {
             String(localized: "Checking faces \(peopleProgress) of \(peopleRequest?.urls.count ?? 0)…")
         } else if peopleCandidate != nil {
-            String(localized: "Restore Best Frame Order")
+            String(localized: "Restore Ranked Order")
         } else {
             String(localized: "Apply People Ranking")
         }
@@ -447,9 +447,9 @@ struct BurstCullingWorkspaceView: View {
             return String(localized: "Use for bursts with the same person in every frame. Frames with closed eyes move last.")
         }
         if closedEyeFrameCount > 0 {
-            return String(localized: "Return to the original Best Frame order. People Ranking moved \(closedEyeFrameCount) frames with closed eyes last.")
+            return String(localized: "Return to the original ranked order. People Ranking moved \(closedEyeFrameCount) frames with closed eyes last.")
         }
-        return String(localized: "Return to the original Best Frame order.")
+        return String(localized: "Return to the original ranked order.")
     }
 
     private var canTogglePeopleRanking: Bool {

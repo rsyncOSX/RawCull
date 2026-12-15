@@ -10,7 +10,7 @@ struct CandidateInspectorView: View {
                     LabeledContent("File", value: context.file.name)
                     LabeledContent("Rank", value: "#\(context.rank)")
                     LabeledContent("Overall Score", value: percent(context.candidate.overallScore))
-                    LabeledContent("Confidence", value: context.confidence.title)
+                    LabeledContent("Confidence", value: context.confidenceTitle)
                     LabeledContent("Rating", value: ratingTitle(context.rating))
                     if let saliencyLabel = context.saliencyLabel {
                         LabeledContent("Subject", value: saliencyLabel)
@@ -224,7 +224,7 @@ private struct CandidateRankRowView: View {
                     if row.isManualWinner {
                         rankBadge("Manual", color: .orange)
                     } else if row.isRecommended {
-                        rankBadge("Best", color: .green)
+                        rankBadge("Suggested", color: .green)
                     } else if row.isSecondBest {
                         rankBadge("2nd", color: .blue)
                     }

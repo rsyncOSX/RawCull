@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Names each method's best frame when the AI disagrees with the measured picks.
+/// Names each method's pick when the AI disagrees with the measured picks.
 /// Shows nothing while the AI has no clear leader or every method agrees.
 /// `trailing` (the burst map) sits on the right and keeps the bar shown.
 struct BurstFramePicksBar<Trailing: View>: View {
@@ -13,7 +13,7 @@ struct BurstFramePicksBar<Trailing: View>: View {
         if showsPicks || showsTrailing {
             HStack(spacing: 14) {
                 if showsPicks {
-                    Label("Best frame differs", systemImage: "arrow.triangle.branch")
+                    Label("Picks differ", systemImage: "arrow.triangle.branch")
                         .foregroundStyle(.secondary)
                     ForEach(picks) { pick in
                         Button(action: pick.select) {
@@ -45,7 +45,7 @@ struct BurstFramePicksBar<Trailing: View>: View {
     private static func title(_ kind: BurstFramePick.Kind) -> LocalizedStringResource {
         switch kind {
         case .aiTop: "AI top score"
-        case .suggested: "Best Frame"
+        case .suggested: "Ranked first"
         case .sharpest: "Sharpest"
         }
     }

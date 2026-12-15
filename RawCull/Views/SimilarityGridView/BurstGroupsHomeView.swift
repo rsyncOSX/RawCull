@@ -145,7 +145,7 @@ struct BurstGroupsHomeView: View {
             Text("Review data").font(.subheadline.weight(.semibold))
             BurstDataStatusRow(
                 title: "Sharpness",
-                detail: "Ranks the strongest frames.",
+                detail: "Ranks frames by sharpness.",
                 count: files.count { sharpness.scores[$0.id] != nil },
                 total: files.count,
                 isRunning: sharpness.isScoring || sharpness.isCalibratingSharpnessScoring,
