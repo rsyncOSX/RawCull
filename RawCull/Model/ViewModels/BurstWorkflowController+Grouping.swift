@@ -257,7 +257,9 @@ extension BurstWorkflowController {
             || burstAnalysisProgress.isRunning
     }
 
-    /// Rate the recommended frame in `groupFiles` at ★★★ and reject all others.
+    /// Rate the recommended frame in `groupFiles` at ★★★ and leave the others as they are.
+    /// The recommendation is only the sharpest frame, often by a few percent, so it is
+    /// no reason to reject the rest.
     func keepBestInGroup(from groupFiles: [FileItem]) {
         Logger.process.debugMessageOnly("BurstWorkflowController.keepBestInGroup()")
         guard !groupFiles.isEmpty else { return }
@@ -268,16 +270,12 @@ extension BurstWorkflowController {
             .flatMap { id in groupFiles.first { $0.id == id } }
             ?? Self.sharpestFile(in: groupFiles, scores: sharpnessModel.scores)
             ?? groupFiles[0]
-        let others = groupFiles.filter { $0.id != best.id }
         captureUndo(groupID: groupID, files: groupFiles)
         host.updateRating(for: best, rating: 3)
-        if !others.isEmpty {
-            host.updateRating(for: others, rating: -1)
-        }
         markDecisionApplied(groupID: groupID)
     }
 
-    /// Rate the recommended frame at ★★★, second best at ★★, and reject others.
+    /// Rate the recommended frame at ★★★, second best at ★★, and leave the others as they are.
     func keepTopTwoInGroup(from groupFiles: [FileItem]) {
         Logger.process.debugMessageOnly("BurstWorkflowController.keepTopTwoInGroup()")
         guard !groupFiles.isEmpty else { return }
@@ -287,7 +285,6 @@ extension BurstWorkflowController {
         let rankedIDs = result?.candidates.map(\.fileID) ?? groupFiles
             .sorted { (sharpnessModel.scores[$0.id] ?? 0) > (sharpnessModel.scores[$1.id] ?? 0) }
             .map(\.id)
-        let top = Set(rankedIDs.prefix(2))
         captureUndo(groupID: groupID, files: groupFiles)
         if let firstID = rankedIDs.first, let first = groupFiles.first(where: { $0.id == firstID }) {
             host.updateRating(for: first, rating: 3)
@@ -295,10 +292,6 @@ extension BurstWorkflowController {
         if rankedIDs.count > 1,
            let second = groupFiles.first(where: { $0.id == rankedIDs[1] }) {
             host.updateRating(for: second, rating: 2)
-        }
-        let others = groupFiles.filter { !top.contains($0.id) }
-        if !others.isEmpty {
-            host.updateRating(for: others, rating: -1)
         }
         markDecisionApplied(groupID: groupID)
     }
