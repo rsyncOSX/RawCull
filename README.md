@@ -1,6 +1,6 @@
 # RawCull
 
-Current project version: **3.5.4**. Build **482**.
+Current project version: **3.5.4**. Build **483**.
 
 **Cull faster. Keep the sharpest frame. Keep your photos private.**
 
@@ -102,10 +102,23 @@ within a burst:
   every frame is soft, the best of them still reads as sharp. Frames outside a burst
   show the raw focus ratio instead.
 - **Best frame** in each burst uses the same score, normalised by that burst's best frame.
+  It means the sharpest frame, not the best photograph. In a burst with high confidence,
+  **B** gives it three stars and **2** also gives the second frame two. Neither changes
+  the other frames, and **U** undoes the last one.
+
+Scoring uses a preview of 1024 px or more; **Scoring Parameters** also offers 1536 and
+2048 px. Build 482 and earlier used 512 px by default, where near-equal frames easily
+changed places, so catalogs scored before build 483 are scored again once.
 
 A burst with a featureless subject area (fog, plain sky) has no measurable focus and its
 frames score 0. The histogram in the info panel describes exposure only and plays no
 part in sharpness scoring.
+
+## Review marks
+
+Reviewed and deferred bursts are saved with the ratings. They survive **Delete Cache**
+and reindexing, and a failed save is reported and can be retried. A mark belongs to an
+exact set of frames, so a burst that gains or loses a frame is open again.
 
 ## XMP ratings
 
@@ -358,7 +371,7 @@ Follow these steps for every release:
    local until step 5, so you can move it if a fix is needed.
 
    ```bash
-   git tag -a v3.5.4-482 -m "RawCull 3.5.4 (482)"
+   git tag -a v3.5.4-483 -m "RawCull 3.5.4 (483)"
    ```
 
    ```bash
@@ -424,7 +437,7 @@ Follow these steps for every release:
    the upload commands do not do that. Then push the tag:
 
    ```bash
-   git push origin v3.5.4-482
+   git push origin v3.5.4-483
    ```
 
 ### App Store Connect and TestFlight uploads
