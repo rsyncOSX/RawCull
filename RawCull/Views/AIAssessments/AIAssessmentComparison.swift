@@ -418,7 +418,7 @@ private struct AIAssessmentFrameHeader: View {
                 HStack {
                     Text(role)
                     if let rank = frame.rank {
-                        Text("Best Frame #\(rank)")
+                        Text("Ranked #\(rank)")
                     }
                 }
                 .font(.caption)

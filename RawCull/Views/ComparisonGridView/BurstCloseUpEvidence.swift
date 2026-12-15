@@ -38,7 +38,7 @@ nonisolated enum BurstCloseUpEvidencePresenter {
             : "on the main subject area, or the frame centre if none was found"
         let sharpnessHelp = "Relative to the sharpest frame in this burst (100%). Measured \(region), "
             + "not on the Close-up region. \(evidence.sharpness.source)."
-        let rankText = evidence.rank.map { "Rank \($0) of \(evidence.burstSize) in the Best Frame order." } ?? ""
+        let rankText = evidence.rank.map { "Rank \($0) of \(evidence.burstSize) in the ranked order." } ?? ""
         return CloseUpFrameEvidence(
             badge: badge,
             badgeTone: tone,
@@ -110,16 +110,16 @@ nonisolated enum BurstCloseUpEvidencePresenter {
         if evidence.isUserPick { return ("Your pick", .manual) }
         if evidence.isManualOverride, evidence.isAlgorithmPick { return ("Ranked first", .neutral) }
         if evidence.isRecommended {
-            let level = confidence.map { " · \(confidenceText($0))" } ?? ""
+            let level = confidence.map { " · \(confidenceText($0, isSharpest: evidence.sharpnessRank == 1))" } ?? ""
             return ("★ Recommended\(level)", .recommended)
         }
-        if evidence.isSecondBest { return ("Second best", .secondary) }
+        if evidence.isSecondBest { return ("Ranked second", .secondary) }
         return (nil, .neutral)
     }
 
-    static func confidenceText(_ confidence: BurstDecisionConfidence) -> String {
+    static func confidenceText(_ confidence: BurstDecisionConfidence, isSharpest: Bool) -> String {
         switch confidence {
-        case .high: "High confidence"
+        case .high: BurstGroupPresentation.confidenceTitle(.high, isSharpest: isSharpest)
         case .medium: "Medium confidence"
         case .low: "Low confidence"
         }

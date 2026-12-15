@@ -122,7 +122,7 @@ struct BurstFrameEvidenceTests {
         #expect(Fixture.evidence(Fixture.a, stored: nil).sharpness.availability == .stale(reason: "Scoring settings unknown"))
     }
 
-    @Test func `missing score keeps the Best Frame score but not sharpness`() {
+    @Test func `missing score keeps the ranking score but not sharpness`() {
         let result = Fixture.result(candidates: [
             Fixture.candidate(Fixture.a, overall: 0.86, sharpness: 1.0, relative: nil),
             Fixture.candidate(Fixture.b, overall: 0.40, sharpness: 0, relative: nil, scored: false),
@@ -160,13 +160,31 @@ struct BurstFrameEvidenceTests {
         #expect(ranked.isAlgorithmPick && !ranked.isRecommended && !ranked.isSecondBest)
     }
 
+    @Test func `high confidence says sharpest only when the first frame measured sharpest`() {
+        let sharpest = Fixture.result(confidence: .high)
+        #expect(BurstGroupPresentation.recommendationBadge(for: sharpest.candidates[0], in: sharpest) == "Sharpest")
+        #expect(BurstCloseUpEvidencePresenter.badge(
+            Fixture.evidence(Fixture.a, in: sharpest), confidence: .high, isOtherBurst: false,
+        ).0 == "★ Recommended · Clearly sharpest")
+
+        let other = Fixture.result(confidence: .high, candidates: [
+            Fixture.candidate(Fixture.a, overall: 0.86, sharpness: 0.9, relative: 0.6),
+            Fixture.candidate(Fixture.b, overall: 0.70, sharpness: 1.0, relative: 1.0),
+        ])
+        #expect(BurstGroupPresentation.recommendationBadge(for: other.candidates[0], in: other) == "Suggested")
+        #expect(BurstCloseUpEvidencePresenter.badge(
+            Fixture.evidence(Fixture.a, in: other), confidence: .high, isOtherBurst: false,
+        ).0 == "★ Recommended · Clear lead")
+        #expect(BurstGroupPresentation.confidenceTitle(.low) == "Low confidence")
+    }
+
     @Test func `presenter keeps rows short and moves detail to help`() {
         let card = BurstCloseUpEvidencePresenter.frameEvidence(
             Fixture.evidence(Fixture.a), confidence: .medium, explanation: [], isOtherBurst: false,
             scoredWith: Fixture.signature, shownAsRAW: true,
         )
         #expect(card.badge == "★ Recommended · Medium confidence")
-        #expect(card.lines.map(\.title) == ["Sharpness", "Burst-relative", "Best Frame score", "AF point"])
+        #expect(card.lines.map(\.title) == ["Sharpness", "Burst-relative", "Ranking score", "AF point"])
         #expect(card.lines[0].displayText == "100% · AF area")
         #expect(card.lines[1].displayText == "100% · #1 of 3")
         #expect(card.lines[2].displayText == "86% · #1 · +9 pts")

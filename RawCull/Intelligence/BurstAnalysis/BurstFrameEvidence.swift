@@ -42,7 +42,7 @@ nonisolated struct BurstFrameEvidence: Equatable, Sendable {
     /// The burst the frame belongs to; nil for frames outside any analysed burst.
     let burstID: Int?
     let burstSize: Int
-    /// Position in the Best Frame order, 1-based.
+    /// Position in the ranked order, 1-based.
     var rank: Int?
     /// Position by sharpness among the frames with a score, 1-based.
     var sharpnessRank: Int?
@@ -58,7 +58,7 @@ nonisolated struct BurstFrameEvidence: Equatable, Sendable {
     var burstRelativeSharpness: Value
     var afPoint: Value
     var overall: Value
-    /// Best Frame score minus the runner-up's for the leader, minus the
+    /// Ranking score minus the runner-up's for the leader, minus the
     /// leader's for every other frame.
     var leadOverNext: Float?
     let reasons: [String]
@@ -152,7 +152,7 @@ nonisolated enum BurstFrameEvidenceBuilder {
                                           availability: relativeAvailability, source: source, region: region),
             afPoint: .init(title: "AF point", value: nil, availability: afAvailability,
                            source: "Camera metadata", region: hasAFPoint ? regionWithAF : ""),
-            overall: .init(title: "Best Frame score", value: candidate?.overallScore,
+            overall: .init(title: "Ranking score", value: candidate?.overallScore,
                            availability: overallAvailability, source: source,
                            region: "Sharpness, AF metadata, subject and exposure combined"),
             leadOverNext: lead,

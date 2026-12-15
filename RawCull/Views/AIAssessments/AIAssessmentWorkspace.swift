@@ -257,7 +257,7 @@ struct AIAssessmentWorkspace: View {
 
 func assessmentConfidence(_ confidence: String) -> LocalizedStringResource {
     switch confidence {
-    case "high": "High confidence"
+    case "high": "Clearly sharpest"
     case "medium": "Review recommended"
     case "low": "Low confidence"
     default: "Confidence unavailable"

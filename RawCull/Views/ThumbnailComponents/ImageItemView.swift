@@ -111,7 +111,7 @@ struct BurstCandidateBadgeView: View {
         }
         if analysis.reviewState == .manualWinnerOverride,
            analysis.candidates.first?.fileID == candidate.fileID {
-            return "Auto best"
+            return "Ranked first"
         }
         if analysis.recommendedFileID == candidate.fileID {
             return BurstGroupPresentation.recommendationBadge(for: candidate, in: analysis)

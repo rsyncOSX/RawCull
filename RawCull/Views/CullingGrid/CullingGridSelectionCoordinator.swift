@@ -224,8 +224,9 @@ enum CullingGridSelectionCoordinator {
 
     private static func badgeSelectionSortRank(_ label: String) -> Int {
         switch label {
-        case "Suggested best": 0
-        case "Check frame": 1
+        case "Sharpest": 0
+        case "Suggested": 1
+        case "Check frame": 2
         case "Manual": 3
         default: 10
         }
@@ -233,7 +234,8 @@ enum CullingGridSelectionCoordinator {
 
     private static func badgeSelectionColor(for label: String) -> Color {
         switch label {
-        case "Suggested best": .orange
+        case "Sharpest": .green
+        case "Suggested": .orange
         case "Manual": .orange
         case "Check frame": .gray
         default: .cyan

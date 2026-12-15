@@ -52,7 +52,7 @@ nonisolated enum BurstRecommendationExplanation {
             return ["Your pick. The ranking put \(name(algorithmPick.fileID)) first, \(points(gap)) higher."]
         }
         if evidence.isAlgorithmPick {
-            return ["Ranked first by Best Frame score; you picked \(name(result.recommendedFileID))."]
+            return ["Ranked first by ranking score; you picked \(name(result.recommendedFileID))."]
         }
         return []
     }
@@ -62,9 +62,9 @@ nonisolated enum BurstRecommendationExplanation {
     ) -> [String] {
         var lines: [String] = []
         if let runnerUp = result.candidates.dropFirst().first, let lead = evidence.leadOverNext {
-            let ahead = "Best Frame score \(points(lead)) ahead of \(name(runnerUp.fileID))"
+            let ahead = "Ranking score \(points(lead)) ahead of \(name(runnerUp.fileID))"
             if evidence.sharpnessRank == 1 {
-                lines.append("Sharpest frame; \(ahead).")
+                lines.append("Sharpest frame; \(lowercasedFirst(ahead)).")
             } else if let sharper = sharpestID(in: result.candidates) {
                 lines.append("\(ahead); \(name(sharper)) measures sharper.")
             } else {
@@ -74,7 +74,10 @@ nonisolated enum BurstRecommendationExplanation {
             lines.append("Only ranked frame in this burst.")
         }
         if let caution = result.cautions.first {
-            lines.append("\(result.confidence.title): \(lowercasedFirst(caution)).")
+            let title = BurstGroupPresentation.confidenceTitle(
+                result.confidence, isSharpest: evidence.sharpnessRank == 1,
+            )
+            lines.append("\(title): \(lowercasedFirst(caution)).")
         }
         return lines
     }
@@ -83,7 +86,7 @@ nonisolated enum BurstRecommendationExplanation {
         _ evidence: BurstFrameEvidence, result: BurstAnalysisResult, name: (UUID?) -> String,
     ) -> [String] {
         guard let algorithmPick = result.candidates.first, let lead = evidence.leadOverNext else { return [] }
-        var contrast = "Best Frame score \(points(lead)) behind \(name(algorithmPick.fileID))"
+        var contrast = "Ranking score \(points(lead)) behind \(name(algorithmPick.fileID))"
         let pickRank = BurstFrameEvidenceBuilder.sharpnessRank(of: algorithmPick.fileID, in: result.candidates)
         if let ownRank = evidence.sharpnessRank, let pickRank, ownRank < pickRank {
             contrast += ", though it measures sharper"

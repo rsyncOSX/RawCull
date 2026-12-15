@@ -131,7 +131,7 @@ extension ZoomCullingMetadata {
         return MetadataRow(
             id: "sharpness",
             label: "Sharpness",
-            value: "\(sharpnessTitle(burstRelative: relative)) · \(percent(relative)) of burst best",
+            value: "\(sharpnessTitle(burstRelative: relative)) · \(percent(relative)) of burst’s sharpest",
         )
     }
 
