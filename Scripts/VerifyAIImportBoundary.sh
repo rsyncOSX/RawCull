@@ -69,6 +69,8 @@ is_allowed_import() {
         PhotoAIContracts:RawCull/Intelligence/SemanticSearch/RawCullSemanticSearchService.swift) return 0 ;;
         PhotoAIContracts:RawCull/Intelligence/Similarity/RawCullSimilarityFeature.swift) return 0 ;;
         PhotoAIContracts:RawCull/Intelligence/Similarity/RawCullVisionSimilarityService.swift) return 0 ;;
+        # Split from SimilarityScoringModel: clusters bursts from SimilarityArtifact values.
+        PhotoAIContracts:RawCull/Intelligence/Similarity/SimilarityBurstGroupingModel.swift) return 0 ;;
         PhotoAIContracts:RawCull/Intelligence/Similarity/SimilarityScoringModel.swift) return 0 ;;
         *) return 1 ;;
     esac
