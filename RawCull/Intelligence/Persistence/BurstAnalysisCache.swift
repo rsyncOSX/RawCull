@@ -179,8 +179,7 @@ actor BurstAnalysisCache {
             )
             return nil
         }
-        let url = cacheURL(for: catalog)
-        guard FileManager.default.fileExists(atPath: url.path) else {
+        guard let url = existingCacheURL(for: catalog) else {
             Logger.process.debugMessageOnly(
                 "BurstAnalysisCache.load(): no cache file exists",
             )
@@ -232,13 +231,16 @@ actor BurstAnalysisCache {
             let data = try JSONEncoder().encode(snapshot)
             guard !Task.isCancelled else { return false }
             try data.write(to: cacheURL(for: catalog), options: [.atomic])
+            if let legacyURL = legacyCacheURL(for: catalog), FileManager.default.fileExists(atPath: legacyURL.path) {
+                try? FileManager.default.removeItem(at: legacyURL)
+            }
             Logger.process.debugMessageOnly(
                 "BurstAnalysisCache.save(): snapshot saved",
             )
             return true
         } catch {
-            Logger.process.debugMessageOnly(
-                "BurstAnalysisCache.save(): cache write failed: \(error)",
+            Logger.process.warning(
+                "BurstAnalysisCache: cache write failed: \(error.localizedDescription, privacy: .public)",
             )
             return false
         }
@@ -248,8 +250,7 @@ actor BurstAnalysisCache {
     /// validity rules. Callers may import only individually validated artifacts
     /// and stable review-state signatures from this migration candidate.
     func loadMigrationCandidate(catalog: URL) -> BurstAnalysisCacheSnapshot? {
-        let url = cacheURL(for: catalog)
-        guard FileManager.default.fileExists(atPath: url.path),
+        guard let url = existingCacheURL(for: catalog),
               let data = try? Data(contentsOf: url, options: .mappedIfSafe),
               let snapshot = try? JSONDecoder().decode(
                   BurstAnalysisCacheSnapshot.self,
@@ -263,12 +264,29 @@ actor BurstAnalysisCache {
     }
 
     func delete(catalog: URL) async {
-        let url = cacheURL(for: catalog)
-        guard FileManager.default.fileExists(atPath: url.path) else { return }
-        do {
-            try FileManager.default.removeItem(at: url)
-        } catch {
-            return
+        for url in [cacheURL(for: catalog), legacyCacheURL(for: catalog)].compactMap(\.self) {
+            guard FileManager.default.fileExists(atPath: url.path) else { continue }
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
+    /// Review marks stored in every readable snapshot, for moving them out before `clear()`.
+    func savedReviewStates() -> [(catalogPath: String, states: [BurstReviewStateSnapshot])] {
+        struct Marks: Decodable {
+            let catalogPath: String
+            let reviewStateSnapshots: [BurstReviewStateSnapshot]
+        }
+        let urls = (try? FileManager.default.contentsOfDirectory(
+            at: cacheDirectory,
+            includingPropertiesForKeys: nil,
+            options: .skipsHiddenFiles,
+        )) ?? []
+        return urls.compactMap { url in
+            guard let data = try? Data(contentsOf: url, options: .mappedIfSafe),
+                  let marks = try? JSONDecoder().decode(Marks.self, from: data),
+                  !marks.reviewStateSnapshots.isEmpty
+            else { return nil }
+            return (marks.catalogPath, marks.reviewStateSnapshots)
         }
     }
 
@@ -377,11 +395,25 @@ actor BurstAnalysisCache {
         return true
     }
 
-    private func cacheURL(for catalog: URL) -> URL {
-        cacheDirectory.appendingPathComponent(cacheFileName(for: catalog), isDirectory: false)
+    private func existingCacheURL(for catalog: URL) -> URL? {
+        [cacheURL(for: catalog), legacyCacheURL(for: catalog)].compactMap(\.self)
+            .first { FileManager.default.fileExists(atPath: $0.path) }
     }
 
-    private nonisolated func cacheFileName(for catalog: URL) -> String {
+    private func cacheURL(for catalog: URL) -> URL {
+        let digest = SHA256.hash(data: Data(catalog.standardizedFileURL.path.utf8))
+            .map { String(format: "%02x", $0) }.joined()
+        return cacheDirectory.appendingPathComponent("\(digest).json", isDirectory: false)
+    }
+
+    /// Earlier versions used the encoded path as the name, which exceeds the 255-byte
+    /// limit for long paths, so those snapshots could never be written.
+    private func legacyCacheURL(for catalog: URL) -> URL? {
+        let name = legacyCacheFileName(for: catalog)
+        return name.utf8.count <= 255 ? cacheDirectory.appendingPathComponent(name, isDirectory: false) : nil
+    }
+
+    private nonisolated func legacyCacheFileName(for catalog: URL) -> String {
         let safe = Data(catalog.path.utf8)
             .base64EncodedString()
             .replacingOccurrences(of: "/", with: "_")

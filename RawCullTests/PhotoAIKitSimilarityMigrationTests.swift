@@ -392,15 +392,6 @@ private nonisolated func writeMigrationPNG(
     }
 }
 
-private nonisolated func migrationCacheFileName(for catalog: URL) -> String {
-    let safe = Data(catalog.path.utf8)
-        .base64EncodedString()
-        .replacingOccurrences(of: "/", with: "_")
-        .replacingOccurrences(of: "+", with: "-")
-        .replacingOccurrences(of: "=", with: "")
-    return "\(safe).json"
-}
-
 @MainActor
 @Suite("PhotoAIKit similarity migration")
 struct PhotoAIKitSimilarityMigrationTests {
@@ -1076,9 +1067,7 @@ struct PhotoAIKitSimilarityMigrationTests {
             similaritySignature: similaritySignature,
         )
         #expect(rejected == nil)
-        #expect(FileManager.default.fileExists(
-            atPath: root.appendingPathComponent(migrationCacheFileName(for: catalog)).path,
-        ))
+        #expect(await cache.getDiskCacheUsage().fileCount == 1, "Rejecting a snapshot keeps its file")
 
         snapshot.schemaVersion = BurstAnalysisCache.schemaVersion
         snapshot.similarityArtifactSetDigest = BurstAnalysisCache.artifactSetDigest(

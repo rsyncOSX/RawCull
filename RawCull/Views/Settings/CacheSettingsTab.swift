@@ -141,7 +141,7 @@ struct CacheSettingsTab: View {
             Button("Delete Cache", role: .destructive) { purge() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("All memory caches, cached thumbnails and previews, similarity artifacts, burst analysis results, and saved Combined Reviews (including masks, retained input images and review history) will be deleted. Original photos, settings and downloaded AI models will be kept.")
+            Text("All memory caches, cached thumbnails and previews, similarity artifacts, burst analysis results, and saved Combined Reviews (including masks, retained input images and review history) will be deleted. Original photos, ratings, reviewed and deferred marks, settings and downloaded AI models will be kept.")
         }
         .alert("Could not clear cache", isPresented: Binding(
             get: { purgeError != nil }, set: {
@@ -216,7 +216,11 @@ struct CacheSettingsTab: View {
                 try await combinedReviewFeature.clearAllReviews()
                 await SharedMemoryCache.shared.clearCaches()
                 await PerFileAnalysisArtifactStore.shared.clear()
-                await BurstAnalysisCache.shared.clear()
+                if await ratings.cullingModel.importBurstReviewStates(from: .shared) {
+                    await BurstAnalysisCache.shared.clear()
+                } else {
+                    purgeError = String(localized: "The burst group cache was kept because its reviewed and deferred marks could not be saved.")
+                }
                 refreshMemoryCacheUsage()
             } catch {
                 purgeError = error.localizedDescription

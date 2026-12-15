@@ -334,6 +334,11 @@ final class BurstAnalysisCoordinator {
         )
     }
 
+    /// Review marks in the saved snapshot, whether or not its analysis is still usable.
+    func cachedReviewStates(catalog: URL) async -> [BurstReviewStateSnapshot] {
+        await cacheRepository.loadMigrationCandidate(catalog: catalog)?.reviewStateSnapshots ?? []
+    }
+
     func deleteCache(catalog: URL) async {
         Logger.process.debugMessageOnly("BurstAnalysisCoordinator.deleteCache()")
         await cacheRepository.delete(catalog: catalog)

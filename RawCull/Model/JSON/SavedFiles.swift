@@ -54,6 +54,9 @@ nonisolated struct SavedFiles: Identifiable, Codable, Sendable {
     var dateStart: String?
     var filerecords: [FileRecord]?
     var burstWinnerOverrides: [BurstWinnerOverride]?
+    /// Reviewed, deferred and applied bursts. Nil until the catalog has any, which is
+    /// when marks saved by earlier versions are still read from the burst cache.
+    var burstReviewStates: [BurstReviewStateSnapshot]?
 
     /// Used when reading JSON data from store
     init(_ data: DecodeSavedFiles) {
@@ -74,6 +77,7 @@ nonisolated struct SavedFiles: Identifiable, Codable, Sendable {
             )
         }
         burstWinnerOverrides = data.burstWinnerOverrides
+        burstReviewStates = data.burstReviewStates
     }
 
     /// Create a new record
@@ -82,6 +86,7 @@ nonisolated struct SavedFiles: Identifiable, Codable, Sendable {
         self.dateStart = dateStart
         self.filerecords = [filerecord]
         burstWinnerOverrides = nil
+        burstReviewStates = nil
     }
 }
 
@@ -90,7 +95,8 @@ extension SavedFiles: Equatable {
         lhs.dateStart == rhs.dateStart &&
             lhs.catalog == rhs.catalog &&
             lhs.filerecords == rhs.filerecords &&
-            lhs.burstWinnerOverrides == rhs.burstWinnerOverrides
+            lhs.burstWinnerOverrides == rhs.burstWinnerOverrides &&
+            lhs.burstReviewStates == rhs.burstReviewStates
     }
 }
 
