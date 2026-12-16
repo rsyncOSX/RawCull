@@ -28,6 +28,8 @@ updated=$(VERSION="$version" BUILD="$build" perl -pe '
     s/^Current project version: \*\*[^*]+\*\*\. Build \*\*[^*]+\*\*\./Current project version: **$ENV{VERSION}**. Build **$ENV{BUILD}**./;
     s/\bv[0-9]+\.[0-9]+\.[0-9]+\b/v$ENV{VERSION}/g;
     s/"RawCull [0-9]+\.[0-9]+\.[0-9]+"/"RawCull $ENV{VERSION}"/g;
+    s/\bv\Q$ENV{VERSION}\E-[0-9]+\b/v$ENV{VERSION}-$ENV{BUILD}/g;
+    s/"RawCull [0-9]+\.[0-9]+\.[0-9]+ \([0-9]+\)"/"RawCull $ENV{VERSION} ($ENV{BUILD})"/g;
     s/\bRawCull\.[0-9]+\.[0-9]+\.[0-9]+\.dmg\b/RawCull.$ENV{VERSION}.dmg/g;
 ' README.md)
 
