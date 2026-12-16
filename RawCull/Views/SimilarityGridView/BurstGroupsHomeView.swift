@@ -8,6 +8,7 @@ struct BurstGroupsHomeView: View {
     @Environment(SharpnessScoringModel.self) private var sharpnessModel
     @Environment(CatalogWorkspace.self) private var catalog
     @Environment(BurstBatchAssessment.self) private var burstBatch: BurstBatchAssessment?
+    @Environment(SoftFrameCheck.self) private var softFrameCheck: SoftFrameCheck?
     @Environment(AIAssessmentNavigation.self) private var assessmentNavigation: AIAssessmentNavigation?
     let similarityFeature: RawCullSimilarityFeature
     let semanticSearchFeature: RawCullSemanticSearchFeature
@@ -29,7 +30,8 @@ struct BurstGroupsHomeView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
                         BurstGroupsHomeHeader(
-                            maintenanceActionsAreDisabled: controlsAreBusy || burstBatch?.isRunning == true,
+                            maintenanceActionsAreDisabled: controlsAreBusy || burstBatch?.isRunning == true
+                                || softFrameCheck?.isRunning == true,
                             reindex: reindex,
                             indexSimilarity: indexSimilarity,
                         )

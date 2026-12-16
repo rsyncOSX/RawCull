@@ -42,6 +42,19 @@ struct BurstFilmstripThumbnail: View {
                             .help("Highest measured sharpness in this burst.")
                     }
                 }
+                .overlay(alignment: .bottomLeading) {
+                    if marks.isPossiblySoft {
+                        // The AI chip shares this edge and leaves room for the short form only.
+                        Text(marks.aiScore == nil ? "Possibly soft" : "Soft?")
+                            .font(.caption2.weight(.semibold))
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 3)
+                            .background(.regularMaterial, in: .rect(cornerRadius: 4))
+                            .padding(5)
+                            .help("Possibly soft: less than half the fine detail of the burst’s sharpest frame. Worth a look before you decide.")
+                            .accessibilityLabel("Possibly soft")
+                    }
+                }
                 .overlay(alignment: .bottomTrailing) {
                     if let score = marks.aiScore {
                         aiChip(score: score)

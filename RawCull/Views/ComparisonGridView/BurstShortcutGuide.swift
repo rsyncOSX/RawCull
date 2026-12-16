@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct BurstShortcutGuide: View {
+    var showsSoftFrameKeys = false
+
     var body: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 7) {
@@ -15,6 +17,12 @@ struct BurstShortcutGuide: View {
                 shortcut("0", action: "pick")
                 separator
                 shortcut("X", action: "reject")
+                if showsSoftFrameKeys {
+                    separator
+                    shortcut("C", action: "check soft")
+                    separator
+                    shortcut("V", action: "next soft")
+                }
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
@@ -29,9 +37,9 @@ struct BurstShortcutGuide: View {
         .foregroundStyle(.secondary)
         .fixedSize(horizontal: true, vertical: false)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "Keyboard shortcuts: R returns to the burst list, P or N changes frame, plus or minus zooms, 2 through 5 rates, 0 picks, and X rejects",
-        )
+        .accessibilityLabel(showsSoftFrameKeys
+            ? "Keyboard shortcuts: R returns to the burst list, P or N changes frame, plus or minus zooms, 2 through 5 rates, 0 picks, X rejects, C checks for soft frames, and V goes to the next possibly soft frame"
+            : "Keyboard shortcuts: R returns to the burst list, P or N changes frame, plus or minus zooms, 2 through 5 rates, 0 picks, and X rejects")
     }
 
     private func shortcut(_ key: String, action: LocalizedStringKey) -> some View {

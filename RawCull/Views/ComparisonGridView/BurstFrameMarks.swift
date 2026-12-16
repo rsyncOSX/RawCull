@@ -11,6 +11,8 @@ nonisolated struct BurstFrameMarks: Equatable, Sendable {
     var aiScore: Double?
     /// The only assessed frame with the highest AI score.
     var isAITop = false
+    /// Below half of the burst's sharpest in the soft-frame check.
+    var isPossiblySoft = false
 
     /// The one entry with the highest value, or nil when fewer than two entries
     /// have values or the highest value is shared.

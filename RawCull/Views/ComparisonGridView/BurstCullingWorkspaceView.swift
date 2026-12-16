@@ -16,6 +16,7 @@ struct BurstCullingWorkspaceView: View {
     @Environment(SharpnessScoringModel.self) private var sharpnessModel
     @Environment(RawCullSimilarityFeature.self) private var similarityFeature
     @Environment(ReviewSubjectMasks.self) private var subjectMasks
+    @Environment(SoftFrameCheck.self) private var softFrameCheck: SoftFrameCheck?
     let groupID: Int
     let onCompare: () -> Void
     @Environment(AIAssessmentNavigation.self) private var assessmentNavigation: AIAssessmentNavigation?
@@ -42,11 +43,12 @@ struct BurstCullingWorkspaceView: View {
         PeopleRankingRequest(groupID: groupID, urls: bestFrameFiles.map(\.url))
     }
 
+    @State private var showsSoftFrameModelHelp = false
     @State private var showCloseUps = false
     @AppStorage(BurstMapSettings.showsMapKey) private var showsBurstMap = true
     @State private var showsBurstOverview = false
-    /// Below this width People Ranking and the image source move into a "⋯" menu.
-    private static let compactToolbarWidth: CGFloat = 1450
+    /// Below this width the soft-frame check shows symbols only, and People Ranking and the image source move into a "⋯" menu.
+    private static let compactToolbarWidth: CGFloat = 1620
     @State private var isToolbarCompact = false
     @State private var closeUpSelection: Set<URL> = []
     @State private var closeUps = CloseUpModel(storage: BurstCloseUpRegionStore())
@@ -61,6 +63,7 @@ struct BurstCullingWorkspaceView: View {
             session: session,
             selectedFile: selectedFile, hasImage: imageState?.cgImage != nil,
             navigate: navigate(by:), applyRating: applyRating,
+            checkSoftFrames: checkSoftFrames, showNextPossiblySoft: showNextPossiblySoft,
         )
     }
 
@@ -131,8 +134,11 @@ struct BurstCullingWorkspaceView: View {
         let catalogURL = catalog.selectedSource?.url
         let assessment = catalogURL.flatMap { assessmentNavigation?.entry(matching: displayedFiles, catalog: $0) }
         let assessedFrame = selectedFile.flatMap { file in catalogURL.flatMap { assessment?.frame(for: file, in: $0) } }
-        let sharpest = sharpnessLeader(in: displayedFiles)
-        let frameMarks = marks(for: displayedFiles, assessment: assessment, catalog: catalogURL, sharpestID: sharpest?.id)
+        let softFrames = softFrames
+        let sharpest = sharpnessLeader(in: displayedFiles, softFrames: softFrames)
+        let frameMarks = marks(
+            for: displayedFiles, assessment: assessment, catalog: catalogURL, sharpestID: sharpest?.id, softFrames: softFrames,
+        )
         let compactToolbarWidth = Self.compactToolbarWidth
         let sharpestFrame = sharpest.flatMap { file in catalogURL.flatMap { assessment?.frame(for: file, in: $0) } }
         VStack(spacing: 0) {
@@ -142,6 +148,7 @@ struct BurstCullingWorkspaceView: View {
                     similarityFeature: similarityFeature,
                     groupID: groupID, sortBySharpness: $sortBySharpness,
                 )
+                softFrameButton(softFrames)
                 if isToolbarCompact {
                     if showsPeopleRanking || showCloseUps {
                         toolbarOverflowMenu
@@ -203,6 +210,8 @@ struct BurstCullingWorkspaceView: View {
                         sourceChanged: { sourceSelection.select(thumbnailSourceBinding.wrappedValue ? .thumbnail : .embeddedJPG) },
                         onTryRAW: sourceSelection.selected == .embeddedJPG
                             ? { sourceSelection.select(.developedRAW) } : nil,
+                        softFrame: selectedFile.flatMap { softFrames.evidence(for: $0.id) },
+                        showsSoftFrameKeys: softFrameCheck != nil && groupID != -1 && displayedFiles.count > 1,
                     )
                     .overlay(alignment: .bottom) {
                         if showsBurstOverview, showsBurstMap, groupID != -1 {
@@ -278,7 +287,11 @@ struct BurstCullingWorkspaceView: View {
             selectFirstFileIfNeeded()
             installOverlayKeyMonitor()
         }
-        .onDisappear { session.cancel() }
+        .onDisappear {
+            session.cancel()
+            // The check belongs to the burst on screen. Measured frames are kept for next time.
+            softFrameCheck?.cancel()
+        }
         .onKeyPress(.leftArrow) {
             guard !ReviewKeyboardScope.controlOwnsKeys(NSApp.keyWindow?.firstResponder) else { return .ignored }
             navigate(by: -1)
@@ -294,12 +307,28 @@ struct BurstCullingWorkspaceView: View {
             burstWorkflow.returnToActiveBurstGroupView()
             return .handled
         }
-        .onKeyPress(characters: CharacterSet(charactersIn: "+-jJfFsSaAxXpPnN012345tT")) { press in
+        .onKeyPress(characters: CharacterSet(charactersIn: "+-jJfFsSaAxXpPnN012345tTcCvV")) { press in
             guard !ReviewKeyboardScope.controlOwnsKeys(NSApp.keyWindow?.firstResponder) else { return .ignored }
             return keyboardController.handle(press.characters)
         }
         .task(id: subjectOutlineTaskID) {
             await loadSubjectOutline()
+        }
+        .task(id: SoftFrameRestoreID(files: bestFrameFiles.map(\.url), model: softFrameCheck?.modelIdentity)) {
+            guard groupID != -1 else { return }
+            await softFrameCheck?.restore(bestFrameFiles)
+        }
+        .alert("Soft-frame check stopped", isPresented: Binding(
+            get: { softFrameCheck?.failureMessage != nil && softFrameCheck?.covers(bestFrameFiles) == true },
+            set: {
+                if !$0 {
+                    softFrameCheck?.dismissStatus()
+                }
+            },
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(verbatim: softFrameCheck?.failureMessage ?? "")
         }
         .task(id: sortBySharpness && groupID != -1 ? groupID : nil) {
             guard sortBySharpness, groupID != -1 else { return }
@@ -373,6 +402,7 @@ struct BurstCullingWorkspaceView: View {
         }
         .onChange(of: groupID) { _, _ in
             installOverlayKeyMonitor()
+            softFrameCheck?.cancel()
             session.resetForGroupChange()
             closeUpSelection = []
             let newCloseUps = CloseUpModel(storage: BurstCloseUpRegionStore())
@@ -382,14 +412,79 @@ struct BurstCullingWorkspaceView: View {
         }
     }
 
-    private func sharpnessLeader(in files: [FileItem]) -> FileItem? {
-        guard groupID != -1,
-              let id = BurstFrameMarks.sharpestID(in: files, scores: sharpnessModel.scores) else { return nil }
+    // MARK: - Soft-frame check
+
+    private struct SoftFrameRestoreID: Equatable {
+        let files: [URL]
+        let model: String?
+    }
+
+    private var softFrames: BurstSoftFrames {
+        groupID == -1 ? BurstSoftFrames()
+            : BurstSoftFrames(burst: bestFrameFiles, check: softFrameCheck, sharpness: sharpnessModel)
+    }
+
+    private func softFrameButtonState(_ softFrames: BurstSoftFrames) -> SoftFrameButtonState? {
+        guard groupID != -1, let softFrameCheck else { return nil }
+        return SoftFrameButtonState(
+            burst: bestFrameFiles, softFrames: softFrames, check: softFrameCheck, isCatalogBusy: isCatalogBusy,
+        )
+    }
+
+    private var isCatalogBusy: Bool {
+        burstWorkflow.isDeepAIReviewBlockedByOtherWork || burstWorkflow.isPreparingBurstCatalog
+            || sharpnessModel.isCalibratingSharpnessScoring
+    }
+
+    @ViewBuilder
+    private func softFrameButton(_ softFrames: BurstSoftFrames) -> some View {
+        if let state = softFrameButtonState(softFrames) {
+            SoftFrameCheckButton(
+                state: state, isCompact: isToolbarCompact, showsModelHelp: $showsSoftFrameModelHelp,
+                check: checkSoftFrames, cancel: { softFrameCheck?.cancel() }, showNext: showNextPossiblySoft,
+            )
+            .padding(.trailing, 12)
+        }
+    }
+
+    /// The button and the C key. Does nothing while a check runs or when the burst is checked.
+    private func checkSoftFrames() {
+        guard let softFrameCheck else { return }
+        switch softFrameButtonState(softFrames) {
+        case .modelMissing:
+            showsSoftFrameModelHelp = true
+
+        case .ready:
+            let workflow = burstWorkflow
+            let catalog = catalog
+            let generation = workflow.burstAnalysisGeneration
+            let catalogURL = catalog.selectedSource?.url.standardizedFileURL
+            softFrameCheck.start([bestFrameFiles], isBusy: isCatalogBusy) {
+                workflow.burstAnalysisGeneration == generation
+                    && catalog.selectedSource?.url.standardizedFileURL == catalogURL
+            }
+
+        default:
+            break
+        }
+    }
+
+    private func showNextPossiblySoft() {
+        let files = files
+        guard let next = softFrames.nextPossiblySoft(after: selectedFile?.id, in: files),
+              let index = files.firstIndex(where: { $0.id == next.id }) else { return }
+        navigate(by: index - selectedIndex)
+    }
+
+    private func sharpnessLeader(in files: [FileItem], softFrames: BurstSoftFrames) -> FileItem? {
+        let scores = softFrames.sharpnessScores(standard: sharpnessModel.scores)
+        guard groupID != -1, let id = BurstFrameMarks.sharpestID(in: files, scores: scores) else { return nil }
         return files.first { $0.id == id }
     }
 
     private func marks(
         for files: [FileItem], assessment: AIAssessmentEntry?, catalog: URL?, sharpestID: FileItem.ID?,
+        softFrames: BurstSoftFrames,
     ) -> [FileItem.ID: BurstFrameMarks] {
         let topID = assessment?.aiTopFrameID
         return Dictionary(uniqueKeysWithValues: files.map { file in
@@ -398,6 +493,7 @@ struct BurstCullingWorkspaceView: View {
                 isSharpest: file.id == sharpestID,
                 aiScore: frame?.aiScore,
                 isAITop: frame != nil && frame?.id == topID,
+                isPossiblySoft: softFrames.isPossiblySoft(file.id),
             ))
         })
     }
@@ -511,7 +607,9 @@ struct BurstCullingWorkspaceView: View {
     private var files: [FileItem] {
         let baseline = bestFrameFiles
         if groupID != -1, sortBySharpness {
-            return sharpnessModel.sortedBySharpness(baseline)
+            return SharpnessScoringModel.sortedBySharpness(
+                baseline, scores: softFrames.sharpnessScores(standard: sharpnessModel.scores), burstGroupLookup: [:],
+            )
         }
         if peopleRequest == PeopleRankingRequest(groupID: groupID, urls: baseline.map(\.url)),
            let peopleCandidate

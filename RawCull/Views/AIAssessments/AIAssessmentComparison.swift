@@ -8,6 +8,7 @@ struct AIAssessmentComparison: View {
     @Environment(BurstWorkflowController.self) private var burstWorkflow
     @Environment(CullingController.self) private var culling
     @Environment(SharpnessScoringModel.self) private var sharpnessModel
+    @Environment(SoftFrameCheck.self) private var softFrameCheck: SoftFrameCheck?
     @Environment(RawCullSimilarityFeature.self) private var similarityFeature
     @Environment(AIAssessmentNavigation.self) private var assessmentNavigation: AIAssessmentNavigation?
     @AppStorage(BurstMapSettings.showsMapKey) private var showsBurstMap = true
@@ -115,7 +116,9 @@ struct AIAssessmentComparison: View {
     private var sharpestFrameID: String? {
         let files = entry.frames.compactMap { frame in liveFile(frame).map { (frame.id, $0) } }
         if files.count == entry.frames.count {
-            let id = BurstFrameMarks.sharpestID(in: files.map(\.1), scores: sharpnessModel.scores)
+            let burst = files.map(\.1)
+            let softFrames = BurstSoftFrames(burst: burst, check: softFrameCheck, sharpness: sharpnessModel)
+            let id = BurstFrameMarks.sharpestID(in: burst, scores: softFrames.sharpnessScores(standard: sharpnessModel.scores))
             return files.first { $0.1.id == id }?.0
         }
         return initialPair?.sharpest
