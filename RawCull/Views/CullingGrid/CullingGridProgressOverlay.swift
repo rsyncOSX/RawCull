@@ -21,7 +21,7 @@ struct CullingGridProgressOverlay: View {
                 completed: sharpnessModel.scoringProgress,
                 total: sharpnessModel.scoringTotal,
                 estimatedSeconds: sharpnessModel.scoringEstimatedSeconds,
-                statusText: "Scoring sharpness...",
+                statusText: sharpnessModel.scoresInsideOutline ? "Scoring sharpness inside the outline..." : "Scoring sharpness...",
             )
             .frame(maxWidth: 480)
             .progressOverlayStyle()

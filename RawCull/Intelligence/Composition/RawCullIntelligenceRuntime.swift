@@ -225,6 +225,20 @@ struct RawCullApplicationState {
         semanticSearchFeature.bindApplicationTarget(viewModel.catalogController)
         settingsModel.bindConfigurationConsumer(intelligenceRuntime)
         subjectMasks.bind(intelligenceRuntime.combinedReviewFeature)
+        viewModel.sharpnessModel.outlineAccess = SubjectOutlineAccess(
+            isUnavailable: { [weak modelRuntime] in
+                switch modelRuntime?.capabilities().segmentationModelStatus(for: .sam3) {
+                case .available, .checking: false
+                default: true
+                }
+            },
+            finder: { [weak modelRuntime, weak settingsModel] in
+                if let finder = modelRuntime?.subjectOutlineFinder() { return finder }
+                // The first check of the installed models may not have finished yet.
+                await settingsModel?.refresh()
+                return modelRuntime?.subjectOutlineFinder()
+            },
+        )
 
         assert(viewModel.similarityFeature === intelligenceRuntime.similarityFeature)
         assert(semanticSearchFeature.sharesSimilarityFeatureIdentity(with: similarityFeature))

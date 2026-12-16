@@ -67,6 +67,9 @@ nonisolated struct SharpnessScoringSignature: Codable, Equatable, Sendable {
     /// 0 (absent): sensor-space AF points and an untagged linear RAW render.
     /// 1: AF points rotated into the upright image; RAW renders encoded to sRGB.
     var inputPipelineVersion: Int
+    /// `SubjectOutlineDetail.version` when the scores were measured inside the subject's
+    /// outline; nil for standard scores, including every score saved before it existed.
+    var outlineVersion: Int?
 
     nonisolated static let currentInputPipelineVersion = 1
 
@@ -75,7 +78,9 @@ nonisolated struct SharpnessScoringSignature: Codable, Equatable, Sendable {
         scoringSource: SharpnessScoringSource = .embeddedPreview,
         thumbnailMaxPixelSize: Int,
         config: FocusDetectorConfig,
+        usesOutline: Bool = false,
     ) {
+        outlineVersion = usesOutline ? SubjectOutlineDetail.version : nil
         analysisDescriptor = PhotoAnalyzer.sharpnessDescriptor(for: config)
         self.scoringSource = scoringSource
         self.thumbnailMaxPixelSize = thumbnailMaxPixelSize
@@ -87,6 +92,7 @@ nonisolated struct SharpnessScoringSignature: Codable, Equatable, Sendable {
         case scoringSource
         case thumbnailMaxPixelSize
         case inputPipelineVersion
+        case outlineVersion
     }
 
     init(from decoder: Decoder) throws {
@@ -104,6 +110,7 @@ nonisolated struct SharpnessScoringSignature: Codable, Equatable, Sendable {
             forKey: .thumbnailMaxPixelSize,
         )) ?? 0
         inputPipelineVersion = (try? values.decode(Int.self, forKey: .inputPipelineVersion)) ?? 0
+        outlineVersion = try values.decodeIfPresent(Int.self, forKey: .outlineVersion)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -118,6 +125,7 @@ nonisolated struct SharpnessScoringSignature: Codable, Equatable, Sendable {
             forKey: .thumbnailMaxPixelSize,
         )
         try values.encode(inputPipelineVersion, forKey: .inputPipelineVersion)
+        try values.encodeIfPresent(outlineVersion, forKey: .outlineVersion)
     }
 }
 

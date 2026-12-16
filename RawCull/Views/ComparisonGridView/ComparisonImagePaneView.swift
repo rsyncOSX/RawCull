@@ -18,6 +18,7 @@ struct ComparisonImagePaneView: View {
     let onSelect: () -> Void
     let onRate: (Int) -> Void
     let onSourceChange: () -> Void
+    var outlineBurstRelative: Float?
     var showsChrome = true
     var allowsDoubleClickZoom = true
     var subjectOutline: CGImage?
@@ -143,6 +144,7 @@ struct ComparisonImagePaneView: View {
                         analysis: burstAnalysis,
                         rating: burstRating,
                         saliencyLabel: saliencyLabel,
+                        outlineBurstRelative: outlineBurstRelative,
                         isCompact: true,
                     )
                 }

@@ -119,7 +119,7 @@ extension CatalogController {
         guard let catalog = catalog.selectedSource?.url else { return }
         let scores = sharpnessModel.scores
         let saliency = sharpnessModel.saliencyInfo
-        let signature = sharpnessModel.scoringSignature
+        let signature = sharpnessModel.scoresSignature ?? sharpnessModel.scoringSignature
 
         let results = files.compactMap { file -> CullingScoringResult? in
             guard let score = scores[file.id] else { return nil }
@@ -191,6 +191,7 @@ extension CatalogController {
         sharpnessModel.photoType = s.scoringPhotoType
         sharpnessModel.scoringQuality = s.scoringQuality
         sharpnessModel.scoringSource = s.scoringSource
+        sharpnessModel.usesOutline = s.scoringUsesOutline
         sharpnessModel.focusMaskModel.config.threshold = s.focusMaskThreshold
         sharpnessModel.focusMaskModel.config.energyMultiplier = s.focusMaskEnergyMultiplier
         sharpnessModel.focusMaskModel.config.erosionRadius = s.focusMaskErosionRadius

@@ -11,6 +11,9 @@ struct ScoringParametersSheetView: View {
     @Binding var thumbnailMaxPixelSize: Int
     @Binding var scoringQuality: SharpnessScoringQuality
     @Binding var scoringSource: SharpnessScoringSource
+    @Binding var usesOutline: Bool
+    /// SAM 3 is missing, so turning outline scoring on would have no effect yet.
+    let outlineIsUnavailable: Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -24,6 +27,7 @@ struct ScoringParametersSheetView: View {
                     thumbnailMaxPixelSize = SharpnessScoringSizeOption.minimumPixelSize
                     scoringQuality = .fast
                     scoringSource = .embeddedPreview
+                    usesOutline = false
                     saveScoringSettings()
                 }
                 .buttonStyle(.borderless)
@@ -43,6 +47,7 @@ struct ScoringParametersSheetView: View {
             ScrollView {
                 HStack(alignment: .top, spacing: 16) {
                     VStack(spacing: 16) {
+                        outlineSection
                         scoringResolutionSection
                         borderSection
                     }
@@ -65,6 +70,24 @@ struct ScoringParametersSheetView: View {
         }
     }
 
+    private var outlineSection: some View {
+        GroupBox("Subject Outline (Experimental)") {
+            VStack(alignment: .leading, spacing: 8) {
+                Toggle("Measure only inside the bird or animal", isOn: $usesOutline)
+                Text("Finds the subject's outline with SAM 3 and measures it in the full-size preview. Ranks soft frames in a burst more reliably, especially for small birds and sharp backgrounds, but takes 2–3 seconds per photo. Nothing is rejected automatically. The other settings here then don't change the score. Re-score to apply.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if outlineIsUnavailable {
+                    Label("Needs the SAM 3 model. Install it in Settings → AI. Until then, RawCull uses the standard score.", systemImage: "exclamationmark.triangle")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
     private var scoringResolutionSection: some View {
         GroupBox("Scoring Resolution") {
             VStack(alignment: .leading, spacing: 12) {
@@ -85,6 +108,7 @@ struct ScoringParametersSheetView: View {
                 Text("Fast is the default. Balanced and High Precision blend in a fine-detail pass for better small-subject ranking at higher compute cost. High Precision also switches to 2048 px.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Picker("Thumbnail size", selection: $thumbnailMaxPixelSize) {
                     ForEach(SharpnessScoringSizeOption.allCases) { option in
@@ -96,6 +120,7 @@ struct ScoringParametersSheetView: View {
                 Text("Larger thumbnails give more accurate sharpness scores, especially at high ISO, but scoring takes proportionally longer.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Picker("Source", selection: $scoringSource) {
                     ForEach(SharpnessScoringSource.allCases) { source in
@@ -107,6 +132,7 @@ struct ScoringParametersSheetView: View {
                 Text(scoringSource.help)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -180,6 +206,7 @@ struct ScoringParametersSheetView: View {
         )
         SettingsViewModel.shared.scoringQuality = scoringQuality
         SettingsViewModel.shared.scoringSource = scoringSource
+        SettingsViewModel.shared.scoringUsesOutline = usesOutline
         Task { await SettingsViewModel.shared.saveSettings() }
     }
 }

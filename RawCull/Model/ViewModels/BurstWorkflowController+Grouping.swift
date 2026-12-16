@@ -766,7 +766,9 @@ extension BurstWorkflowController {
                 files: files,
                 configuration: configuration,
                 fallbackThumbnailMaxPixelSize: sharpnessModel.effectiveThumbnailMaxPixelSize,
-                sharpnessSignature: sharpnessSignature ?? currentBurstSharpnessSignature,
+                // The setting may have changed since these scores were made.
+                sharpnessSignature: sharpnessSignature ?? sharpnessModel.scoresSignature
+                    ?? currentBurstSharpnessSignature,
                 similaritySignature: context.similaritySignature,
                 embeddings: similarityModel.embeddings,
                 sharpnessScores: sharpnessModel.scores,

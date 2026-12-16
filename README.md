@@ -1,6 +1,6 @@
 # RawCull
 
-Current project version: **3.5.4**. Build **483**.
+Current project version: **3.5.4**. Build **484**.
 
 **Cull faster. Keep the sharpest frame. Keep your photos private.**
 
@@ -111,6 +111,15 @@ within a burst:
 Scoring uses a preview of 1024 px or more; **Scoring Parameters** also offers 1536 and
 2048 px. Build 482 and earlier used 512 px by default, where near-equal frames easily
 changed places, so catalogs scored before build 483 are scored again once.
+
+**Subject Outline (Experimental)** in **Scoring Parameters** measures only inside the bird or
+animal instead, in the full-size embedded preview. It is off by default and needs the SAM 3
+model. It ranks soft frames more reliably when the subject is small or the background is
+sharp, but takes 2–3 seconds per photo on an M4. Frames below half of their burst's sharpest
+are marked **Possibly soft**; that is a hint to look, and nothing is rejected. Without an
+outline a photo is measured around the focus point, or over most of the frame. If SAM 3 is
+missing or fails, the whole run uses the standard score and says so. Press **Re-score** after
+changing the setting; the two kinds of score are never mixed.
 
 A burst with a featureless subject area (fog, plain sky) has no measurable focus and its
 frames score 0. The histogram in the info panel describes exposure only and plays no
@@ -373,7 +382,7 @@ Follow these steps for every release:
    local until step 5, so you can move it if a fix is needed.
 
    ```bash
-   git tag -a v3.5.4-483 -m "RawCull 3.5.4 (483)"
+   git tag -a v3.5.4-484 -m "RawCull 3.5.4 (484)"
    ```
 
    ```bash
@@ -439,7 +448,7 @@ Follow these steps for every release:
    the upload commands do not do that. Then push the tag:
 
    ```bash
-   git push origin v3.5.4-483
+   git push origin v3.5.4-484
    ```
 
 ### App Store Connect and TestFlight uploads

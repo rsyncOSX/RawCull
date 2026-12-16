@@ -8,6 +8,24 @@ import PhotoAIStorage
 import PhotoAIWorkflows
 import VisionFeaturePrintBackend
 
+/// The clearest bird in the photo, or else the clearest animal of any kind.
+nonisolated struct SAM3SubjectOutlineFinder: SubjectOutlineFinding {
+    let service: ObjectSegmentationService
+    /// On the tested photos a clear animal scored 0.5 or more and everything else well below.
+    private static let minimumScore: Float = 0.5
+
+    func outline(in image: CGImage, fileID: UUID, url: URL) async throws -> CGImage? {
+        let source = AIImageSource(id: fileID, url: url, displayName: url.lastPathComponent)
+        for concept in ["bird", "animal"] {
+            let found = try await service.segment(image: image, source: source, concept: SegmentationConcept(concept))
+            if let best = found.instances.max(by: { $0.score < $1.score }), best.score >= Self.minimumScore {
+                return best.mask
+            }
+        }
+        return nil
+    }
+}
+
 /// Application-owned runtime for RawCull's AI model backends and resources.
 ///
 /// `RawCullApplicationState` constructs stateful features and binds them to the
@@ -258,6 +276,16 @@ final class RawCullAIModelRuntime {
     func combinedSegmentationService() throws -> ObjectSegmentationService? {
         guard let provider = segmentationProviders[.sam3] as? any ObjectInstanceSegmenting else { return nil }
         return try ObjectSegmentationService(provider: provider, stores: [], maxSide: inputMaxSide, maximumInstanceCount: 8)
+    }
+
+    /// Finds animal outlines for sharpness scoring. Nil when SAM 3 isn't available.
+    func subjectOutlineFinder() -> (any SubjectOutlineFinding)? {
+        guard let provider = segmentationProviders[.sam3] as? any ObjectInstanceSegmenting,
+              let service = try? ObjectSegmentationService(
+                  provider: provider, stores: [], maxSide: SubjectOutlineDetail.outlineImageSize, maximumInstanceCount: 4,
+              )
+        else { return nil }
+        return SAM3SubjectOutlineFinder(service: service)
     }
 
     func refreshCapabilities() async throws -> RawCullAICapabilities {
