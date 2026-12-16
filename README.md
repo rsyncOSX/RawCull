@@ -1,6 +1,6 @@
 # RawCull
 
-Current project version: **3.5.4**. Build **484**.
+Current project version: **3.5.4**. Build **485**.
 
 **Cull faster. Keep the sharpest frame. Keep your photos private.**
 

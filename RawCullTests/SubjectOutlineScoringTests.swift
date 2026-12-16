@@ -122,10 +122,13 @@ struct SubjectOutlineScoringTests {
         let model = SharpnessScoringModel()
         model.outlineAccess = access(unavailable: false)
         model.restoreScores(scores, saliency: [:], signature: model.scoringSignature)
-        #expect(candidates.allSatisfy { model.outlineBurstRelative(for: $0) == nil })
+        #expect(candidates.allSatisfy { model.outlineBurstRelative(for: $0.fileID, in: candidates) == nil })
         model.usesOutline = true
         model.restoreScores(scores, saliency: [:], signature: model.scoringSignature)
-        #expect(candidates.compactMap { model.outlineBurstRelative(for: $0) } == [1, 0.25])
+        #expect(candidates.compactMap { model.outlineBurstRelative(for: $0.fileID, in: candidates) } == [1, 0.25])
+        // New scores count at once, also when the ranking is older.
+        model.restoreScores([files[0].id: 0.3, files[1].id: 1.2], saliency: [:], signature: model.scoringSignature)
+        #expect(candidates.compactMap { model.outlineBurstRelative(for: $0.fileID, in: candidates) } == [0.25, 1])
     }
 }
 
