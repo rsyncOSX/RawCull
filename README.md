@@ -112,6 +112,15 @@ Scoring uses a preview of 1024 px or more; **Scoring Parameters** also offers 15
 2048 px. Build 482 and earlier used 512 px by default, where near-equal frames easily
 changed places, so catalogs scored before build 483 are scored again once.
 
+**Subject Outline (Experimental)** in **Scoring Parameters** measures only inside the bird or
+animal instead, in the full-size embedded preview. It is off by default and needs the SAM 3
+model. It ranks soft frames more reliably when the subject is small or the background is
+sharp, but takes 2–3 seconds per photo on an M4. Frames below half of their burst's sharpest
+are marked **Possibly soft**; that is a hint to look, and nothing is rejected. Without an
+outline a photo is measured around the focus point, or over most of the frame. If SAM 3 is
+missing or fails, the whole run uses the standard score and says so. Press **Re-score** after
+changing the setting; the two kinds of score are never mixed.
+
 A burst with a featureless subject area (fog, plain sky) has no measurable focus and its
 frames score 0. The histogram in the info panel describes exposure only and plays no
 part in sharpness scoring.

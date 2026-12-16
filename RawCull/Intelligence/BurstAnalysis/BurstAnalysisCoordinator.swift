@@ -139,7 +139,9 @@ final class BurstAnalysisCoordinator {
               let appliedResult = callbacks.applyResult(workerResult)
         else { return nil }
         callbacks.updateProgress(BurstAnalysisProgress(step: .savingCache))
-        if Set(files.map(\.id)) == fullCatalogFileIDs {
+        // Outline scoring can fall back to standard scores during the run; those don't belong
+        // under this request's signature.
+        if Set(files.map(\.id)) == fullCatalogFileIDs, sharpnessModel.scoresSignature == request.sharpnessSignature {
             let snapshot = makeCacheSnapshot(
                 request: request,
                 result: appliedResult,

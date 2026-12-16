@@ -52,6 +52,8 @@ struct RawCullMainView: View {
                     thumbnailMaxPixelSize: Bindable(viewModel.sharpnessModel).thumbnailMaxPixelSize,
                     scoringQuality: Bindable(viewModel.sharpnessModel).scoringQuality,
                     scoringSource: Bindable(viewModel.sharpnessModel).scoringSource,
+                    usesOutline: Bindable(viewModel.sharpnessModel).usesOutline,
+                    outlineIsUnavailable: viewModel.sharpnessModel.outlineAccess?.isUnavailable() ?? true,
                 )
 
             case .extractJPGs:
@@ -474,7 +476,8 @@ struct RawCullMainView: View {
             result: viewModel.burstWorkflow.burstAnalysisResult(for: groupID),
             files: viewModel.catalog.files,
             saliencyInfo: viewModel.sharpnessModel.saliencyInfo,
-            sharpnessScores: viewModel.sharpnessModel.scores,
+            // An outline score isn't a percentage; its share of the burst is shown instead.
+            sharpnessScores: viewModel.sharpnessModel.currentScoresUseOutline ? [:] : viewModel.sharpnessModel.scores,
             sharpnessBreakdowns: viewModel.sharpnessModel.breakdowns,
             focusPoints: viewModel.catalog.focusPoints,
             rating: viewModel.selectedFile.map { viewModel.ratings.getRating(for: $0) } ?? 0,

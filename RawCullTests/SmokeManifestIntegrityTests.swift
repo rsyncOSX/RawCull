@@ -70,6 +70,7 @@ RawCullTests/SettingsPersistenceTests
 RawCullTests/SharpnessScoringTests
 RawCullTests/SmokeManifestIntegrityTests
 RawCullTests/SubjectMaskFocusRegressionTests
+RawCullTests/SubjectOutlineScoringTests
 RawCullTests/ThumbnailKeyActionTests
 RawCullTests/ThumbnailPreloadGateTests
 RawCullTests/ThumbnailPresentationModelTests
@@ -132,6 +133,7 @@ private let expectedTaggedSuites: Set<String> = [
     "CombinedReviewFeatureTests",
     "SharpnessScoringTests",
     "SubjectMaskFocusRegressionTests",
+    "SubjectOutlineScoringTests",
     "ThumbnailKeyActionTests",
     "TypedAIPersistenceMatrixTests",
     "ZoomOverlayKeyActionTests",

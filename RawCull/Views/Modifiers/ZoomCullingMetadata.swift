@@ -10,6 +10,8 @@ struct ZoomCullingMetadata: Equatable {
         /// outside a burst, where there is nothing to compare against.
         let burstRelative: Float?
         let breakdown: SharpnessBreakdown?
+        /// Measured inside the subject's outline instead of around the focus point.
+        var usesOutline = false
     }
 
     struct BurstDecision: Equatable {
@@ -57,6 +59,7 @@ struct ZoomCullingMetadata: Equatable {
                     burstGroupLookup: similarityFeature.burstGroupLookup,
                 ),
                 breakdown: breakdown,
+                usesOutline: sharpnessModel.currentScoresUseOutline,
             ),
             normalizedAFPoint: file.afFocusNormalized,
             burstDecision: candidateIndex.map {
@@ -125,13 +128,13 @@ extension ZoomCullingMetadata {
             return MetadataRow(
                 id: "sharpness",
                 label: "Sharpness",
-                value: "Focus \(decimal(score)) · no burst to compare",
+                value: "\(sharpness.usesOutline ? "Outline" : "Focus") \(decimal(score)) · no burst to compare",
             )
         }
         return MetadataRow(
             id: "sharpness",
             label: "Sharpness",
-            value: "\(sharpnessTitle(burstRelative: relative)) · \(percent(relative)) of burst’s sharpest",
+            value: "\(sharpnessTitle(burstRelative: relative, usesOutline: sharpness.usesOutline)) · \(percent(relative)) of burst’s sharpest",
         )
     }
 
@@ -236,8 +239,15 @@ extension ZoomCullingMetadata {
         }
     }
 
-    private func sharpnessTitle(burstRelative: Float) -> String {
-        switch SharpnessLabel(score: burstRelative, maxScore: 1) {
+    private func sharpnessTitle(burstRelative: Float, usesOutline: Bool) -> String {
+        if usesOutline {
+            return switch OutlineSharpnessLabel(burstRelative: burstRelative) {
+            case .sharp: "Sharp"
+            case .good: "Good"
+            case .possiblySoft: "Possibly soft"
+            }
+        }
+        return switch SharpnessLabel(score: burstRelative, maxScore: 1) {
         case .sharp: "Sharp"
         case .good: "Good"
         case .check: "Check"

@@ -41,6 +41,26 @@ enum SharpnessLabel {
     }
 }
 
+/// Limits for scores measured inside the subject's outline. They vary more between sharp
+/// frames than the standard score, because pose and distance change the visible detail.
+enum OutlineSharpnessLabel {
+    case sharp
+    case good
+    case possiblySoft
+
+    /// Below this share of the burst's sharpest frame a photo is worth a look. On the tested
+    /// bursts about 1 % of the clearly sharp frames were below it, so it must not reject anything.
+    nonisolated static let possiblySoftLimit: Float = 0.5
+
+    nonisolated init(burstRelative: Float) {
+        self = switch burstRelative {
+        case 0.75...: .sharp
+        case Self.possiblySoftLimit...: .good
+        default: .possiblySoft
+        }
+    }
+}
+
 // MARK: - Burst Candidate Badge
 
 struct BurstCandidateBadgeView: View {
@@ -48,6 +68,8 @@ struct BurstCandidateBadgeView: View {
     let analysis: BurstAnalysisResult
     let rating: Int
     var saliencyLabel: String?
+    /// This frame's outline score as a share of its burst's sharpest; nil for standard scores.
+    var outlineBurstRelative: Float?
     var isCompact = false
 
     var body: some View {
@@ -88,6 +110,11 @@ struct BurstCandidateBadgeView: View {
             statusBadge("Keeper", color: .green)
         } else if rating == 2 {
             statusBadge("Top 2", color: .green)
+        }
+
+        if rating != -1, let outlineBurstRelative,
+           OutlineSharpnessLabel(burstRelative: outlineBurstRelative) == .possiblySoft {
+            statusBadge("Possibly soft", color: .gray)
         }
 
         if let saliencyLabel, !saliencyLabel.isEmpty {
@@ -250,6 +277,7 @@ struct ImageItemView: View {
                                 analysis: analysis,
                                 rating: ratingValue,
                                 saliencyLabel: sharpnessModel.saliencyInfo[file.id]?.subjectLabel,
+                                outlineBurstRelative: sharpnessModel.outlineBurstRelative(for: candidate),
                             )
                         }
                     }

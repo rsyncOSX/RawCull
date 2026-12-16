@@ -31,7 +31,15 @@ struct SharpnessControlsView: View {
         }
         .font(.caption)
         .disabled(sharpnessModel.isScoring || catalogController.sharpnessScoringTargetCount == 0)
-        .help("Measure focus around the recorded AF point, else the detected subject, for \(catalogController.sharpnessScoringTargetDescription). Scores are compared within each burst.")
+        .help(scoringHelp)
+
+        if let notice = sharpnessModel.outlineNotice {
+            Label("Standard scores", systemImage: "exclamationmark.triangle")
+                .font(.caption)
+                .foregroundStyle(.orange)
+                .help(notice)
+                .accessibilityHint(notice)
+        }
 
         // Cancel button — only visible while scoring
         if sharpnessModel.isScoring {
@@ -104,6 +112,13 @@ struct SharpnessControlsView: View {
                 Text("Calibrating focus-mask threshold, please wait...")
             }
         }
+    }
+
+    private var scoringHelp: String {
+        let area = sharpnessModel.scoresInsideOutline
+            ? "inside the outline of the bird or animal"
+            : "around the recorded AF point, else the detected subject,"
+        return "Measure focus \(area) for \(catalogController.sharpnessScoringTargetDescription). Scores are compared within each burst."
     }
 
     private var similarityBackendName: String {
