@@ -42,6 +42,15 @@ final class SoftFrameCheck {
         let signature: SoftFrameCache.Signature?
     }
 
+    /// A run over many bursts, started from Burst Groups. A run without one belongs to the
+    /// burst on screen.
+    struct Batch: Equatable {
+        let scope: SoftFrameBatchScope
+        /// The catalog and burst analysis the run was started for.
+        let catalog: URL
+        let generation: Int
+    }
+
     private struct BurstsChanged: Error {}
 
     private(set) var phase: Phase = .idle
@@ -49,8 +58,13 @@ final class SoftFrameCheck {
     private(set) var completedPhotos = 0
     private(set) var totalPhotos = 0
 
-    /// The photos of the current or last run.
+    /// Set when the current or last run covers many bursts.
+    private(set) var batch: Batch?
+    /// The bursts of the current or last run.
+    private var runBursts: [[FileItem]] = []
     private var runPhotoIDs: Set<FileItem.ID> = []
+    /// Measured while checking; the first value is typical for an M4.
+    private(set) var secondsPerPhoto = 2.5
     private var results: [FileItem.ID: Result] = [:]
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private let access: SubjectOutlineAccess
@@ -93,6 +107,26 @@ final class SoftFrameCheck {
     /// Whether the current or last run is about this burst.
     func covers(_ burst: [FileItem]) -> Bool {
         !burst.isEmpty && burst.allSatisfy { runPhotoIDs.contains($0.id) }
+    }
+
+    var totalBursts: Int {
+        runBursts.count
+    }
+
+    /// Bursts of the current or last run with every frame checked.
+    var completedBursts: Int {
+        runBursts.count(where: isChecked)
+    }
+
+    /// Possibly soft frames found in the current or last run, and the number of bursts they are in.
+    var possiblySoftCounts: (frames: Int, bursts: Int) {
+        let counts = runBursts.map { burst in frames(in: burst).values.count { $0.label == .possiblySoft } }
+        return (counts.reduce(0, +), counts.count { $0 > 0 })
+    }
+
+    /// Photos in `bursts` that a run would have to measure.
+    func photosToMeasure(in bursts: [[FileItem]]) -> Int {
+        bursts.joined().count { results[$0.id]?.measurement == nil }
     }
 
     // MARK: Results
@@ -144,10 +178,16 @@ final class SoftFrameCheck {
     /// Checks `bursts` in order, measuring only photos without a saved result.
     /// `isBusy` tells whether scoring, indexing or grouping is running. `isStillCurrent` is
     /// asked after every photo, so a new catalog or burst analysis stops the run.
-    func start(_ bursts: [[FileItem]], isBusy: Bool = false, isStillCurrent: @escaping @MainActor () -> Bool) {
+    func start(
+        _ bursts: [[FileItem]], batch: Batch? = nil, isBusy: Bool = false,
+        isStillCurrent: @escaping @MainActor () -> Bool,
+    ) {
         guard !isRunning else { return }
         let files = bursts.flatMap(\.self)
         guard !files.isEmpty else { return }
+        self.batch = batch
+        runBursts = bursts
+        runPhotoIDs = Set(files.map(\.id))
         guard !access.isUnavailable() else {
             phase = .failed(Self.missingModelMessage)
             return
@@ -167,7 +207,6 @@ final class SoftFrameCheck {
         phase = .preparing
         completedPhotos = 0
         totalPhotos = files.count
-        runPhotoIDs = Set(files.map(\.id))
 
         let catalogAccess = RawCullCatalogAccess.shared.retainAccess(for: files.map(\.url))
         task = Task {
@@ -188,6 +227,12 @@ final class SoftFrameCheck {
         guard isRunning, let task else { return }
         phase = .cancelling
         task.cancel()
+    }
+
+    /// Stops a check of the burst on screen when that burst is left. A run over many bursts goes on.
+    func cancelCheckOfBurstOnScreen() {
+        guard batch == nil else { return }
+        cancel()
     }
 
     /// Clears a finished, cancelled or failed status line.
@@ -217,6 +262,7 @@ final class SoftFrameCheck {
         // A model error on one photo gives a fallback measurement. It is saved only when the
         // model worked for other photos; otherwise the next run should try again.
         var fallbacks: [(url: URL, measurement: SubjectOutlineMeasurement, signature: SoftFrameCache.Signature)] = []
+        var photoStarted = ContinuousClock.now
         var signature = pending.first.flatMap { SoftFrameCache.Signature(url: $0.url, model: model) }
         do {
             try await SubjectOutlineScoring.measure(
@@ -243,6 +289,10 @@ final class SoftFrameCheck {
                     }
                 }
                 completedPhotos += 1
+                let seconds = photoStarted.duration(to: .now) / .seconds(1)
+                // Follows a slower or faster Mac within a few photos without jumping.
+                secondsPerPhoto += (seconds - secondsPerPhoto) * 0.2
+                photoStarted = .now
                 signature = pending.indices.contains(index + 1)
                     ? SoftFrameCache.Signature(url: pending[index + 1].url, model: model) : nil
             }

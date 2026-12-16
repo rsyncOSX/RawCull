@@ -97,7 +97,7 @@ enum SoftFrameButtonState: Equatable {
     /// Nil when there is nothing to compare, so no button is shown.
     init?(burst: [FileItem], softFrames: BurstSoftFrames, check: SoftFrameCheck, isCatalogBusy: Bool) {
         guard burst.count > 1 else { return nil }
-        if check.isRunning, check.covers(burst) {
+        if check.isRunning, check.batch == nil, check.covers(burst) {
             self = switch check.phase {
             case .preparing: .preparing
             case .cancelling: .cancelling
@@ -108,7 +108,9 @@ enum SoftFrameButtonState: Equatable {
         } else if check.isModelMissing {
             self = .modelMissing
         } else if check.isRunning {
-            self = .blocked(String(localized: "Another burst is being checked."))
+            self = .blocked(check.batch == nil
+                ? String(localized: "Another burst is being checked.")
+                : String(localized: "Many bursts are being checked from Burst Groups."))
         } else if check.isBlockedByOtherAIWork {
             self = .blocked(String(localized: "Another AI task is running."))
         } else if isCatalogBusy {

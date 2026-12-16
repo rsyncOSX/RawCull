@@ -23,6 +23,8 @@ struct BurstGroupsHomeView: View {
                 showResults: showResults,
             )
             .frame(width: 270)
+            .disabled(aiWorkIsRunning)
+            .help(aiWorkIsRunning ? "Available when the AI work finishes or is cancelled." : "")
 
             Divider()
 
@@ -66,6 +68,20 @@ struct BurstGroupsHomeView: View {
                                 resume: resumeBatchAssessment,
                                 viewResults: viewBatchResults,
                             )
+                        }
+
+                        if let softFrameCheck {
+                            let bursts = softFrameBursts
+                            SoftFrameBatchCard(
+                                check: softFrameCheck,
+                                bursts: bursts,
+                                disabledReason: softFrameDisabledReason(softFrameCheck),
+                                ownsLastRun: softFrameCheck.batch.map(isCurrent) ?? false,
+                                start: { startSoftFrameCheck($0, bursts: bursts) },
+                            )
+                            .task(id: softFrameRestoreID(softFrameCheck)) {
+                                await softFrameCheck.restore(softFrameCandidates.flatMap(\.files))
+                            }
                         }
 
                         Text("Recent groups")
@@ -220,6 +236,12 @@ struct BurstGroupsHomeView: View {
         analyzeBurstsRequested || burstWorkflow.burstAnalysisProgress.isRunning
     }
 
+    /// Review, AI assessments and soft-frame checks hold the shared lease while they run.
+    private var aiWorkIsRunning: Bool {
+        CombinedReviewLease.shared.isHeld || burstBatch?.isRunning == true || softFrameCheck?.isRunning == true
+            || controlsAreBusy
+    }
+
     private var controlsAreBusy: Bool {
         burstWorkflow.isPreparingBurstCatalog
             || sharpnessModel.isCalibratingSharpnessScoring
@@ -324,6 +346,84 @@ struct BurstGroupsHomeView: View {
         burstBatch.resume(navigation: assessmentNavigation) {
             workflow.burstAnalysisGeneration == generation && workflow.hasCompletedBurstAnalysis
                 && catalog.selectedSource?.url.standardizedFileURL == catalogURL
+        }
+    }
+
+    // MARK: Soft-frame check
+
+    private struct SoftFrameRestoreID: Equatable {
+        let catalog: URL?
+        let generation: Int
+        let photoCount: Int
+        let model: String?
+    }
+
+    private func softFrameRestoreID(_ check: SoftFrameCheck) -> SoftFrameRestoreID {
+        SoftFrameRestoreID(
+            catalog: catalog.selectedSource?.url, generation: burstWorkflow.burstAnalysisGeneration,
+            photoCount: resultsAreAvailable ? catalogController.activeCatalogFiles.count : 0, model: check.modelIdentity,
+        )
+    }
+
+    private var softFrameCandidates: [SoftFrameBatchBursts.Candidate] {
+        guard resultsAreAvailable else { return [] }
+        return SoftFrameBatchBursts.candidates(
+            groups: burstWorkflow.burstGroupsInActiveCatalogScope, results: burstWorkflow.burstAnalysisResults,
+            files: catalogController.activeCatalogFiles,
+        )
+    }
+
+    private var softFrameBursts: SoftFrameBatchBursts {
+        let groups = burstWorkflow.burstGroupsInActiveCatalogScope
+        return SoftFrameBatchBursts(
+            candidates: softFrameCandidates,
+            isReviewed: { groupID in
+                switch burstWorkflow.burstReviewSession.reviewState(groupID: groupID, scopedGroups: groups) {
+                case .reviewed, .decisionApplied, .manualWinnerOverride: true
+                // A deferred burst still waits for a decision.
+                case .none, .algorithmReviewed, .needsReview, .deferred: false
+                }
+            },
+            isChecked: { BurstSoftFrames(burst: $0, check: softFrameCheck, sharpness: sharpnessModel).isChecked },
+        )
+    }
+
+    private func isCurrent(_ batch: SoftFrameCheck.Batch) -> Bool {
+        burstWorkflow.burstAnalysisGeneration == batch.generation && burstWorkflow.hasCompletedBurstAnalysis
+            && catalog.selectedSource?.url.standardizedFileURL == batch.catalog.standardizedFileURL
+    }
+
+    private func softFrameDisabledReason(_ check: SoftFrameCheck) -> String? {
+        if check.isModelMissing {
+            return String(localized: "Needs the SAM 3 model. Install it on the AI tab in Settings.")
+        }
+        if !resultsAreAvailable {
+            return String(localized: "Available when the burst lists are ready.")
+        }
+        if controlsAreBusy {
+            return String(localized: "Available when catalog preparation finishes.")
+        }
+        if check.isRunning || check.isBlockedByOtherAIWork {
+            return String(localized: "Another AI task is running.")
+        }
+        if catalog.selectedSource == nil || burstGroupCount == 0 {
+            return String(localized: "No bursts to check.")
+        }
+        return nil
+    }
+
+    private func startSoftFrameCheck(_ scope: SoftFrameBatchScope, bursts: SoftFrameBatchBursts) {
+        guard let softFrameCheck, let source = catalog.selectedSource,
+              softFrameDisabledReason(softFrameCheck) == nil else { return }
+        Logger.process.debugMessageOnly("BurstGroupsHomeView.startSoftFrameCheck(\(scope))")
+        let batch = SoftFrameCheck.Batch(
+            scope: scope, catalog: source.url, generation: burstWorkflow.burstAnalysisGeneration,
+        )
+        let workflow = burstWorkflow
+        let catalog = catalog
+        softFrameCheck.start(bursts[scope], batch: batch, isBusy: controlsAreBusy) {
+            workflow.burstAnalysisGeneration == batch.generation && workflow.hasCompletedBurstAnalysis
+                && catalog.selectedSource?.url.standardizedFileURL == batch.catalog.standardizedFileURL
         }
     }
 

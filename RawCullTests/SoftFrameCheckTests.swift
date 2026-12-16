@@ -321,6 +321,85 @@ struct SoftFrameCheckTests {
         #expect(state(other, check) == .ready)
     }
 
+    // MARK: Many bursts
+
+    @Test func `many bursts skip reviewed and checked ones and take unsure ones first`() async throws {
+        let bursts = try (0 ..< 5).map { _ in try makeBurst(["sharp", "soft"]) }
+        let single = try makeBurst(["sharp"])
+        let groups = (bursts + [single]).enumerated().map { BurstGroup(id: $0.offset, fileIDs: $0.element.map(\.id)) }
+        let confidences: [BurstDecisionConfidence] = [.high, .medium, .low, .low, .medium]
+        let results = Dictionary(uniqueKeysWithValues: confidences.enumerated().map { index, confidence in
+            let ids = bursts[index].map(\.id)
+            return (index, BurstAnalysisResult(
+                groupID: index, fileIDs: ids, candidates: [], recommendedFileID: ids[0], secondBestFileID: ids[1],
+                confidence: confidence, reviewState: .algorithmReviewed, isSafeForOneClickCulling: true, reasons: [], cautions: [],
+            ))
+        })
+        let check = makeCheck()
+        await run(check, [bursts[4]])
+        let candidates = SoftFrameBatchBursts.candidates(groups: groups, results: results, files: (bursts + [single]).flatMap(\.self))
+        #expect(candidates.map(\.groupID) == [0, 1, 2, 3, 4], "A single image has nothing to compare with")
+        let left = SoftFrameBatchBursts(candidates: candidates, isReviewed: { $0 == 3 }, isChecked: check.isChecked)
+        #expect(left.all.map { $0[0].id } == [0, 1, 2].map { bursts[$0][0].id })
+        #expect(left.closestCalls.map { $0[0].id } == [2, 1].map { bursts[$0][0].id })
+        #expect(check.photosToMeasure(in: left.all) == 6)
+        #expect(check.photosToMeasure(in: bursts) == 8)
+    }
+
+    @Test func `leaving a burst stops its own check but not one over many bursts`() async throws {
+        let bursts = try [makeBurst(["sharp", "soft"]), makeBurst(["sharp", "soft"])]
+        let gate = Recorder()
+        let check = makeCheck(makeAccess { url in
+            while url == bursts[1][0].url, gate.count(url) == 0 {
+                try await Task.sleep(for: .milliseconds(5))
+            }
+            return makeOutline()
+        })
+        let batch = SoftFrameCheck.Batch(scope: .all, catalog: folder, generation: 1)
+        check.start(bursts, batch: batch) { true }
+        while check.completedPhotos < 2 {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        #expect(check.completedBursts == 1 && check.totalBursts == 2)
+        func state(_ burst: [FileItem]) -> SoftFrameButtonState? {
+            SoftFrameButtonState(
+                burst: burst, softFrames: BurstSoftFrames(burst: burst, check: check, sharpness: SharpnessScoringModel()),
+                check: check, isCatalogBusy: false,
+            )
+        }
+        #expect(state(bursts[0]) == .checked(possiblySoft: 1), "A finished burst shows its labels during the run")
+        if case .blocked = state(bursts[1]) {} else {
+            Issue.record("The burst on screen must not offer to cancel the whole run")
+        }
+        check.cancelCheckOfBurstOnScreen()
+        #expect(check.phase == .running)
+        gate.add(bursts[1][0].url)
+        await finish(check)
+        #expect(check.phase == .finished)
+        #expect(check.possiblySoftCounts == (2, 2))
+        #expect(check.batch == batch)
+
+        let other = try makeBurst(["sharp", "soft"])
+        check.start([other]) { true }
+        #expect(check.batch == nil)
+        check.cancelCheckOfBurstOnScreen()
+        await finish(check)
+        #expect(check.phase == .cancelled)
+    }
+
+    @Test func `the time estimate is rounded up to minutes`() {
+        #expect(SoftFrameBatchCard.duration(seconds: 59) == SoftFrameBatchCard.duration(seconds: 1))
+        #expect(SoftFrameBatchCard.duration(seconds: 61).contains("2"))
+        #expect(SoftFrameBatchCard.duration(seconds: 60) != SoftFrameBatchCard.duration(seconds: 61))
+    }
+
+    @Test func `the completion message counts and says where to look`() {
+        let found = SoftFrameBatchCard.completionMessage(bursts: 2, softFrames: 17, softBursts: 1)
+        #expect(found == "Check completed for 2 bursts. 17 frames in 1 burst may be soft. Open a burst to see the marked frames.")
+        let none = SoftFrameBatchCard.completionMessage(bursts: 1, softFrames: 0, softBursts: 0)
+        #expect(none == "Check completed for 1 burst. No possibly soft frames were found.")
+    }
+
     // MARK: Support
 
     private func makeCache() -> SoftFrameCache {

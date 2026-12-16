@@ -290,7 +290,7 @@ struct BurstCullingWorkspaceView: View {
         .onDisappear {
             session.cancel()
             // The check belongs to the burst on screen. Measured frames are kept for next time.
-            softFrameCheck?.cancel()
+            softFrameCheck?.cancelCheckOfBurstOnScreen()
         }
         .onKeyPress(.leftArrow) {
             guard !ReviewKeyboardScope.controlOwnsKeys(NSApp.keyWindow?.firstResponder) else { return .ignored }
@@ -319,7 +319,11 @@ struct BurstCullingWorkspaceView: View {
             await softFrameCheck?.restore(bestFrameFiles)
         }
         .alert("Soft-frame check stopped", isPresented: Binding(
-            get: { softFrameCheck?.failureMessage != nil && softFrameCheck?.covers(bestFrameFiles) == true },
+            get: {
+                // A run over many bursts reports on its card in Burst Groups.
+                softFrameCheck?.failureMessage != nil && softFrameCheck?.batch == nil
+                    && softFrameCheck?.covers(bestFrameFiles) == true
+            },
             set: {
                 if !$0 {
                     softFrameCheck?.dismissStatus()
@@ -402,7 +406,7 @@ struct BurstCullingWorkspaceView: View {
         }
         .onChange(of: groupID) { _, _ in
             installOverlayKeyMonitor()
-            softFrameCheck?.cancel()
+            softFrameCheck?.cancelCheckOfBurstOnScreen()
             session.resetForGroupChange()
             closeUpSelection = []
             let newCloseUps = CloseUpModel(storage: BurstCloseUpRegionStore())
