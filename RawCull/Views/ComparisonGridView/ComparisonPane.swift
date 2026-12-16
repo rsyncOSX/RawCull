@@ -39,7 +39,9 @@ struct ComparisonPane: View {
             onSourceChange: {
                 startReloadImage(for: file)
             },
-            outlineBurstRelative: burstCandidate(for: file, in: burstAnalysis).flatMap(sharpnessModel.outlineBurstRelative),
+            outlineBurstRelative: burstAnalysis.flatMap {
+                sharpnessModel.outlineBurstRelative(for: file.id, in: $0.candidates)
+            },
         )
     }
 

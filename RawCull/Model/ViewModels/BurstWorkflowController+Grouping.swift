@@ -252,6 +252,35 @@ extension BurstWorkflowController {
         await saveBurstAnalysisCache(catalog: catalog, files: sorted, generation: generation)
     }
 
+    // MARK: - Re-ranking after new scores
+
+    /// Rank the analysed bursts again after their photos were scored outside a burst run.
+    /// Scoring replaces every score, so a burst that was only partly scored keeps its ranking.
+    func refreshBurstRankings(scoredFileIDs: Set<UUID>) async {
+        // An active run ranks with the new scores itself.
+        guard !burstAnalysisProgress.isRunning,
+              let context = completedBurstAnalysisContext,
+              self.catalog.selectedSource?.url == context.catalog,
+              let files = filesForCompletedBurstAnalysis(context)
+        else { return }
+
+        let fullyScored = Set(similarityModel.burstGrouping.burstGroups
+            .filter { scoredFileIDs.isSuperset(of: $0.fileIDs) }
+            .map(\.id))
+        let refreshed = makeBurstRankings(files: files, reviewStates: burstReviewStates)
+            .filter { fullyScored.contains($0.groupID) }
+        guard !refreshed.isEmpty else { return }
+        burstReviewSession.replaceRankings(burstAnalysisResults.merging(
+            refreshed.map { ($0.groupID, $0) },
+            uniquingKeysWith: { _, new in new },
+        ))
+        applyManualWinnerOverrides(files: files)
+
+        // The cache holds one set of scores for the whole catalog.
+        guard scoredFileIDs.isSuperset(of: context.orderedFileIDs) else { return }
+        await saveBurstAnalysisCache(catalog: context.catalog, files: files, generation: context.generation)
+    }
+
     // MARK: - User actions
 
     /// True while burst scoring, indexing, grouping or analysis is running.

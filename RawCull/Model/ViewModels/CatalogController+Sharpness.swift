@@ -98,6 +98,7 @@ extension CatalogController {
         // an empty dict means the run was cancelled, so skip the write.
         if !sharpnessModel.scores.isEmpty {
             persistScoringResultsInMemory(files: files)
+            await burstWorkflow.refreshBurstRankings(scoredFileIDs: Set(files.map(\.id)))
         }
         await handleSortOrderChange()
         Logger.process.debugMessageOnly(

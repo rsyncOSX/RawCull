@@ -277,7 +277,9 @@ struct ImageItemView: View {
                                 analysis: analysis,
                                 rating: ratingValue,
                                 saliencyLabel: sharpnessModel.saliencyInfo[file.id]?.subjectLabel,
-                                outlineBurstRelative: sharpnessModel.outlineBurstRelative(for: candidate),
+                                outlineBurstRelative: sharpnessModel.outlineBurstRelative(
+                                    for: file.id, in: analysis.candidates,
+                                ),
                             )
                         }
                     }

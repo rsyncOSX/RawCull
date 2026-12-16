@@ -112,11 +112,14 @@ final class SharpnessScoringModel {
         scoresSignature?.outlineVersion != nil
     }
 
-    /// A burst candidate's outline score as a share of the burst's sharpest frame. Nil for
-    /// standard scores and for a frame without a score.
-    func outlineBurstRelative(for candidate: BurstCandidateScore) -> Float? {
-        guard currentScoresUseOutline, scores[candidate.fileID] != nil else { return nil }
-        return candidate.sharpnessComponent
+    /// A frame's outline score as a share of the burst's sharpest frame. Nil for standard
+    /// scores and for a frame without a score. Uses the current scores, not the ranking,
+    /// which can be older when only some photos were scored again.
+    func outlineBurstRelative(for fileID: UUID, in candidates: [BurstCandidateScore]) -> Float? {
+        guard currentScoresUseOutline, let score = scores[fileID], score.isFinite,
+              let best = candidates.compactMap({ scores[$0.fileID] }).filter(\.isFinite).max(), best > 0
+        else { return nil }
+        return score / best
     }
 
     /// No Vision-specific cap: PhotoAnalysisKit runs each task's saliency
