@@ -288,6 +288,11 @@ final class RawCullAIModelRuntime {
         return SAM3SubjectOutlineFinder(service: service)
     }
 
+    /// Identifies the SAM 3 pack behind `subjectOutlineFinder()`, with its asset fingerprint.
+    func subjectOutlineModelIdentity() -> String? {
+        segmentationProviders[.sam3]?.modelIdentity.artifactIdentifier
+    }
+
     func refreshCapabilities() async throws -> RawCullAICapabilities {
         try await CombinedReviewLease.shared.invalidateAndWait()
         async let sam3Load = sam3ModelResourceManager.load()

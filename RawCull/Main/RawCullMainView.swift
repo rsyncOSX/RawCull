@@ -7,6 +7,7 @@ struct RawCullMainView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openWindow) var openWindow
     @Environment(BurstBatchAssessment.self) private var burstBatch: BurstBatchAssessment?
+    @Environment(SoftFrameCheck.self) private var softFrameCheck: SoftFrameCheck?
 
     @Bindable var viewModel: RawCullViewModel
     let similarityFeature: RawCullSimilarityFeature
@@ -484,9 +485,9 @@ struct RawCullMainView: View {
         )
     }
 
-    /// True while AI Review or the burst AI assessment runs, so the main toolbar is disabled.
+    /// True while AI Review, the burst AI assessment or the soft-frame check runs, so the main toolbar is disabled.
     var toolbarIsDisabled: Bool {
-        combinedReviewFeature.isRunning || burstBatch?.isRunning == true
+        combinedReviewFeature.isRunning || burstBatch?.isRunning == true || softFrameCheck?.isRunning == true
     }
 
     // MARK: - Actions

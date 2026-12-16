@@ -13,6 +13,7 @@ struct BurstEvidenceShelf: View {
     let assessmentSummary: String?
     let compareWithSharpest: (() -> Void)?
     let exif: ExifSummary
+    var softFrame: BurstSoftFrameEvidence?
 
     var body: some View {
         VStack(spacing: 6) {
@@ -49,8 +50,22 @@ struct BurstEvidenceShelf: View {
                 .lineLimit(1)
                 .frame(maxWidth: 560, alignment: .trailing)
             }
-            if assessmentSummary != nil || compareWithSharpest != nil {
+            if assessmentSummary != nil || compareWithSharpest != nil || softFrame != nil {
                 HStack {
+                    if let softFrame {
+                        Label {
+                            Text(verbatim: softFrame.text)
+                        } icon: {
+                            Image(systemName: softFrame.isPossiblySoft ? "circle.dotted" : "checkmark.circle")
+                        }
+                        .font(softFrame.isPossiblySoft ? .caption.weight(.semibold) : .caption)
+                        .foregroundStyle(softFrame.isPossiblySoft ? .primary : .secondary)
+                        .fixedSize()
+                        .help(softFrame.help)
+                        if assessmentSummary != nil {
+                            Divider().frame(height: 12)
+                        }
+                    }
                     if let assessmentSummary {
                         Label("AI note", systemImage: "sparkles")
                             .font(.caption.weight(.semibold))

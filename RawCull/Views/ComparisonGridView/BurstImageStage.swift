@@ -27,6 +27,8 @@ struct BurstImageStage: View {
     let applyRating: (Int) -> Void
     let sourceChanged: () -> Void
     let onTryRAW: (() -> Void)?
+    var softFrame: BurstSoftFrameEvidence?
+    var showsSoftFrameKeys = false
 
     var body: some View {
         ZStack {
@@ -76,10 +78,11 @@ struct BurstImageStage: View {
                         assessmentSummary: assessmentSummary,
                         compareWithSharpest: compareWithSharpest,
                         exif: ExifSummary.make(from: selectedFile.exifData),
+                        softFrame: softFrame,
                     )
                     .padding(.top, 12)
                     Spacer()
-                    BurstShortcutGuide()
+                    BurstShortcutGuide(showsSoftFrameKeys: showsSoftFrameKeys)
                         .padding(.bottom, 12)
                 }
                 .padding(.horizontal, 116)

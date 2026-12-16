@@ -80,6 +80,9 @@ struct ComparisonKeyboardController {
 
         case .nextImage:
             navigate(.right)
+
+        case .checkSoftFrames, .nextPossiblySoft:
+            return .ignored
         }
         return .handled
     }

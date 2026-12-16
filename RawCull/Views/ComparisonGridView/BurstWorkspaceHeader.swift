@@ -73,7 +73,7 @@ struct BurstWorkspaceHeader: View {
                 .controlSize(.small)
                 .frame(width: 290)
                 .fixedSize(horizontal: false, vertical: true)
-                .help("Change the display order. Ranking also weighs focus point, subject and exposure. Sharpness orders frames by sharpness score, sharpest first.")
+                .help("Change the display order. Ranking also weighs focus point, subject and exposure. Sharpness orders frames by sharpness score, sharpest first, or by the soft-frame check in a checked burst.")
             }
 
             BurstAssessmentButton(

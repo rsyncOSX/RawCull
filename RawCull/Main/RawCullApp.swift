@@ -14,7 +14,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let mcpAnalysis = MCPAnalysisController()
     private var terminationTask: Task<Void, Never>?
 
-    func configure(viewModel: RawCullViewModel, runtime: RawCullIntelligenceRuntime, burstBatch: BurstBatchAssessment) {
+    func configure(
+        viewModel: RawCullViewModel, runtime: RawCullIntelligenceRuntime,
+        burstBatch: BurstBatchAssessment, softFrameCheck: SoftFrameCheck,
+    ) {
         Logger.process.debugMessageOnly("AppDelegate.configure()")
         self.viewModel = viewModel
         mcpAnalysis.start(
@@ -25,8 +28,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 await runtime.settingsModel.refresh()
             },
             preparePhotoAssessment: { await runtime.settingsModel.refresh() },
-            canStart: { [weak burstBatch] in
+            canStart: { [weak burstBatch, weak softFrameCheck] in
                 !runtime.combinedReviewFeature.isRunning && burstBatch?.isRunning != true
+                    && softFrameCheck?.isRunning != true
             },
         )
     }
@@ -132,6 +136,7 @@ struct RawCullApp: App {
     @State private var intelligenceRuntime: RawCullIntelligenceRuntime
     @State private var assessmentNavigation = AIAssessmentNavigation()
     @State private var burstBatchAssessment: BurstBatchAssessment
+    @State private var softFrameCheck: SoftFrameCheck
 
     init() {
         Logger.process.debugMessageOnly("RawCullApp.init()")
@@ -143,6 +148,7 @@ struct RawCullApp: App {
         _intelligenceRuntime = State(
             initialValue: runtime,
         )
+        _softFrameCheck = State(initialValue: applicationState.softFrameCheck)
         _burstBatchAssessment = State(initialValue: BurstBatchAssessment(
             qwen: runtime.modelRuntime.qwenInference as? QwenInferenceRuntime,
             prepareModel: { await runtime.settingsModel.refresh() },
@@ -175,6 +181,7 @@ struct RawCullApp: App {
             .workspaceEnvironment(viewModel)
             .environment(assessmentNavigation)
             .environment(burstBatchAssessment)
+            .environment(softFrameCheck)
             .environment(intelligenceRuntime.reviewRecordNavigation)
             .task { await assessmentNavigation.observeResults() }
             .task {
@@ -187,7 +194,10 @@ struct RawCullApp: App {
                 await intelligenceRuntime.settingsModel.refresh()
             }
             .onAppear {
-                appDelegate.configure(viewModel: viewModel, runtime: intelligenceRuntime, burstBatch: burstBatchAssessment)
+                appDelegate.configure(
+                    viewModel: viewModel, runtime: intelligenceRuntime,
+                    burstBatch: burstBatchAssessment, softFrameCheck: softFrameCheck,
+                )
             }
         }
         .windowToolbarStyle(.unified)

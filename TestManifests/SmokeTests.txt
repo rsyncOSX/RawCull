@@ -44,6 +44,7 @@ RawCullTests/SettingsPersistenceTests
 RawCullTests/SharpnessScoringTests
 RawCullTests/SmokeManifestIntegrityTests
 RawCullTests/SubjectMaskFocusRegressionTests
+RawCullTests/SoftFrameCheckTests
 RawCullTests/SubjectOutlineScoringTests
 RawCullTests/ThumbnailKeyActionTests
 RawCullTests/ThumbnailPreloadGateTests

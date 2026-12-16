@@ -76,6 +76,8 @@ final class BurstBatchAssessment {
     private(set) var currentGroupID: Int?
     /// The scope of the current or last run.
     private(set) var scope: Scope = .all
+    /// The catalog and burst analysis the current or last run was started for.
+    private(set) var runContext: (catalog: URL, generation: Int)?
     /// The plan of a cancelled or interrupted run that can be continued.
     private(set) var resumablePlan: Plan?
     /// Bursts of `resumablePlan` already assessed, or tried and failed.
@@ -145,9 +147,7 @@ final class BurstBatchAssessment {
             String(localized: "Cancelling after the current photo…")
 
         case .finished:
-            scope == .closestCalls
-                ? String(localized: "Assessed \(completedBursts) close calls: \(assessedPhotos) photos assessed, \(failedPhotos) failed.")
-                : String(localized: "Assessed \(completedBursts) bursts: \(assessedPhotos) photos assessed, \(failedPhotos) failed.")
+            Self.completionMessage(scope: scope, bursts: completedBursts, assessed: assessedPhotos, failed: failedPhotos)
 
         case .cancelled:
             String(localized: "Cancelled after \(completedBursts) of \(totalBursts) bursts.")
@@ -156,6 +156,30 @@ final class BurstBatchAssessment {
         case let .failed(message):
             message
         }
+    }
+
+    /// Says what was assessed, what failed and where the findings are.
+    nonisolated static func completionMessage(scope: Scope, bursts: Int, assessed: Int, failed: Int) -> String {
+        let completed = switch (scope, bursts) {
+        case (.closestCalls, 1): String(localized: "Assessment completed for 1 close call.")
+        case (.closestCalls, _): String(localized: "Assessment completed for \(bursts) close calls.")
+        case (.all, 1): String(localized: "Assessment completed for 1 burst.")
+        case (.all, _): String(localized: "Assessment completed for \(bursts) bursts.")
+        }
+        var parts = [completed]
+        if assessed > 0 {
+            parts.append(assessed == 1
+                ? String(localized: "1 photo was assessed.") : String(localized: "\(assessed) photos were assessed."))
+        }
+        if failed > 0 {
+            parts.append(failed == 1
+                ? String(localized: "1 photo could not be assessed.")
+                : String(localized: "\(failed) photos could not be assessed."))
+        }
+        if assessed > 0 {
+            parts.append(String(localized: "Choose View Results to read the findings."))
+        }
+        return parts.joined(separator: " ")
     }
 
     // MARK: Plan
@@ -233,6 +257,7 @@ final class BurstBatchAssessment {
         isStillCurrent: @escaping @MainActor () -> Bool,
     ) {
         guard !isRunning else { return }
+        runContext = (plan.catalog, plan.generation)
         guard let qwen, unavailableReason == nil else {
             phase = .failed(unavailableReason ?? String(localized: "The Qwen assessment model is unavailable."))
             return
@@ -323,12 +348,6 @@ final class BurstBatchAssessment {
         guard isRunning, let task else { return }
         phase = .cancelling
         task.cancel()
-    }
-
-    /// Clears a finished, cancelled or failed status line.
-    func dismissStatus() {
-        guard !isRunning else { return }
-        phase = .idle
     }
 
     private func run(

@@ -168,6 +168,7 @@ final class RawCullIntelligenceRuntime: RawCullIntelligenceConfigurationApplying
 struct RawCullApplicationState {
     let intelligenceRuntime: RawCullIntelligenceRuntime
     let viewModel: RawCullViewModel
+    let softFrameCheck: SoftFrameCheck
 
     static func live() -> RawCullApplicationState {
         make(modelRuntime: RawCullAIModelRuntime())
@@ -225,9 +226,12 @@ struct RawCullApplicationState {
         semanticSearchFeature.bindApplicationTarget(viewModel.catalogController)
         settingsModel.bindConfigurationConsumer(intelligenceRuntime)
         subjectMasks.bind(intelligenceRuntime.combinedReviewFeature)
-        viewModel.sharpnessModel.outlineAccess = SubjectOutlineAccess(
-            isUnavailable: { [weak modelRuntime] in
-                switch modelRuntime?.capabilities().segmentationModelStatus(for: .sam3) {
+        let outlineAccess = SubjectOutlineAccess(
+            // Reading the settings model's status makes views update when the models change;
+            // the model runtime itself isn't observable.
+            isUnavailable: { [weak modelRuntime, weak settingsModel] in
+                _ = settingsModel?.capabilities
+                return switch modelRuntime?.capabilities().segmentationModelStatus(for: .sam3) {
                 case .available, .checking: false
                 default: true
                 }
@@ -238,7 +242,13 @@ struct RawCullApplicationState {
                 await settingsModel?.refresh()
                 return modelRuntime?.subjectOutlineFinder()
             },
+            modelIdentity: { [weak modelRuntime, weak settingsModel] in
+                _ = settingsModel?.capabilities
+                return modelRuntime?.subjectOutlineModelIdentity()
+            },
         )
+
+        viewModel.sharpnessModel.outlineAccess = outlineAccess
 
         assert(viewModel.similarityFeature === intelligenceRuntime.similarityFeature)
         assert(semanticSearchFeature.sharesSimilarityFeatureIdentity(with: similarityFeature))
@@ -251,6 +261,7 @@ struct RawCullApplicationState {
         return RawCullApplicationState(
             intelligenceRuntime: intelligenceRuntime,
             viewModel: viewModel,
+            softFrameCheck: SoftFrameCheck(access: outlineAccess),
         )
     }
 }

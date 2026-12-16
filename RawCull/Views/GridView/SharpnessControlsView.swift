@@ -12,6 +12,7 @@ struct SharpnessControlsView: View {
     @Environment(CatalogController.self) private var catalogController
     @Environment(SelectionModel.self) private var selection
     @Environment(SharpnessScoringModel.self) private var sharpnessModel
+    @Environment(SoftFrameCheck.self) private var softFrameCheck: SoftFrameCheck?
     let similarityFeature: RawCullSimilarityFeature
     @State private var isShowingCLIPIndexConfirmation = false
     @State private var preservesSimilarityOrderOnDisable = false
@@ -30,7 +31,7 @@ struct SharpnessControlsView: View {
             }
         }
         .font(.caption)
-        .disabled(sharpnessModel.isScoring || catalogController.sharpnessScoringTargetCount == 0)
+        .disabled(sharpnessModel.isScoring || softFrameCheck?.isRunning == true || catalogController.sharpnessScoringTargetCount == 0)
         .help(scoringHelp)
 
         if let notice = sharpnessModel.outlineNotice {
