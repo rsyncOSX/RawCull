@@ -65,6 +65,7 @@ nonisolated enum BurstEvidenceComparability {
         if lhs.analysisDescriptor != rhs.analysisDescriptor { fields.append("algorithm") }
         if lhs.thumbnailMaxPixelSize != rhs.thumbnailMaxPixelSize { fields.append("size") }
         if lhs.inputPipelineVersion != rhs.inputPipelineVersion { fields.append("input pipeline") }
+        if lhs.outlineVersion != rhs.outlineVersion { fields.append("subject outline") }
         return fields
     }
 }

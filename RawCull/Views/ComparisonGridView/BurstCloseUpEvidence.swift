@@ -34,7 +34,8 @@ nonisolated enum BurstCloseUpEvidencePresenter {
         shownAsRAW: Bool,
     ) -> CloseUpFrameEvidence {
         let (badge, tone) = badge(evidence, confidence: confidence, isOtherBurst: isOtherBurst)
-        let region = evidence.hasAFPoint ? "around the recorded AF point"
+        let region = evidence.usesOutline ? "inside the subject's outline, or around the AF point if none was found"
+            : evidence.hasAFPoint ? "around the recorded AF point"
             : "on the main subject area, or the frame centre if none was found"
         let sharpnessHelp = "Relative to the sharpest frame in this burst (100%). Measured \(region), "
             + "not on the Close-up region. \(evidence.sharpness.source)."
@@ -44,7 +45,7 @@ nonisolated enum BurstCloseUpEvidencePresenter {
             badgeTone: tone,
             lines: [
                 line(evidence.sharpness,
-                     detail: evidence.hasAFPoint ? "AF area" : "subject area",
+                     detail: evidence.usesOutline ? "outline" : evidence.hasAFPoint ? "AF area" : "subject area",
                      help: sharpnessHelp),
                 line(evidence.burstRelativeSharpness,
                      detail: evidence.sharpnessRank.map { "#\($0) of \(evidence.burstSize)" } ?? "",
@@ -126,7 +127,8 @@ nonisolated enum BurstCloseUpEvidencePresenter {
     }
 
     static func provenance(_ signature: SharpnessScoringSignature, shownAsRAW: Bool) -> String {
-        let scoredAsRAW = signature.scoringSource == .rawDemosaic
+        // Outline scoring reads the embedded preview whatever the source setting says.
+        let scoredAsRAW = signature.scoringSource == .rawDemosaic && signature.outlineVersion == nil
         let scored = scoredAsRAW ? "RAW demosaic" : "embedded preview"
         guard scoredAsRAW == shownAsRAW else {
             return "Scored on \(scored); shown as \(shownAsRAW ? "developed RAW" : "embedded preview")"
@@ -159,6 +161,15 @@ nonisolated enum BurstCloseUpEvidencePresenter {
 
     private static func afLine(_ evidence: BurstFrameEvidence) -> CloseUpEvidenceLine {
         let (state, reason) = state(evidence.afPoint.availability)
+        if evidence.usesOutline {
+            return CloseUpEvidenceLine(
+                title: evidence.afPoint.title,
+                detail: state == .available ? "Recorded · not used" : reason,
+                state: state,
+                help: "Sharpness is measured inside the subject's outline. "
+                    + "The AF point is used only when no outline was found.",
+            )
+        }
         return CloseUpEvidenceLine(
             title: evidence.afPoint.title,
             detail: state == .available ? "Recorded · scored around it" : reason,

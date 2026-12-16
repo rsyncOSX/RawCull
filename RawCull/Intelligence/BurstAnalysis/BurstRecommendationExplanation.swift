@@ -5,8 +5,11 @@ import RawCullCore
 /// only from the existing ranking. Never claims subject, eye or AF-point
 /// sharpness beyond what was measured, and never merges AI assessments in.
 nonisolated enum BurstRecommendationExplanation {
-    static func limit(hasAFPoint: Bool) -> String {
-        hasAFPoint
+    static func limit(hasAFPoint: Bool, usesOutline: Bool = false) -> String {
+        if usesOutline {
+            return "Sharpness is measured inside the subject's outline, not on this Close-up region."
+        }
+        return hasAFPoint
             ? "Sharpness is measured around the AF point, not on this Close-up region."
             : "Sharpness is measured on the main subject area, not on this Close-up region."
     }
@@ -37,7 +40,7 @@ nonisolated enum BurstRecommendationExplanation {
         } else {
             []
         }
-        return lines.isEmpty ? [] : lines + [limit(hasAFPoint: evidence.hasAFPoint)]
+        return lines.isEmpty ? [] : lines + [limit(hasAFPoint: evidence.hasAFPoint, usesOutline: evidence.usesOutline)]
     }
 
     private static func manualOverrideLines(

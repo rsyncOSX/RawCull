@@ -89,6 +89,30 @@ struct BurstFrameEvidenceTests {
         #expect(abs((second.leadOverNext ?? 0) + 0.09) < 0.0001)
     }
 
+    @Test func `outline scores say where they were measured`() {
+        var outline = Fixture.signature
+        outline.outlineVersion = 1
+        // The source setting doesn't apply to outline scoring.
+        outline.scoringSource = .rawDemosaic
+        let result = Fixture.result()
+        let evidence = Fixture.evidence(Fixture.a, in: result, stored: outline, current: outline)
+        #expect(evidence.sharpness.availability == .available)
+        #expect(evidence.usesOutline)
+        #expect(evidence.sharpness.region == BurstFrameEvidenceBuilder.regionOutline)
+        #expect(evidence.sharpness.source == "Full-size embedded preview · subject outline v1")
+        #expect(!Fixture.evidence(Fixture.a).usesOutline)
+
+        let text = BurstRecommendationExplanation.make(for: evidence, in: result, names: Fixture.names)
+        #expect(text.last == "Sharpness is measured inside the subject's outline, not on this Close-up region.")
+        let provenance = BurstCloseUpEvidencePresenter.provenance(outline, shownAsRAW: false)
+        #expect(provenance == "Scored on Full-size embedded preview · subject outline v1")
+        let card = BurstCloseUpEvidencePresenter.frameEvidence(
+            evidence, confidence: nil, explanation: [], isOtherBurst: false, scoredWith: outline, shownAsRAW: false,
+        )
+        #expect(!card.lines.map { "\($0.detail) \($0.help)" }.joined().contains("measured around"))
+        #expect(card.lines.first?.detail == "outline")
+    }
+
     @Test(arguments: [BurstAnalysisStep.scoringSharpness, .ranking])
     func `values are loading while analysis runs`(step: BurstAnalysisStep) {
         let evidence = Fixture.evidence(Fixture.a, progress: BurstAnalysisProgress(step: step))
@@ -113,6 +137,11 @@ struct BurstFrameEvidenceTests {
         pipeline.inputPipelineVersion = 0
         #expect(Fixture.evidence(Fixture.a, current: pipeline).overall.availability
             == .stale(reason: "Scored with different settings (input pipeline)"))
+
+        var outline = Fixture.signature
+        outline.outlineVersion = 1
+        #expect(Fixture.evidence(Fixture.a, current: outline).sharpness.availability
+            == .stale(reason: "Scored with different settings (subject outline)"))
 
         var algorithm = Fixture.signature
         algorithm.analysisDescriptor = nil

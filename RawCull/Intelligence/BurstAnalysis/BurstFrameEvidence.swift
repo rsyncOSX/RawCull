@@ -6,7 +6,7 @@ import RawCullCore
 /// they come from. Read-only: nothing here changes ratings, rankings or caches.
 ///
 /// Wording rules (see Docs/plans/burst-evidence-steps-1-2.md): the stored
-/// sharpness score is PhotoAnalysisKit's focus ratio, measured around the
+/// standard sharpness score is PhotoAnalysisKit's focus ratio, measured around the
 /// recorded AF point when there is one, else on the main salient subject, else
 /// on the inner frame. It is never measured on the Close-up region, and
 /// `focusPointComponent` only records that an AF point exists.
@@ -64,6 +64,11 @@ nonisolated struct BurstFrameEvidence: Equatable, Sendable {
     let reasons: [String]
     let cautions: [String]
 
+    /// Sharpness was measured inside the subject's outline instead of around the AF point.
+    var usesOutline: Bool {
+        sharpness.region == BurstFrameEvidenceBuilder.regionOutline
+    }
+
     var isUserPick: Bool {
         isManualOverride && isRecommended
     }
@@ -72,6 +77,7 @@ nonisolated struct BurstFrameEvidence: Equatable, Sendable {
 nonisolated enum BurstFrameEvidenceBuilder {
     static let regionWithAF = "Around the recorded AF point"
     static let regionWithoutAF = "Main subject area, or the frame centre if none was found"
+    static let regionOutline = "Inside the subject's outline, or around the AF point if none was found"
 
     /// - Parameters:
     ///   - storedSignature: the configuration that produced the scores; nil when unknown.
@@ -89,8 +95,13 @@ nonisolated enum BurstFrameEvidenceBuilder {
         isScoring: Bool = false,
     ) -> BurstFrameEvidence {
         let candidate = result?.candidates.first { $0.fileID == fileID }
-        let source = sourceDescription(storedSignature ?? currentSignature)
-        let region = hasAFPoint ? regionWithAF : regionWithoutAF
+        let signature = storedSignature ?? currentSignature
+        let source = sourceDescription(signature)
+        let region = if signature.outlineVersion != nil {
+            regionOutline
+        } else {
+            hasAFPoint ? regionWithAF : regionWithoutAF
+        }
         let isManualOverride = result?.reviewState == .manualWinnerOverride
 
         let shared: BurstFrameEvidence.Availability = if progress.step == .scoringSharpness
@@ -162,6 +173,10 @@ nonisolated enum BurstFrameEvidenceBuilder {
     }
 
     static func sourceDescription(_ signature: SharpnessScoringSignature) -> String {
+        // Outline scoring always reads the full-size preview; the size and source settings don't apply.
+        if let version = signature.outlineVersion {
+            return "Full-size embedded preview · subject outline v\(version)"
+        }
         let source = switch signature.scoringSource {
         case .embeddedPreview: "Embedded preview"
         case .rawDemosaic: "RAW demosaic"

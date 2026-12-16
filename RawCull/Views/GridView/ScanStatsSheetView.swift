@@ -184,7 +184,7 @@ struct ScanStatsSheetView: View {
                     let maxScore = scores.max() ?? 0
 
                     minorInfoRow("Scored", "\(scored) of \(total)")
-                    minorInfoRow("Mean focus ratio", String(format: "%.2f", mean))
+                    minorInfoRow(sharpnessModel.currentScoresUseOutline ? "Mean outline score" : "Mean focus ratio", String(format: "%.2f", mean))
                     minorInfoRow("Range", String(format: "%.2f – %.2f", minScore, maxScore))
                 }
             }
@@ -272,7 +272,7 @@ struct ScanStatsSheetView: View {
             ("Sharpest / Suggested / Check frame", "Recommendation badges for automatic picks."),
             ("Manual / Ranked first", "Manual choice and the original automatic pick."),
             ("Keeper / Top 2 / Rejected", "Culling outcomes applied to burst frames."),
-            ("Subject labels", "Saliency hints such as person when a subject is classified.")
+            ("Subject labels", "Saliency hints such as person when a subject is classified."),
         ]
     }
 
