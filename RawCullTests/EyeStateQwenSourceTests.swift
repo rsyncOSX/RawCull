@@ -8,6 +8,7 @@ import Testing
 private final class FakeQwen: QwenInferenceServing {
     private let requests = Mutex<[QwenVisionRequest]>([])
     var count: Int { requests.withLock { $0.count } }
+    var isEmpty: Bool { requests.withLock { $0.isEmpty } }
     var last: QwenVisionRequest? { requests.withLock { $0.last } }
 
     func inputCapabilities() async -> QwenInputCapabilities? { nil }

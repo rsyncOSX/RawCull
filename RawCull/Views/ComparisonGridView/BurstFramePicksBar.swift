@@ -59,12 +59,6 @@ struct BurstFramePicksBar<Trailing: View>: View {
     }
 }
 
-extension BurstFramePicksBar where Trailing == EmptyView {
-    init(picks: [BurstFramePick]) {
-        self.init(picks: picks, showsTrailing: false) { EmptyView() }
-    }
-}
-
 enum BurstFramePicks {
     static func isShown(for picks: [BurstFramePick]) -> Bool {
         picks.contains { $0.kind == .aiTop } && Set(picks.map(\.fileName)).count > 1
