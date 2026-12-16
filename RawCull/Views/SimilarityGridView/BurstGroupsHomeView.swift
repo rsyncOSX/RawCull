@@ -385,6 +385,7 @@ struct BurstGroupsHomeView: View {
             isReviewed: { groupID in
                 switch burstWorkflow.burstReviewSession.reviewState(groupID: groupID, scopedGroups: groups) {
                 case .reviewed, .decisionApplied, .manualWinnerOverride: true
+
                 // A deferred burst still waits for a decision.
                 case .none, .algorithmReviewed, .needsReview, .deferred: false
                 }

@@ -32,7 +32,7 @@ struct BurstEvidenceComparabilityTests {
         size.thumbnailMaxPixelSize = 512
         let compared = BurstEvidenceComparability.compare([
             Fixture.evidence(Fixture.a),
-            Fixture.evidence(Fixture.b, stored: size, current: size),
+            Fixture.evidence(Fixture.b, stored: size, current: size)
         ])
         let reason = BurstEvidenceComparability.differentSettings(["size"])
         #expect(compared.allSatisfy { $0.sharpness.availability == .withheld(reason: reason) })
@@ -43,7 +43,7 @@ struct BurstEvidenceComparabilityTests {
         var current = Fixture.signature
         current.scoringSource = .rawDemosaic
         let compared = BurstEvidenceComparability.compare([
-            Fixture.evidence(Fixture.a, current: current), Fixture.evidence(Fixture.b, current: current),
+            Fixture.evidence(Fixture.a, current: current), Fixture.evidence(Fixture.b, current: current)
         ])
         #expect(compared.allSatisfy {
             $0.sharpness.availability == .stale(reason: "Scored with different settings (source)")

@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-@testable import RawCull
 import PhotoAnalysisKit
+@testable import RawCull
 import Testing
 
 /// Fixtures shared by the eye-state suites.
@@ -110,7 +110,7 @@ struct EyeStateClassificationTests {
         (.open, .closed, .closed),
         (.closed, .unknown, .closed),
         (.open, .unknown, .open),
-        (.unknown, .unknown, .unknown),
+        (.unknown, .unknown, .unknown)
     ])
     func `a face is closed if either eye is, else open if either eye is`(first: EyeState, second: EyeState, expected: EyeState) {
         #expect(EyeStatePolicy.combine(first, second) == expected)

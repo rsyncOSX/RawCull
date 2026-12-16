@@ -77,7 +77,7 @@ struct EyeStateModelTests {
     @Test func `the analyzer asks the model once per face, on the eye-line crop`() async throws {
         let fake = FakeModel(answers: ["closed", "Open."])
         let faces = try EyeFixture.faces(width: 400, height: 300, boxes: [CGRect(x: 0.1, y: 0.1, width: 0.3, height: 0.4),
-                                                                         CGRect(x: 0.6, y: 0.2, width: 0.2, height: 0.3)])
+                                                                          CGRect(x: 0.6, y: 0.2, width: 0.2, height: 0.3)])
         let image = try EyeFixture.image(width: 400, height: 300)
         let result = try await EyeStateAnalyzer().analyze(image, faces: faces, model: fake.model())
         #expect(result.model == "fake|eye-prompt-\(EyeStateModel.promptVersion)")
@@ -92,7 +92,7 @@ struct EyeStateModelTests {
 
     @Test func `without a model, results are aperture only`() async throws {
         let faces = try EyeFixture.faces(width: 400, height: 300, boxes: [CGRect(x: 0.1, y: 0.1, width: 0.3, height: 0.4)])
-        let result = try await EyeStateAnalyzer().analyze(try EyeFixture.image(width: 400, height: 300), faces: faces)
+        let result = try await EyeStateAnalyzer().analyze(EyeFixture.image(width: 400, height: 300), faces: faces)
         #expect(result.model == nil && result.faces[0].model == nil)
     }
 

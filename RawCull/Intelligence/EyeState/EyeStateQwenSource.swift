@@ -7,7 +7,7 @@ import Synchronization
 /// Review pauses this source while it holds its lease, so eye state never competes with a
 /// review for Qwen. With Qwen missing, paused, or switched off in Settings › AI, eye state
 /// uses the eye contours alone.
-nonisolated final class EyeStateQwenSource: Sendable {
+final nonisolated class EyeStateQwenSource: Sendable {
     static let shared = EyeStateQwenSource()
 
     /// UserDefaults key for Settings › AI › "Check eyes with Qwen"; on when absent.

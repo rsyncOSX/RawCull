@@ -139,26 +139,22 @@ struct RawCullAIModelDownloadsTests {
     func `affected macOS 27 Background Assets regressions are detected`() {
         #expect(
             !RawCullBackgroundAssetsRuntime.isUsable(
-                operatingSystemVersionString:
-                "Version 27.0 (Build 26A5406e)",
+                operatingSystemVersionString: "Version 27.0 (Build 26A5406e)",
             ),
         )
         #expect(
             !RawCullBackgroundAssetsRuntime.isUsable(
-                operatingSystemVersionString:
-                "Version 27.0 (Build 26A5421a)",
+                operatingSystemVersionString: "Version 27.0 (Build 26A5421a)",
             ),
         )
         #expect(
             RawCullBackgroundAssetsRuntime.isUsable(
-                operatingSystemVersionString:
-                "Version 27.0 (Build 26A5421b)",
+                operatingSystemVersionString: "Version 27.0 (Build 26A5421b)",
             ),
         )
         #expect(
             RawCullBackgroundAssetsRuntime.isUsable(
-                operatingSystemVersionString:
-                "Version 27.0 (Build 26A5421a)",
+                operatingSystemVersionString: "Version 27.0 (Build 26A5421a)",
                 isDevelopmentSigned: false,
             ),
         )

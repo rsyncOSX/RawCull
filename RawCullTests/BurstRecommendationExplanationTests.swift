@@ -19,7 +19,7 @@ struct BurstRecommendationExplanationTests {
         #expect(explain(Fixture.a) == [
             "Sharpest frame; ranking score 9 points ahead of DSC07119.ARW.",
             "Review recommended: top two are close.",
-            "Sharpness is measured around the AF point, not on this Close-up region.",
+            "Sharpness is measured around the AF point, not on this Close-up region."
         ])
     }
 
@@ -37,7 +37,7 @@ struct BurstRecommendationExplanationTests {
     @Test func `close top two say less than a point`() {
         let result = Fixture.result(candidates: [
             Fixture.candidate(Fixture.a, overall: 0.861, sharpness: 1.0, relative: 1.0),
-            Fixture.candidate(Fixture.b, overall: 0.859, sharpness: 0.99, relative: 0.9),
+            Fixture.candidate(Fixture.b, overall: 0.859, sharpness: 0.99, relative: 0.9)
         ])
         #expect(explain(Fixture.a, in: result).first == "Sharpest frame; ranking score less than 1 point ahead of DSC07119.ARW.")
     }
@@ -45,7 +45,7 @@ struct BurstRecommendationExplanationTests {
     @Test func `leader that is not the sharpest names the sharper frame`() {
         let result = Fixture.result(candidates: [
             Fixture.candidate(Fixture.a, overall: 0.80, sharpness: 0.9, relative: 0.6),
-            Fixture.candidate(Fixture.b, overall: 0.75, sharpness: 1.0, relative: 1.0),
+            Fixture.candidate(Fixture.b, overall: 0.75, sharpness: 1.0, relative: 1.0)
         ])
         #expect(explain(Fixture.a, in: result).first
             == "Ranking score 5 points ahead of DSC07119.ARW; DSC07119.ARW measures sharper.")
@@ -56,7 +56,7 @@ struct BurstRecommendationExplanationTests {
     @Test func `second best gets a one-line contrast and the limit`() {
         #expect(explain(Fixture.b) == [
             "Ranking score 9 points behind DSC07124.ARW.",
-            "Sharpness is measured around the AF point, not on this Close-up region.",
+            "Sharpness is measured around the AF point, not on this Close-up region."
         ])
     }
 

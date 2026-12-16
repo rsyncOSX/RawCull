@@ -11,7 +11,7 @@ private final class FakeQwen: QwenInferenceServing {
     var last: QwenVisionRequest? { requests.withLock { $0.last } }
 
     func inputCapabilities() async -> QwenInputCapabilities? { nil }
-    func validate(url: URL) async -> QwenModelStatus { .notConfigured }
+    func validate(url _: URL) async -> QwenModelStatus { .notConfigured }
     func clear() async {}
     func respond(to request: QwenVisionRequest) async throws -> String {
         requests.withLock { $0.append(request) }
@@ -71,7 +71,7 @@ struct EyeStateQwenSourceTests {
         source.setPaused(true)
         #expect(source.model() == nil)
         await #expect(throws: EyeStateQwenSource.Paused.self) { try await earlier.ask(EyeStateModel.instruction, image) }
-        #expect(qwen.count == 0)
+        #expect(qwen.isEmpty)
         source.setPaused(false)
         #expect(source.model() != nil)
     }

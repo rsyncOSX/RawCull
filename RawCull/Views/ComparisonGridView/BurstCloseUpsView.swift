@@ -232,8 +232,7 @@ enum BurstCloseUpSelection {
     ) -> Set<URL> {
         guard urls.contains(url) else { return selection }
         if modifiers.contains(.shift), let current,
-           let anchor = urls.firstIndex(of: current), let target = urls.firstIndex(of: url)
-        {
+           let anchor = urls.firstIndex(of: current), let target = urls.firstIndex(of: url) {
             let range = Set(urls[min(anchor, target) ... max(anchor, target)])
             return modifiers.contains(.command) ? selection.union(range) : range
         }

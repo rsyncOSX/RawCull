@@ -152,7 +152,6 @@ final class MCPAnalysisController {
             case let .assessing(activity): activity.token
             }
         }
-
     }
 
     enum Lifecycle {

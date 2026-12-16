@@ -52,9 +52,11 @@ struct EyeStateBadge: View {
         case .open:
             return Presentation(symbol: "eye", title: String(localized: "Eyes open"), tint: .open,
                                 help: String(localized: "Eyes open. \(detail)."))
+
         case .closed:
             return Presentation(symbol: "eye.slash", title: String(localized: "Eyes closed"), tint: .closed,
                                 help: String(localized: "At least one eye looks closed. \(detail)."))
+
         case .unknown:
             return Presentation(symbol: "questionmark.circle", title: String(localized: "Eyes unclear"), tint: .neutral,
                                 help: String(localized: "Eye state couldn't be determined. \(detail)."))

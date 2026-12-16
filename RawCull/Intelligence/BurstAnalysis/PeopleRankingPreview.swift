@@ -186,7 +186,7 @@ nonisolated enum PeopleRankingPreview {
             let peak = face.max() ?? 0
             return face.map { peak > 0 ? $0 / peak : 0 }
         }
-        return (0..<frameCount).map { frame in relative.map { $0[frame] }.min() ?? 0 }
+        return (0 ..< frameCount).map { frame in relative.map { $0[frame] }.min() ?? 0 }
     }
 
     /// Compare the full range so a gradual change across a burst is also rejected.

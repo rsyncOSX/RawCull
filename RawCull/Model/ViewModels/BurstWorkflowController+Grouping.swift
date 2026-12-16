@@ -389,8 +389,8 @@ extension BurstWorkflowController {
 
     /// The burst in the active scope made of exactly `files`, if there is one.
     func burstGroupID(exactly files: [FileItem]) -> Int? {
-        guard let first = files.first else { return nil }
-        guard let group = burstGroupsInActiveCatalogScope.first(where: { $0.fileIDs.contains(first.id) }),
+        guard let first = files.first,
+              let group = burstGroupsInActiveCatalogScope.first(where: { $0.fileIDs.contains(first.id) }),
               Set(group.fileIDs) == Set(files.map(\.id))
         else { return nil }
         return group.id

@@ -73,8 +73,7 @@ nonisolated enum SubjectOutlineScoring {
             try Task.checkCancellation()
             var outcome = Outcome.unreadable
             if let image = await loadImage(request.url),
-               let small = await SubjectOutlineDetail.outlineImage(from: image)
-            {
+               let small = await SubjectOutlineDetail.outlineImage(from: image) {
                 var outline: CGImage?
                 var modelFailed = false
                 do {

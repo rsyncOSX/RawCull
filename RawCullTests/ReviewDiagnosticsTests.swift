@@ -305,7 +305,7 @@ struct ReviewDiagnosticsTests {
         #expect(!metric.subjectDetailSupported)
     }
 
-    @Test func `v14 technical claims cannot exceed their cited observation`() throws {
+    @Test func `v14 technical claims cannot exceed their cited observation`() {
         let cases: [(String, String, String)] = [
             ("A brown foal grazes in a grassy field under warm, golden light.", "The grassy field has a textured surface with visible blades and yellow wildflowers.", "detail"),
             ("A red fox in motion, with visible fur texture and a bushy tail.", "The fur texture of the fox is detailed, with visible individual hairs.", "detail"),

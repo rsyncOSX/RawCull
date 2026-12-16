@@ -55,7 +55,7 @@ nonisolated enum BurstCloseUpEvidencePresenter {
                      detail: leadText(evidence),
                      help: "Combines sharpness (62%), whether an AF point was recorded (12%), subject (10%) "
                          + "and exposure and metadata stability (16%). \(rankText)"),
-                afLine(evidence),
+                afLine(evidence)
             ],
             provenance: provenance(signature, shownAsRAW: shownAsRAW),
             provenanceHelp: "Scores: \(BurstFrameEvidenceBuilder.sourceDescription(signature)). "

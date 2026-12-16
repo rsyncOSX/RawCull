@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-@testable import RawCull
 import PhotoAnalysisKit
+@testable import RawCull
 import Synchronization
 import Testing
 

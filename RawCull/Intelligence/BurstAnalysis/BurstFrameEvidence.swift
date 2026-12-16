@@ -105,8 +105,7 @@ nonisolated enum BurstFrameEvidenceBuilder {
         let isManualOverride = result?.reviewState == .manualWinnerOverride
 
         let shared: BurstFrameEvidence.Availability = if progress.step == .scoringSharpness
-            || progress.step == .ranking || isScoring
-        {
+            || progress.step == .ranking || isScoring {
             .loading
         } else if let reason = staleReason(stored: storedSignature, current: currentSignature, hasScore: hasScore) {
             .stale(reason: reason)
@@ -119,8 +118,7 @@ nonisolated enum BurstFrameEvidenceBuilder {
         }
 
         let relativeAvailability: BurstFrameEvidence.Availability = if shared.isAvailable,
-                                                                       candidate?.burstRelativeSharpnessComponent == nil
-        {
+                                                                       candidate?.burstRelativeSharpnessComponent == nil {
             .missing(reason: relativeMissingReason(result))
         } else {
             shared

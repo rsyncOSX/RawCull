@@ -51,8 +51,7 @@ nonisolated enum BurstEvidenceComparability {
             if spansBursts {
                 updated.withholdScores(reason: differentBursts)
             } else if frame.fileID == referenceFileID, frames.count > 1,
-                      frame.burstID == nil || frame.burstID != homeBurst
-            {
+                      frame.burstID == nil || frame.burstID != homeBurst {
                 updated.withholdScores(reason: referenceOutsideBurst)
             }
             return updated

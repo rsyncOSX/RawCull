@@ -41,7 +41,7 @@ enum BurstEvidenceFixture {
         let ranked = candidates ?? [
             candidate(a, overall: 0.86, sharpness: 1.0, relative: 1.0),
             candidate(b, overall: 0.77, sharpness: 0.9, relative: 0.6),
-            candidate(c, overall: 0.60, sharpness: 0.7, relative: 0.0),
+            candidate(c, overall: 0.60, sharpness: 0.7, relative: 0.0)
         ]
         return BurstAnalysisResult(
             groupID: groupID, fileIDs: [a, b, c], candidates: ranked,
@@ -154,7 +154,7 @@ struct BurstFrameEvidenceTests {
     @Test func `missing score keeps the ranking score but not sharpness`() {
         let result = Fixture.result(candidates: [
             Fixture.candidate(Fixture.a, overall: 0.86, sharpness: 1.0, relative: nil),
-            Fixture.candidate(Fixture.b, overall: 0.40, sharpness: 0, relative: nil, scored: false),
+            Fixture.candidate(Fixture.b, overall: 0.40, sharpness: 0, relative: nil, scored: false)
         ])
         let unscored = Fixture.evidence(Fixture.b, in: result, hasScore: false)
         #expect(unscored.sharpness.availability == .missing(reason: "Not scored"))
@@ -198,7 +198,7 @@ struct BurstFrameEvidenceTests {
 
         let other = Fixture.result(confidence: .high, candidates: [
             Fixture.candidate(Fixture.a, overall: 0.86, sharpness: 0.9, relative: 0.6),
-            Fixture.candidate(Fixture.b, overall: 0.70, sharpness: 1.0, relative: 1.0),
+            Fixture.candidate(Fixture.b, overall: 0.70, sharpness: 1.0, relative: 1.0)
         ])
         #expect(BurstGroupPresentation.recommendationBadge(for: other.candidates[0], in: other) == "Suggested")
         #expect(BurstCloseUpEvidencePresenter.badge(

@@ -12,8 +12,7 @@ struct BurstSoftFrames: Equatable {
     init(burst: [FileItem], check: SoftFrameCheck?, sharpness: SharpnessScoringModel) {
         let scores = burst.compactMap { sharpness.scores[$0.id] }.filter(\.isFinite)
         if sharpness.currentScoresUseOutline, burst.count > 1, scores.count == burst.count,
-           let best = scores.max(), best > 0
-        {
+           let best = scores.max(), best > 0 {
             isChecked = true
             frames = Dictionary(burst.compactMap { file in
                 sharpness.scores[file.id].map { (file.id, .init(burstRelative: $0 / best, region: nil)) }

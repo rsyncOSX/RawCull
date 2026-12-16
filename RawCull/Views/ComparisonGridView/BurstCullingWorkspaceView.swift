@@ -508,7 +508,7 @@ struct BurstCullingWorkspaceView: View {
         let candidates: [(BurstFramePick.Kind, FileItem.ID?)] = [
             (.aiTop, files.first { marks[$0.id]?.isAITop == true }?.id),
             (.suggested, analysis?.recommendedFileID),
-            (.sharpest, sharpestID),
+            (.sharpest, sharpestID)
         ]
         return candidates.compactMap { kind, id in
             guard let file = files.first(where: { $0.id == id }) else { return nil }
@@ -616,8 +616,7 @@ struct BurstCullingWorkspaceView: View {
             )
         }
         if peopleRequest == PeopleRankingRequest(groupID: groupID, urls: baseline.map(\.url)),
-           let peopleCandidate
-        {
+           let peopleCandidate {
             let byURL = Dictionary(uniqueKeysWithValues: baseline.map { ($0.url, $0) })
             return peopleCandidate.compactMap { byURL[$0] }
         }

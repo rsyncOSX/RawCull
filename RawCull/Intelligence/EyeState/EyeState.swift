@@ -45,7 +45,7 @@ nonisolated struct FaceEyeState: Codable, Equatable, Sendable, Identifiable {
     let right: EyeMeasurement
     let yawRadians: Double?
     /// The model's verdict on the eye-line crop; nil when no model was available.
-    var model: EyeModelVerdict? = nil
+    var model: EyeModelVerdict?
 
     /// The model's verdict when it answered open or closed, otherwise the aperture result.
     var state: EyeState {
@@ -97,9 +97,9 @@ nonisolated struct EyeStateResult: Codable, Equatable, Sendable {
     let previewHeight: Int
     let faces: [FaceEyeState]
     /// `EyeStateModel.identity` of the model that judged the faces; nil for aperture only.
-    var model: String? = nil
+    var model: String?
     /// Why the model couldn't judge these faces; the result is then aperture only and isn't cached.
-    var modelError: String? = nil
+    var modelError: String?
 
     func face(_ id: Int) -> FaceEyeState? {
         faces.first { $0.id == id }

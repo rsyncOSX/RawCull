@@ -180,8 +180,7 @@ nonisolated enum SubjectOutlineDetail {
                 let maskRow = min(Int(Double(row) / scale), region.height - 1) * region.width
                 let offset = (row - stripTop) * width
                 for x in 1 ..< width - 1
-                    where region.inside[maskRow + min(Int(Double(left + x) / scale), region.width - 1)]
-                {
+                    where region.inside[maskRow + min(Int(Double(left + x) / scale), region.width - 1)] {
                     let i = offset + x
                     let edge = abs(4 * smooth[i] - smooth[i - 1] - smooth[i + 1] - smooth[i - width] - smooth[i + width])
                     histogram[min(Int(edge * 65536), 65535)] += 1

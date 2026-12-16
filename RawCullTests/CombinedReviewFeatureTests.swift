@@ -355,7 +355,7 @@ struct CombinedReviewFeatureTests {
         #expect(feature.manifest?.snapshot.userRegions?.count == 1)
     }
 
-    @Test func `structured responses reject changed IDs and unsupported eye detail`() throws {
+    @Test func `structured responses reject changed IDs and unsupported eye detail`() {
         #expect(throws: (any Error).self) { try CombinedReviewResponse.inspection("{\"regionID\":\"other\",\"observations\":\"visible\",\"uncertainty\":\"limited\",\"insufficientEvidence\":false,\"targetIdentified\":true}", regionID: "expected") }
         let ref = ReviewEvidenceReference(kind: .observation, id: "known")
         let response = "{\"claims\":[{\"text\":\"Sharp eye detail\",\"type\":\"detail\",\"evidence\":[{\"kind\":\"observation\",\"id\":\"known\"}],\"uncertainty\":\"limited\",\"contradictions\":[]}]}"
