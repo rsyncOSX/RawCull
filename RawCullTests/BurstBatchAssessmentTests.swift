@@ -72,6 +72,14 @@ struct BurstBatchAssessmentTests {
         #expect(all.items.map(\.groupID) == [1, 2, 3, 4, 5])
     }
 
+    @Test func `the completion message counts and says where the findings are`() {
+        let done = BurstBatchAssessment.completionMessage(scope: .closestCalls, bursts: 3, assessed: 5, failed: 1)
+        #expect(done == "Assessment completed for 3 close calls. 5 photos were assessed. 1 photo could not be assessed. "
+            + "Choose View Results to read the findings.")
+        let failed = BurstBatchAssessment.completionMessage(scope: .all, bursts: 1, assessed: 0, failed: 2)
+        #expect(failed == "Assessment completed for 1 burst. 2 photos could not be assessed.")
+    }
+
     @Test func `closest calls with none to assess explain why`() {
         let batch = BurstBatchAssessment(qwen: FakeMCPPhotoAssessor(identity: .init(name: "fake", generation: 1)),
                                          prepareModel: {}, lease: CombinedReviewLease())

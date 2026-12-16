@@ -60,6 +60,9 @@ struct BurstGroupsHomeView: View {
                                 batch: burstBatch,
                                 disabledReason: batchDisabledReason(burstBatch),
                                 hasResults: !(assessmentNavigation?.sessionEntries.isEmpty ?? true),
+                                ownsLastRun: burstBatch.runContext.map {
+                                    isCurrent(catalog: $0.catalog, generation: $0.generation)
+                                } ?? false,
                                 closestCallCount: resultsAreAvailable ? BurstBatchAssessment.closestCallCount(
                                     groups: burstWorkflow.burstGroupsInActiveCatalogScope,
                                     results: burstWorkflow.burstAnalysisResults,
@@ -76,7 +79,9 @@ struct BurstGroupsHomeView: View {
                                 check: softFrameCheck,
                                 bursts: bursts,
                                 disabledReason: softFrameDisabledReason(softFrameCheck),
-                                ownsLastRun: softFrameCheck.batch.map(isCurrent) ?? false,
+                                ownsLastRun: softFrameCheck.batch.map {
+                                    isCurrent(catalog: $0.catalog, generation: $0.generation)
+                                } ?? false,
                                 start: { startSoftFrameCheck($0, bursts: bursts) },
                             )
                             .task(id: softFrameRestoreID(softFrameCheck)) {
@@ -388,9 +393,9 @@ struct BurstGroupsHomeView: View {
         )
     }
 
-    private func isCurrent(_ batch: SoftFrameCheck.Batch) -> Bool {
-        burstWorkflow.burstAnalysisGeneration == batch.generation && burstWorkflow.hasCompletedBurstAnalysis
-            && catalog.selectedSource?.url.standardizedFileURL == batch.catalog.standardizedFileURL
+    private func isCurrent(catalog runCatalog: URL, generation: Int) -> Bool {
+        burstWorkflow.burstAnalysisGeneration == generation && burstWorkflow.hasCompletedBurstAnalysis
+            && catalog.selectedSource?.url.standardizedFileURL == runCatalog.standardizedFileURL
     }
 
     private func softFrameDisabledReason(_ check: SoftFrameCheck) -> String? {

@@ -8,6 +8,8 @@ struct BurstBatchAssessmentCard: View {
     /// Why Start is disabled, or nil when every burst list is ready.
     let disabledReason: String?
     let hasResults: Bool
+    /// Whether the last run is about the present bursts; otherwise its status isn't shown.
+    let ownsLastRun: Bool
     /// Low- and medium-confidence bursts with two distinct top frames.
     let closestCallCount: Int
     let start: (BurstBatchAssessment.Scope) -> Void
@@ -114,15 +116,12 @@ struct BurstBatchAssessmentCard: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 }
-            } else if batch.phase != .idle {
-                HStack(spacing: 8) {
+            } else if ownsLastRun, batch.phase != .idle {
+                Label {
+                    Text(batch.statusText)
+                } icon: {
                     Image(systemName: statusSymbol)
                         .foregroundStyle(statusColor)
-                    Text(batch.statusText)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Button("Dismiss", action: batch.dismissStatus)
-                        .buttonStyle(.link)
                 }
                 .font(.callout)
             } else if let disabledReason {
