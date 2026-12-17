@@ -27,6 +27,8 @@ struct NextStepState: Equatable {
     var activeBurst: ActiveBurst?
     var keeperCount = 0
     var keepersAreCopied = false
+    /// The copy was made with bursts left, so it doesn't finish the catalog.
+    var copiedBeforeReviewEnded = false
     var skipsDeferred = false
     var skipsSingleImages = false
 }
@@ -59,7 +61,7 @@ enum NextStep: Equatable {
         if state.isPreparing { return .preparing }
 
         guard state.hasBurstResults else {
-            return state.keepersAreCopied
+            return state.keepersAreCopied && !state.copiedBeforeReviewEnded
                 ? .finished(count: state.keeperCount)
                 : .findBursts(
                     photos: state.photoCount, savedGroups: state.wasAnalyzedBefore, keepers: state.keeperCount,

@@ -57,6 +57,8 @@ nonisolated struct SavedFiles: Identifiable, Codable, Sendable {
     /// Reviewed, deferred and applied bursts. Nil until the catalog has any, which is
     /// when marks saved by earlier versions are still read from the burst cache.
     var burstReviewStates: [BurstReviewStateSnapshot]?
+    /// Skipped steps and finished copies for the next-step bar.
+    var nextStep: NextStepRecord?
 
     /// Used when reading JSON data from store
     init(_ data: DecodeSavedFiles) {
@@ -78,6 +80,7 @@ nonisolated struct SavedFiles: Identifiable, Codable, Sendable {
         }
         burstWinnerOverrides = data.burstWinnerOverrides
         burstReviewStates = data.burstReviewStates
+        nextStep = data.nextStep
     }
 
     /// Create a new record
@@ -87,7 +90,19 @@ nonisolated struct SavedFiles: Identifiable, Codable, Sendable {
         self.filerecords = [filerecord]
         burstWinnerOverrides = nil
         burstReviewStates = nil
+        nextStep = nil
     }
+}
+
+/// What the next-step bar remembers about a catalog between launches.
+nonisolated struct NextStepRecord: Codable, Equatable, Sendable {
+    /// How many there were when skipped. The bar asks again when there are more.
+    var skippedDeferredCount: Int?
+    var skippedSingleImageCount: Int?
+    var copiedFileNames: [String]?
+    var copyDestination: URL?
+    /// Bursts were, or may have been, left to review when the files were copied.
+    var copiedBeforeReviewEnded: Bool?
 }
 
 extension SavedFiles: Equatable {
@@ -96,7 +111,8 @@ extension SavedFiles: Equatable {
             lhs.catalog == rhs.catalog &&
             lhs.filerecords == rhs.filerecords &&
             lhs.burstWinnerOverrides == rhs.burstWinnerOverrides &&
-            lhs.burstReviewStates == rhs.burstReviewStates
+            lhs.burstReviewStates == rhs.burstReviewStates &&
+            lhs.nextStep == rhs.nextStep
     }
 }
 

@@ -84,25 +84,82 @@ struct NextStepTests {
         #expect(NextStepPresentation(step: .copyKeepers(count: 2)).title == "Copy 2 keepers")
     }
 
+    private let catalog = URL(fileURLWithPath: "/tmp/next-step", isDirectory: true)
+
+    private func copyResult(
+        dryRun: Bool = false, outcome: CopyOutcome = .success, to destination: String = "/tmp/copied",
+    ) -> CopyDataResult {
+        CopyDataResult(
+            output: [], viewOutput: nil, outcome: outcome,
+            operation: CopyOperation(
+                dryRun: dryRun, sourceURL: catalog, destinationURL: URL(fileURLWithPath: destination),
+            ),
+        )
+    }
+
     @Test
-    func `only a real copy of every keeper finishes the catalog`() {
-        let model = NextStepModel()
-        let catalog = URL(fileURLWithPath: "/tmp/next-step")
-        func result(dryRun: Bool, outcome: CopyOutcome = .success) -> CopyDataResult {
-            CopyDataResult(
-                output: [], viewOutput: nil, outcome: outcome,
-                operation: CopyOperation(
-                    dryRun: dryRun, sourceURL: catalog, destinationURL: URL(fileURLWithPath: "/tmp/copied"),
-                ),
-            )
+    func `only a real copy is recorded, and a new destination starts over`() {
+        let model = CullingModel(saveHandler: { _ in })
+        model.recordCopy(copyResult(dryRun: true), names: ["a"], reviewEnded: true, in: catalog)
+        model.recordCopy(copyResult(outcome: .cancelled), names: ["a"], reviewEnded: true, in: catalog)
+        #expect(model.nextStepRecord(in: catalog) == NextStepRecord())
+        model.recordCopy(copyResult(), names: ["b"], reviewEnded: true, in: catalog)
+        model.recordCopy(copyResult(), names: ["a"], reviewEnded: true, in: catalog)
+        #expect(model.nextStepRecord(in: catalog).copiedFileNames == ["a", "b"])
+        model.recordCopy(copyResult(to: "/tmp/other"), names: ["a"], reviewEnded: true, in: catalog)
+        #expect(model.nextStepRecord(in: catalog).copiedFileNames == ["a"])
+    }
+
+    @Test
+    func `copies and skips are saved with the ratings, and clearing the catalog forgets them`() async {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("RawCullNextStep-\(UUID().uuidString)/savedfiles.json")
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let model = CullingModel(saveHandler: { try await WriteSavedFilesJSON.write($0, to: url) })
+        model.updateNextStepRecord(in: catalog) {
+            $0.skippedDeferredCount = 2
+            $0.skippedSingleImageCount = 5
         }
-        model.recordCopy(result(dryRun: true), names: ["a"], catalog: catalog)
-        model.recordCopy(result(dryRun: false, outcome: .cancelled), names: ["a"], catalog: catalog)
-        #expect(!model.hasCopied(["a"], from: catalog))
-        model.recordCopy(result(dryRun: false), names: ["a"], catalog: catalog)
-        #expect(model.hasCopied(["a"], from: catalog))
-        #expect(!model.hasCopied(["a", "b"], from: catalog))
-        #expect(!model.hasCopied([], from: catalog))
+        model.recordCopy(copyResult(), names: ["a"], reviewEnded: false, in: catalog)
+        #expect(await model.flushPersistence())
+
+        guard case let .loaded(files) = ReadSavedFilesJSON(savedFilesURL: url).read() else {
+            Issue.record("The saved file could not be read")
+            return
+        }
+        let reopened = CullingModel(saveHandler: { _ in }, loadHandler: { .loaded(files) })
+        #expect(await reopened.ensureLoaded())
+        let record = reopened.nextStepRecord(in: catalog)
+        #expect(record == model.nextStepRecord(in: catalog))
+        #expect(record.skippedDeferredCount == 2)
+        #expect(record.copiedFileNames == ["a"])
+        #expect(record.copiedBeforeReviewEnded == true)
+
+        reopened.resetSavedFiles(in: catalog)
+        #expect(reopened.nextStepRecord(in: catalog) == NextStepRecord())
+    }
+
+    @Test
+    func `a reopened catalog is finished only if its review had ended`() {
+        var state = NextStepState(
+            photoCount: 9, wasAnalyzedBefore: true, keeperCount: 2, keepersAreCopied: true,
+        )
+        #expect(NextStep.next(for: state) == .finished(count: 2))
+        state.copiedBeforeReviewEnded = true
+        #expect(NextStep.next(for: state) == .findBursts(photos: 9, savedGroups: true, keepers: 2))
+    }
+
+    @Test
+    func `skipped single images come back when there are more`() {
+        let files = [makeGridTestFile("skip-a.ARW"), makeGridTestFile("skip-b.ARW")]
+        let model = makeRawCullViewModel()
+        model.catalog.selectedSource = ARWSourceCatalog(name: "Skip", url: catalog)
+        model.catalog.files = files
+        model.similarityModel.burstGrouping.burstGroups = [BurstGroup(id: 0, fileIDs: [files[0].id])]
+        model.performNextStep(.skipSingleImages)
+        #expect(model.nextStepState.skipsSingleImages)
+        model.similarityModel.burstGrouping.burstGroups.append(BurstGroup(id: 1, fileIDs: [files[1].id]))
+        #expect(!model.nextStepState.skipsSingleImages)
     }
 
     @Test

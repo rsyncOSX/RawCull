@@ -7,7 +7,7 @@ struct NextStepBar: View {
     /// Review, an AI assessment or the soft-frame check is running.
     let isBlockedByAI: Bool
 
-    @AppStorage(NextStepModel.hiddenKey) private var isHidden = false
+    @AppStorage(NextStepSettings.hiddenKey) private var isHidden = false
 
     var body: some View {
         if isHidden {

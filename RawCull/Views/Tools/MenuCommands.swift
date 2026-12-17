@@ -17,7 +17,7 @@ struct MenuCommands: Commands {
     @FocusedBinding(\.xmpExport) private var xmpExport
     @FocusedBinding(\.xmpImport) private var xmpImport
     @AppStorage(BurstMapSettings.showsMapKey) private var showsBurstMap = true
-    @AppStorage(NextStepModel.hiddenKey) private var hidesNextStep = false
+    @AppStorage(NextStepSettings.hiddenKey) private var hidesNextStep = false
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {

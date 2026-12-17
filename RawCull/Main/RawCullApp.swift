@@ -267,6 +267,5 @@ extension View {
             .environment(workspace.similarityFeature)
             .environment(workspace.subjectMasks)
             .environment(workspace.xmpExchange)
-            .environment(workspace.nextStep)
     }
 }

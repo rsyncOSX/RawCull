@@ -124,6 +124,7 @@ final class CullingModel {
             savedFiles[index].filerecords = []
             savedFiles[index].burstWinnerOverrides = []
             savedFiles[index].burstReviewStates = []
+            savedFiles[index].nextStep = nil
             scheduleSave()
         }
     }
@@ -203,7 +204,8 @@ final class CullingModel {
 
         for (fileName, rating) in ratingsByFileName {
             if let recordIndex = savedFiles[catalogIndex].filerecords?
-                .firstIndex(where: { $0.fileName == fileName }) {
+                .firstIndex(where: { $0.fileName == fileName })
+            {
                 savedFiles[catalogIndex].filerecords?[recordIndex].rating = rating
                 savedFiles[catalogIndex].filerecords?[recordIndex].dateTagged = rating == nil ? nil : date
             } else if let rating {
@@ -328,6 +330,36 @@ final class CullingModel {
             updateBurstReviewStates(BurstReviewStateMapping.savedStates(entry.states), in: catalog)
         }
         return await flushPersistence()
+    }
+
+    // MARK: - Next step
+
+    func nextStepRecord(in catalog: URL) -> NextStepRecord {
+        savedFiles.first(where: { $0.catalog == catalog })?.nextStep ?? NextStepRecord()
+    }
+
+    func updateNextStepRecord(in catalog: URL, _ change: (inout NextStepRecord) -> Void) {
+        Logger.process.debugMessageOnly("CullingModel.updateNextStepRecord()")
+        guard canMutate else { return }
+        let previous = nextStepRecord(in: catalog)
+        var record = previous
+        change(&record)
+        guard record != previous else { return }
+        let index = ensureCatalog(catalog, dateStart: Date().en_string_from_date())
+        savedFiles[index].nextStep = record
+        scheduleSave()
+    }
+
+    /// Records a finished copy. A dry run copies nothing, so it doesn't count.
+    func recordCopy(_ result: CopyDataResult, names: [String], reviewEnded: Bool, in catalog: URL) {
+        guard result.outcome == .success, !result.operation.dryRun else { return }
+        let destination = result.operation.destinationURL
+        updateNextStepRecord(in: catalog) { record in
+            let earlier = record.copyDestination == destination ? record.copiedFileNames ?? [] : []
+            record.copiedFileNames = Set(earlier).union(names).sorted()
+            record.copyDestination = destination
+            record.copiedBeforeReviewEnded = !reviewEnded
+        }
     }
 
     nonisolated static func canonicalMemberNames(_ names: [String]) -> [String] {

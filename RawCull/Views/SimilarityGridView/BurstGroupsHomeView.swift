@@ -14,7 +14,7 @@ struct BurstGroupsHomeView: View {
     let semanticSearchFeature: RawCullSemanticSearchFeature
     @Binding var analyzeBurstsRequested: Bool
     let similarityThresholdChanged: () -> Void
-    @AppStorage(NextStepModel.hiddenKey) private var hidesNextStep = false
+    @AppStorage(NextStepSettings.hiddenKey) private var hidesNextStep = false
 
     var body: some View {
         HStack(spacing: 0) {

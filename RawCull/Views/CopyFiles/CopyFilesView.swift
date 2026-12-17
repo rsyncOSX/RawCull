@@ -14,7 +14,8 @@ struct CopyFilesView: View {
     @Environment(CatalogController.self) private var catalogController
     @Environment(XMPExchangeController.self) private var xmp
     @Environment(WorkspacePresentationModel.self) private var presentation
-    @Environment(NextStepModel.self) private var nextStep
+    @Environment(RatingsModel.self) private var ratings
+    @Environment(BurstWorkflowController.self) private var burstWorkflow
 
     @Binding var remoteDataNumbers: RemoteDataNumbers?
     @Binding var sheetType: SheetType?
@@ -270,7 +271,9 @@ struct CopyFilesView: View {
         executionManager?.onCompletion = { result in
             handleCompletion(result: result)
             if let source {
-                nextStep.recordCopy(result, names: names, catalog: source)
+                ratings.cullingModel.recordCopy(
+                    result, names: names, reviewEnded: burstWorkflow.hasReviewedEveryBurst, in: source,
+                )
             }
         }
 

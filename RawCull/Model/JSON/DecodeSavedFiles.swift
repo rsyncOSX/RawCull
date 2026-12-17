@@ -14,6 +14,7 @@ nonisolated struct DecodeSavedFiles: Codable, Sendable {
     var filerecords: [DecodeFileRecord]?
     var burstWinnerOverrides: [BurstWinnerOverride]?
     var burstReviewStates: [BurstReviewStateSnapshot]?
+    var nextStep: NextStepRecord?
 
     enum CodingKeys: String, CodingKey {
         case catalog
@@ -21,6 +22,7 @@ nonisolated struct DecodeSavedFiles: Codable, Sendable {
         case filerecords
         case burstWinnerOverrides
         case burstReviewStates
+        case nextStep
     }
 
     init(from decoder: Decoder) throws {
@@ -30,6 +32,7 @@ nonisolated struct DecodeSavedFiles: Codable, Sendable {
         filerecords = try values.decodeIfPresent([DecodeFileRecord].self, forKey: .filerecords)
         burstWinnerOverrides = try values.decodeIfPresent([BurstWinnerOverride].self, forKey: .burstWinnerOverrides)
         burstReviewStates = try values.decodeIfPresent([BurstReviewStateSnapshot].self, forKey: .burstReviewStates)
+        nextStep = try values.decodeIfPresent(NextStepRecord.self, forKey: .nextStep)
     }
 }
 

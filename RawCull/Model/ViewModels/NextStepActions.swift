@@ -1,60 +1,7 @@
 import AppKit
-import Observation
 
-/// Choices and copies that steer the next-step bar. They last until RawCull quits.
-@Observable @MainActor
-final class NextStepModel {
+enum NextStepSettings {
     static let hiddenKey = "hidesNextStepBar"
-
-    private struct Copied {
-        var names: Set<String>
-        var destination: URL
-    }
-
-    private var skippedDeferred: Set<URL> = []
-    private var skippedSingleImages: Set<URL> = []
-    private var copied: [URL: Copied] = [:]
-
-    func skipDeferred(in catalog: URL) {
-        skippedDeferred.insert(catalog)
-    }
-
-    /// Saving another burst for later asks for a decision again.
-    func askAboutDeferred(in catalog: URL) {
-        skippedDeferred.remove(catalog)
-    }
-
-    func skipsDeferred(in catalog: URL) -> Bool {
-        skippedDeferred.contains(catalog)
-    }
-
-    func skipSingleImages(in catalog: URL) {
-        skippedSingleImages.insert(catalog)
-    }
-
-    func skipsSingleImages(in catalog: URL) -> Bool {
-        skippedSingleImages.contains(catalog)
-    }
-
-    /// Records a finished copy. A dry run copies nothing, so it doesn't count.
-    func recordCopy(_ result: CopyDataResult, names: [String], catalog: URL) {
-        guard result.outcome == .success, !result.operation.dryRun else { return }
-        var entry = copied[catalog] ?? Copied(names: [], destination: result.operation.destinationURL)
-        if entry.destination != result.operation.destinationURL {
-            entry = Copied(names: [], destination: result.operation.destinationURL)
-        }
-        entry.names.formUnion(names)
-        copied[catalog] = entry
-    }
-
-    func hasCopied(_ names: Set<String>, from catalog: URL) -> Bool {
-        guard !names.isEmpty, let entry = copied[catalog] else { return false }
-        return names.isSubset(of: entry.names)
-    }
-
-    func copyDestination(for catalog: URL) -> URL? {
-        copied[catalog]?.destination
-    }
 }
 
 extension RawCullViewModel {
@@ -62,6 +9,7 @@ extension RawCullViewModel {
         guard let url = catalog.selectedSource?.url else { return NextStepState(hasCatalog: false) }
         let workflow = burstWorkflow
         let summary = workflow.burstReviewSummary
+        let record = ratings.cullingModel.nextStepRecord(in: url)
         let keepers = Set(catalogController.extractTaggedfilenames())
         var state = NextStepState()
         state.isLoading = catalog.scanning || catalog.isCreatingThumbnails
@@ -75,9 +23,10 @@ extension RawCullViewModel {
         state.singleImages = summary.singleImages
         state.singleImagesAreReviewed = workflow.burstGroupReviewState(groupID: -1) == .reviewed
         state.keeperCount = keepers.count
-        state.keepersAreCopied = nextStep.hasCopied(keepers, from: url)
-        state.skipsDeferred = nextStep.skipsDeferred(in: url)
-        state.skipsSingleImages = nextStep.skipsSingleImages(in: url)
+        state.keepersAreCopied = !keepers.isEmpty && keepers.isSubset(of: record.copiedFileNames ?? [])
+        state.copiedBeforeReviewEnded = record.copiedBeforeReviewEnded ?? false
+        state.skipsDeferred = record.skippedDeferredCount.map { summary.deferred <= $0 } ?? false
+        state.skipsSingleImages = record.skippedSingleImageCount.map { summary.singleImages <= $0 } ?? false
         if let groupID = workflow.activeBurstComparisonGroupID {
             if groupID == -1 {
                 state.isReviewingSingleImages = true
@@ -118,7 +67,8 @@ extension RawCullViewModel {
         case .saveBurstForLater:
             guard let groupID = workflow.activeBurstComparisonGroupID else { return }
             workflow.deferBurstGroup(groupID: groupID)
-            nextStep.askAboutDeferred(in: url)
+            // Saving another burst asks for a decision again.
+            ratings.cullingModel.updateNextStepRecord(in: url) { $0.skippedDeferredCount = nil }
             if !workflow.openNextOpenBurstGroup() {
                 // The last open burst was saved; going on would ask about it at once.
                 workflow.returnToActiveBurstGroupView()
@@ -128,7 +78,8 @@ extension RawCullViewModel {
             workflow.openFirstDeferredBurstGroup()
 
         case .skipDeferred:
-            nextStep.skipDeferred(in: url)
+            let count = workflow.burstReviewSummary.deferred
+            ratings.cullingModel.updateNextStepRecord(in: url) { $0.skippedDeferredCount = count }
 
         case .openSingleImages:
             workflow.openSingleImages()
@@ -137,7 +88,8 @@ extension RawCullViewModel {
             workflow.markBurstGroupReviewed(groupID: -1)
 
         case .skipSingleImages:
-            nextStep.skipSingleImages(in: url)
+            let count = workflow.burstReviewSummary.singleImages
+            ratings.cullingModel.updateNextStepRecord(in: url) { $0.skippedSingleImageCount = count }
 
         case .showAllPhotos:
             workflow.activeBurstComparisonGroupID = nil
@@ -152,7 +104,7 @@ extension RawCullViewModel {
             presentation.focusXMPExport = true
 
         case .showCopiedFiles:
-            guard let destination = nextStep.copyDestination(for: url) else { return }
+            guard let destination = ratings.cullingModel.nextStepRecord(in: url).copyDestination else { return }
             NSWorkspace.shared.activateFileViewerSelecting([destination])
         }
     }
@@ -173,6 +125,15 @@ extension BurstWorkflowController {
             || sharpnessModel.isScoring
             || similarityFeature.isBusy
             || burstAnalysisProgress.isRunning
+    }
+
+    /// Whether no burst is waiting. Groups from an earlier session that aren't
+    /// loaded may still hold open bursts.
+    var hasReviewedEveryBurst: Bool {
+        guard hasCompletedBurstAnalysis else {
+            return catalog.selectedSource.flatMap { ratings.cullingModel.burstReviewStates(in: $0.url) } == nil
+        }
+        return burstReviewSummary.needsReview == 0
     }
 
     func burstNumber(groupID: Int) -> Int {

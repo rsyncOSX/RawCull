@@ -8,7 +8,7 @@ struct BurstWorkspaceHeader: View {
     let similarityFeature: RawCullSimilarityFeature
     let groupID: Int
     @Binding var sortBySharpness: Bool
-    @AppStorage(NextStepModel.hiddenKey) private var hidesNextStep = false
+    @AppStorage(NextStepSettings.hiddenKey) private var hidesNextStep = false
 
     private var burstNumber: Int {
         burstWorkflow.burstNumber(groupID: groupID)
