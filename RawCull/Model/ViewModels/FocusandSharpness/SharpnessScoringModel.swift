@@ -53,6 +53,8 @@ final class SharpnessScoringModel {
     private var outlineFailed = false
     @ObservationIgnored var outlineAccess: SubjectOutlineAccess?
 
+    /// False until the stored scoring settings replace the defaults at launch.
+    var hasAppliedStoredSettings = false
     var focusMaskModel = FocusMaskModel()
     var thumbnailMaxPixelSize: Int = SharpnessScoringSizeOption.minimumPixelSize
     var scoringProgress: Int = 0

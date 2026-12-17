@@ -209,6 +209,7 @@ extension CatalogController {
         sharpnessModel.focusMaskModel.config.erosionRadius = s.focusMaskErosionRadius
         sharpnessModel.focusMaskModel.config.dilationRadius = s.focusMaskDilationRadius
         sharpnessModel.focusMaskModel.config.featherRadius = s.focusMaskFeatherRadius
+        sharpnessModel.hasAppliedStoredSettings = true
     }
 
     func abort() {

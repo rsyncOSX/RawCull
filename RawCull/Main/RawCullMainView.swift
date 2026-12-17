@@ -363,6 +363,7 @@ struct RawCullMainView: View {
             }
         } detail: {
             RawCullDetailContainerView(semanticSearchFeature: semanticSearchFeature,
+                                       aiSettingsModel: aiSettingsModel,
                                        cgImage: $cgImage,
                                        nsImage: $nsImage,
                                        selectedFileID: Bindable(viewModel.selection).selectedFileID,
