@@ -350,6 +350,11 @@ final class RawCullSimilarityFeature {
         return await model.hydrateArtifacts(files)
     }
 
+    func hydrateSearchArtifacts(_ files: [FileItem]) async {
+        Logger.process.debugMessageOnly("RawCullSimilarityFeature.hydrateSearchArtifacts()")
+        await model.semanticSearchModel.hydrateSemanticArtifacts(files)
+    }
+
     func indexBurstFiles(_ files: [FileItem], forceRefresh: Bool = false) async {
         Logger.process.debugMessageOnly("RawCullSimilarityFeature.indexBurstFiles()")
         await model.indexFiles(files, forceRefresh: forceRefresh)

@@ -129,7 +129,9 @@ struct RawCullMainView: View {
                 viewModel.burstWorkflow.burstFullReindexRequest = nil
                 Task {
                     let generation = viewModel.burstWorkflow.burstCatalogPreparationGeneration &+ 1
-                    await viewModel.burstWorkflow.reindexBurstAnalysis()
+                    await viewModel.burstWorkflow.reindexBurstAnalysis(
+                        reusesComparedPhotos: request == .analyzeBursts,
+                    )
                     // Cancelling starts a new generation; then stay where the user is.
                     guard !Task.isCancelled,
                           viewModel.burstWorkflow.burstCatalogPreparationGeneration == generation,
@@ -145,7 +147,7 @@ struct RawCullMainView: View {
             }
         } message: {
             if findsBurstsFirstTime {
-                Text("RawCull scores sharpness and compares all \(viewModel.catalog.files.count) photos on this Mac. It may take several minutes.")
+                Text("RawCull scores sharpness and compares all \(viewModel.catalog.files.count) photos on this Mac. Photos it has already compared are reused. It may take several minutes.")
             } else {
                 Text(
                     "This will rescore sharpness and recompute similarity for all \(viewModel.catalog.files.count) catalog files. It may take several minutes. Clear Search never performs this operation.",

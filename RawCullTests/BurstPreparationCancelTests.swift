@@ -1,8 +1,51 @@
 import Foundation
+import PhotoAIContracts
 import PhotoAnalysisKit
 @testable import RawCull
 import RawCullCore
+import Synchronization
 import Testing
+
+/// Records which photos are compared.
+private final nonisolated class RecordingSimilarityService: RawCullSimilarityServicing {
+    let backendDescriptor = similarityTestBackendDescriptor
+    private let base: SuspendingSimilarityService
+    private let names = Mutex<[String]>([])
+
+    init(probe: SimilarityEmbeddingSuspensionProbe) {
+        base = SuspendingSimilarityService(probe: probe)
+    }
+
+    func takeNames() -> [String] {
+        names.withLock { recorded in
+            defer { recorded = [] }
+            return recorded
+        }
+    }
+
+    func index(
+        sources: [AIImageSource],
+        maxPixelSize: Int,
+        progress: (@Sendable (RawCullSimilarityIndexingProgress) async -> Void)?,
+    ) async throws -> RawCullSimilarityIndexingOutput {
+        names.withLock { $0 += sources.map(\.url.lastPathComponent) }
+        return try await base.index(sources: sources, maxPixelSize: maxPixelSize, progress: progress)
+    }
+
+    func distance(from left: SimilarityArtifact, to right: SimilarityArtifact) throws -> Float? {
+        try base.distance(from: left, to: right)
+    }
+}
+
+private nonisolated struct CancelTestSearchService: RawCullSemanticSearchServicing {
+    let backendDescriptor = similarityTestBackendDescriptor
+
+    func rank(
+        query _: String, candidates _: [RawCullSemanticSearchCandidate],
+    ) async throws -> RawCullSemanticSearchOutput {
+        throw RawCullSemanticSearchError.noCompatibleArtifacts
+    }
+}
 
 /// Cancelling burst preparation must stop the work, and lose no groups or review marks.
 @MainActor
@@ -123,5 +166,60 @@ struct BurstPreparationCancelTests {
         expectIdle(model)
         #expect(!workflow.hasCompletedBurstAnalysis)
         #expect(store.snapshot == nil)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `finding bursts again compares only the photos left, and a re-index compares all`() async throws {
+        let batch = SimilarityScoringModel.indexingBatchSize
+        // Changed photos are recognised by their size and date on disk, so the files must exist.
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("RawCullReuse-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func makeFile(_ name: String) throws -> FileItem {
+            let url = folder.appendingPathComponent(name)
+            try Data([1]).write(to: url)
+            return FileItem(
+                url: url, name: name, size: 1, dateModified: Date(timeIntervalSince1970: 0),
+                exifData: nil, afFocusNormalized: nil,
+            )
+        }
+        let first = try (0 ..< batch).map { try makeFile("fast-\($0).ARW") }
+        let rest = try [makeFile("slow.ARW"), makeFile("last.ARW")]
+        let files = first + rest
+        let probe = SimilarityEmbeddingSuspensionProbe()
+        let service = RecordingSimilarityService(probe: probe)
+        let model = makeRawCullViewModel(
+            similarityService: service,
+            semanticSearchCapability: .ready(location: nil, backend: similarityTestBackendDescriptor),
+            semanticSearchService: CancelTestSearchService(),
+            similarityArtifactStore: makeIsolatedSimilarityArtifactStore(),
+            burstAnalysisCacheRepository: TestBurstAnalysisCacheRepository(),
+        )
+        model.catalog.selectedSource = catalog
+        model.catalog.files = files
+        let workflow = model.burstWorkflow
+
+        let run = Task { await workflow.reindexBurstAnalysis(reusesComparedPhotos: true) }
+        await probe.waitUntilStarted(1)
+        await workflow.cancelBurstPreparation()
+        await probe.releaseAll()
+        await run.value
+        #expect(service.takeNames().count == files.count)
+
+        await workflow.reindexBurstAnalysis(reusesComparedPhotos: true)
+        #expect(service.takeNames() == rest.map(\.name))
+        #expect(model.similarityModel.embeddings.count == files.count)
+        #expect(workflow.hasCompletedBurstAnalysis)
+        // Search covers the reused photos too.
+        #expect(model.semanticSearchFeature.indexedFileCount == files.count)
+
+        // A changed photo is compared again.
+        try Data([1, 2]).write(to: files[0].url)
+        await workflow.reindexBurstAnalysis(reusesComparedPhotos: true)
+        #expect(service.takeNames() == ["fast-0.ARW"])
+
+        await workflow.reindexBurstAnalysis()
+        #expect(service.takeNames().count == files.count)
     }
 }

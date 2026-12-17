@@ -100,7 +100,10 @@ extension BurstWorkflowController {
     /// Refresh similarity artifacts, delete the saved derived burst cache, and
     /// run a fresh analysis pass. Existing valid artifacts remain available if
     /// refreshing an individual file fails.
-    func reindexBurstAnalysis() async {
+    ///
+    /// With `reusesComparedPhotos`, only photos without a valid saved artifact are
+    /// compared, so a cancelled run continues where it stopped.
+    func reindexBurstAnalysis(reusesComparedPhotos: Bool = false) async {
         Logger.process.debugMessageOnly("BurstWorkflowController.reindexBurstAnalysis()")
         guard let catalog = self.catalog.selectedSource?.url, !self.catalog.files.isEmpty else { return }
 
@@ -127,7 +130,12 @@ extension BurstWorkflowController {
         await burstAnalysisCoordinator.deleteCache(catalog: catalog)
         await similarityFeature.hydrateBurstArtifacts(self.catalog.files)
         guard isCurrentBurstCatalogPreparation(preparationGeneration) else { return }
-        await similarityFeature.indexBurstFiles(self.catalog.files, forceRefresh: true)
+        if reusesComparedPhotos {
+            // Indexing hands search only the photos it compares, so load the rest here.
+            await similarityFeature.hydrateSearchArtifacts(self.catalog.files)
+            guard isCurrentBurstCatalogPreparation(preparationGeneration) else { return }
+        }
+        await similarityFeature.indexBurstFiles(self.catalog.files, forceRefresh: !reusesComparedPhotos)
         guard isCurrentBurstCatalogPreparation(preparationGeneration) else { return }
         await startBurstAnalysis(
             catalog: catalog,
