@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 
 nonisolated struct RawCullAIModelLicenceAcceptance: Codable, Equatable, Sendable {
     let modelID: RawCullAIModelDownloadID
@@ -111,6 +112,14 @@ actor RawCullAIModelLicenceAcceptanceFileStore:
             let data = try Data(contentsOf: fileURL)
             store = try JSONDecoder().decode(Store.self, from: data)
         } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            store = Store(acceptances: [])
+        } catch let error as DecodingError {
+            // A damaged record counts as no acceptance, so the licence is asked
+            // for again instead of blocking the model. The file is set aside.
+            Logger.process.warning("Licence acceptances are damaged and were set aside: \(error)")
+            let damagedURL = fileURL.appendingPathExtension("damaged")
+            try? FileManager.default.removeItem(at: damagedURL)
+            try? FileManager.default.moveItem(at: fileURL, to: damagedURL)
             store = Store(acceptances: [])
         }
         cachedStore = store

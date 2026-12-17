@@ -41,6 +41,8 @@ final class CullingModel {
     private(set) var persistenceError: String?
     var isTerminationPending = false
     private(set) var persistenceLoadFailure: SavedFilesReadFailure?
+    /// Whether a failed load left a readable backup to restore.
+    private(set) var hasRestorableBackup = false
     private(set) var hasUnsavedChanges = false
 
     @ObservationIgnored private var saveTask: Task<Void, Never>?
@@ -89,7 +91,6 @@ final class CullingModel {
         loadState = .loading
         let task = Task {
             let result = await loadHandler()
-            loadTask = nil
             switch result {
             case .missing:
                 savedFiles = []
@@ -98,14 +99,18 @@ final class CullingModel {
                 savedFiles = loadedFiles
 
             case let .failed(failure):
+                hasRestorableBackup = await ReadSavedFilesJSON.readBackup(of: failure.url) != nil
+                loadTask = nil
                 loadState = .failed
                 persistenceLoadFailure = failure
                 persistenceError = "RawCull could not read saved culling data at \(failure.url.path). The file has been preserved and automatic changes are blocked. \(failure.message)"
                 return false
             }
+            loadTask = nil
             loadState = .ready
             persistenceLoadFailure = nil
             persistenceError = nil
+            hasRestorableBackup = false
             return true
         }
         loadTask = task
@@ -378,18 +383,45 @@ final class CullingModel {
         Logger.process.debugMessageOnly("CullingModel.archiveCorruptStoreAndReset()")
         guard let failure = persistenceLoadFailure else { return true }
         do {
-            _ = try ReadSavedFilesJSON.archiveCorruptStore(at: failure.url)
-            savedFiles = []
-            loadState = .ready
-            persistenceLoadFailure = nil
-            persistenceError = nil
-            persistenceRevision &+= 1
-            hasUnsavedChanges = true
-            return await persist(savedFiles, revision: persistenceRevision)
+            // Saving the empty store deletes the backup, so keep a copy first.
+            try ReadSavedFilesJSON.archiveBackup(of: failure.url)
+            return try await replaceDamagedStore(at: failure.url, with: [])
         } catch {
             persistenceError = "RawCull could not preserve the damaged saved-data file. \(error.localizedDescription)"
             return false
         }
+    }
+
+    /// Archives the damaged store and goes on with the previous saved version.
+    @discardableResult
+    func archiveCorruptStoreAndRestoreBackup() async -> Bool {
+        Logger.process.debugMessageOnly("CullingModel.archiveCorruptStoreAndRestoreBackup()")
+        guard let failure = persistenceLoadFailure else { return true }
+        guard let backup = await ReadSavedFilesJSON.readBackup(of: failure.url) else {
+            hasRestorableBackup = false
+            persistenceError = "RawCull could not read the backup of the saved culling data. Nothing was changed."
+            return false
+        }
+        // Another recovery may have finished while the backup was read.
+        guard persistenceLoadFailure == failure else { return persistenceLoadFailure == nil }
+        do {
+            return try await replaceDamagedStore(at: failure.url, with: backup)
+        } catch {
+            persistenceError = "RawCull could not preserve the damaged saved-data file. \(error.localizedDescription)"
+            return false
+        }
+    }
+
+    private func replaceDamagedStore(at url: URL, with replacement: [SavedFiles]) async throws -> Bool {
+        _ = try ReadSavedFilesJSON.archiveCorruptStore(at: url)
+        savedFiles = replacement
+        loadState = .ready
+        persistenceLoadFailure = nil
+        persistenceError = nil
+        hasRestorableBackup = false
+        persistenceRevision &+= 1
+        hasUnsavedChanges = true
+        return await persist(savedFiles, revision: persistenceRevision)
     }
 
     func hasExplicitRatings(in catalog: URL) -> Bool {

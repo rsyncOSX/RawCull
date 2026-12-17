@@ -30,6 +30,7 @@ struct CopyFilesView: View {
     @AppStorage("writeXMPSidecarsBeforeCopy") private var writeSidecarsFirst: Bool = true
     @State private var writingSidecars = false
     @State private var sidecarsNeedingExport: [String]?
+    @State private var sidecarWriteFailures: [XMPSidecarWriteFailure]?
 
     @State private var copyFilesinProgress: Bool = false
     @State private var showResult: Bool = false
@@ -63,6 +64,10 @@ struct CopyFilesView: View {
 
             if let sidecarsNeedingExport {
                 needsExportView(sidecarsNeedingExport)
+            }
+
+            if let sidecarWriteFailures {
+                writeFailedView(sidecarWriteFailures)
             }
 
             if copyFilesinProgress {
@@ -172,11 +177,40 @@ struct CopyFilesView: View {
         .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
     }
 
+    private func writeFailedView(_ failures: [XMPSidecarWriteFailure]) -> some View {
+        let names = failures.prefix(5).map(\.fileName).joined(separator: ", ")
+        return VStack(alignment: .leading, spacing: 6) {
+            Label(
+                "Nothing was copied: ratings could not be written to XMP sidecars for \(failures.count) photos (\(names)\(failures.count > 5 ? ", …" : "")).",
+                systemImage: "exclamationmark.triangle.fill",
+            )
+            .foregroundStyle(.orange)
+            .font(.callout)
+            if let message = failures.first?.message {
+                Text(message)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+                    .lineLimit(3)
+                    .help(message)
+            }
+            Button("Copy Anyway") {
+                sidecarWriteFailures = nil
+                executeCopyFiles()
+            }
+            .disabled(copyFilesinProgress || writingSidecars || destinationCatalog.isEmpty)
+            .help("Copies the photos. Sidecars that could not be written are copied as they are.")
+        }
+        .padding()
+        .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+    }
+
     /// Writes changed ratings to sidecars first when asked to (never in a dry
     /// run), then starts rsync.
     private func startCopy() {
         startupErrorMessage = nil
         sidecarsNeedingExport = nil
+        sidecarWriteFailures = nil
         guard writeSidecarsFirst, !dryrun, let folder = catalog.selectedSource?.url else {
             executeCopyFiles()
             return
@@ -198,6 +232,9 @@ struct CopyFilesView: View {
 
                 case let .needsExport(names):
                     sidecarsNeedingExport = names
+
+                case let .writeFailed(failures):
+                    sidecarWriteFailures = failures
                 }
             } catch is CancellationError {
                 startupErrorMessage = "Writing sidecars was stopped. Nothing was copied."

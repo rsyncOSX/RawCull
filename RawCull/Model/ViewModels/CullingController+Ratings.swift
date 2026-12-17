@@ -26,6 +26,16 @@ extension CullingController {
         return succeeded
     }
 
+    @discardableResult
+    func archiveCullingStoreAndRestoreBackup() async -> Bool {
+        let succeeded = await ratings.cullingModel.archiveCorruptStoreAndRestoreBackup()
+        // The backup is in memory even if saving it as the new store failed.
+        if ratings.cullingModel.loadState == .ready {
+            restoreCullingPresentation()
+        }
+        return succeeded
+    }
+
     private func restoreCullingPresentation() {
         sharpnessModel.reset()
         catalogController.rebuildRatingCache()

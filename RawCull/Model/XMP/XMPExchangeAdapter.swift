@@ -61,6 +61,14 @@ nonisolated enum XMPExchangeAdapter {
             .map(\.fileName)
     }
 
+    /// Files whose rating did not reach their sidecar, with the reason.
+    static func writeFailures(in results: [XMPApplyResult]) -> [XMPSidecarWriteFailure] {
+        results.compactMap { result in
+            guard case let .failed(error) = result.outcome else { return nil }
+            return XMPSidecarWriteFailure(fileName: result.fileName, message: error.localizedDescription)
+        }
+    }
+
     /// Short label for an imported rating in the result list.
     static func label(forRawCull rating: Int?) -> String {
         switch rating {

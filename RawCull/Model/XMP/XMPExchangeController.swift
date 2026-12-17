@@ -64,6 +64,14 @@ enum XMPCopyPreflight: Equatable {
     case ready(written: Int)
     /// These files need a decision in Export first. Nothing was written.
     case needsExport([String])
+    /// These sidecars could not be read or written, so they would be copied
+    /// stale or not at all. The others were written.
+    case writeFailed([XMPSidecarWriteFailure])
+}
+
+nonisolated struct XMPSidecarWriteFailure: Equatable, Sendable {
+    let fileName: String
+    let message: String
 }
 
 /// RawCull's side of XMPSidecarKit: the engine with its exchange state in the
@@ -206,6 +214,8 @@ final class XMPExchangeController {
         if let stateError = outcome.stateError {
             Logger.process.warning("XMP: exchange state not saved before copy: \(stateError.localizedDescription)")
         }
+        let failures = XMPExchangeAdapter.writeFailures(in: outcome.results)
+        guard failures.isEmpty else { return .writeFailed(failures) }
         return .ready(written: outcome.results.count { $0.outcome == .written })
     }
 

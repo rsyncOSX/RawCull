@@ -91,6 +91,13 @@ struct RawCullMainView: View {
                     await viewModel.culling.retryCullingPersistence()
                 }
             }
+            if viewModel.ratings.cullingModel.hasRestorableBackup {
+                Button("Restore Backup") {
+                    Task {
+                        await viewModel.culling.archiveCullingStoreAndRestoreBackup()
+                    }
+                }
+            }
             if viewModel.ratings.cullingModel.persistenceLoadFailure != nil {
                 Button("Archive Damaged File and Reset", role: .destructive) {
                     Task {
@@ -266,7 +273,10 @@ struct RawCullMainView: View {
 
     private var persistenceAlertMessage: String {
         if viewModel.ratings.cullingModel.persistenceLoadFailure != nil {
-            return "RawCull preserved the damaged file and blocked rating changes so it cannot be overwritten. Retry after repairing the file, or archive it and start with an empty saved-data store.\n\n\(viewModel.ratings.cullingModel.persistenceError ?? "Unknown error")"
+            let backup = viewModel.ratings.cullingModel.hasRestorableBackup
+                ? " A backup is available; it may lack the most recent changes. Restoring it keeps the damaged file in an archive."
+                : ""
+            return "RawCull preserved the damaged file and blocked rating changes so it cannot be overwritten.\(backup) Retry after repairing the file, or archive it and start with an empty saved-data store.\n\n\(viewModel.ratings.cullingModel.persistenceError ?? "Unknown error")"
         }
         return "RawCull could not save ratings and culling changes. Your changes remain in memory. Retry before quitting.\n\n\(viewModel.ratings.cullingModel.persistenceError ?? "Unknown error")"
     }

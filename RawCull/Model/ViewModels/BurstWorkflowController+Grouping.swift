@@ -310,15 +310,20 @@ extension BurstWorkflowController {
     }
 
     /// Rate the recommended frame at ★★★, second best at ★★, and leave the others as they are.
+    /// A winner you chose takes the place of the recommendation.
     func keepTopTwoInGroup(from groupFiles: [FileItem]) {
         Logger.process.debugMessageOnly("BurstWorkflowController.keepTopTwoInGroup()")
         guard !groupFiles.isEmpty else { return }
         let groupID = groupID(for: groupFiles)
         guard canApplyOneClickCulling(groupID: groupID) else { return }
         let result = burstAnalysisResults[groupID]
-        let rankedIDs = result?.candidates.map(\.fileID) ?? groupFiles
+        var rankedIDs = result?.candidates.map(\.fileID) ?? groupFiles
             .sorted { (sharpnessModel.scores[$0.id] ?? 0) > (sharpnessModel.scores[$1.id] ?? 0) }
             .map(\.id)
+        if let winner = manualOverrideWinner(in: groupFiles)?.file {
+            rankedIDs.removeAll { $0 == winner.id }
+            rankedIDs.insert(winner.id, at: 0)
+        }
         captureUndo(groupID: groupID, files: groupFiles)
         if let firstID = rankedIDs.first, let first = groupFiles.first(where: { $0.id == firstID }) {
             host.updateRating(for: first, rating: 3)

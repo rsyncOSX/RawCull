@@ -190,6 +190,71 @@ struct SavedFilesJSONTests {
         #expect(decoded.first?.filerecords?.first?.rating == 5)
     }
 
+    private func damagedStore(withBackupRating rating: Int) async throws -> (model: CullingModel, url: URL, catalog: URL) {
+        let url = makeIsolatedSavedFilesURL()
+        let catalog = URL(fileURLWithPath: "/tmp/catalog")
+        let saved = SavedFiles(
+            catalog: catalog, dateStart: "now",
+            filerecord: FileRecord(fileName: "one.ARW", dateTagged: nil, dateCopied: nil, rating: rating),
+        )
+        try await WriteSavedFilesJSON.write([saved], to: url)
+        try await WriteSavedFilesJSON.write([saved], to: url)
+        try Data("{damaged".utf8).write(to: url)
+        let model = CullingModel(
+            saveHandler: { try await WriteSavedFilesJSON.write($0, to: url) },
+            loadHandler: { await ReadSavedFilesJSON(savedFilesURL: url).readInBackground() },
+        )
+        return (model, url, catalog)
+    }
+
+    private func files(beside url: URL, prefix: String) throws -> [URL] {
+        try FileManager.default.contentsOfDirectory(at: url.deletingLastPathComponent(), includingPropertiesForKeys: nil)
+            .filter { $0.lastPathComponent.hasPrefix(prefix) }
+    }
+
+    @Test
+    func `damaged store is restored from its backup and archived`() async throws {
+        let (model, url, catalog) = try await damagedStore(withBackupRating: 4)
+        defer { try? FileManager.default.removeItem(at: savedFilesTestRoot(for: url)) }
+
+        #expect(await !model.ensureLoaded())
+        #expect(model.hasRestorableBackup)
+        #expect(await model.archiveCorruptStoreAndRestoreBackup())
+
+        #expect(model.loadState == .ready)
+        #expect(model.persistenceError == nil)
+        #expect(!model.hasRestorableBackup)
+        #expect(model.rating(for: "one.ARW", in: catalog) == 4)
+        #expect(ReadSavedFilesJSON(savedFilesURL: url).readjsonfilesavedfiles()?.first?.filerecords?.first?.rating == 4)
+        #expect(try files(beside: url, prefix: "savedfiles-corrupt-").count == 1)
+    }
+
+    @Test
+    func `reset after damage keeps a copy of the backup`() async throws {
+        let (model, url, _) = try await damagedStore(withBackupRating: 4)
+        defer { try? FileManager.default.removeItem(at: savedFilesTestRoot(for: url)) }
+
+        #expect(await !model.ensureLoaded())
+        #expect(await model.archiveCorruptStoreAndReset())
+
+        #expect(model.savedFiles.isEmpty)
+        let copy = try #require(files(beside: url, prefix: "savedfiles-backup-").first)
+        #expect(ReadSavedFilesJSON(savedFilesURL: copy).readjsonfilesavedfiles()?.first?.filerecords?.first?.rating == 4)
+    }
+
+    @Test
+    func `damaged backup is not offered and a failed restore changes nothing`() async throws {
+        let (model, url, _) = try await damagedStore(withBackupRating: 4)
+        defer { try? FileManager.default.removeItem(at: savedFilesTestRoot(for: url)) }
+        try Data("{damaged".utf8).write(to: ReadSavedFilesJSON.backupURL(for: url))
+
+        #expect(await !model.ensureLoaded())
+        #expect(!model.hasRestorableBackup)
+        #expect(await !model.archiveCorruptStoreAndRestoreBackup())
+        #expect(model.loadState == .failed)
+        #expect(FileManager.default.fileExists(atPath: url.path))
+    }
+
     private func savedFilesTestRoot(for fileURL: URL) -> URL {
         fileURL
             .deletingLastPathComponent()

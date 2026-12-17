@@ -311,6 +311,25 @@ struct RawCullAIModelDownloadsTests {
         #expect(await service.removalCount() == 1)
     }
 
+    @Test
+    func `Damaged licence record asks for acceptance again and is set aside`() async throws {
+        let root = temporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let fileURL = root.appendingPathComponent("acceptances.json")
+        let damaged = Data("{damaged".utf8)
+        try damaged.write(to: fileURL)
+        let descriptor = testDescriptor(readiness: .ready)
+        let store = RawCullAIModelLicenceAcceptanceFileStore(fileURL: fileURL, licenceBundle: licenceBundle())
+
+        #expect(try await store.acceptance(for: descriptor) == nil)
+        #expect(try Data(contentsOf: fileURL.appendingPathExtension("damaged")) == damaged)
+
+        try await store.recordAcceptance(for: descriptor, rawCullVersion: "test")
+        let reopened = RawCullAIModelLicenceAcceptanceFileStore(fileURL: fileURL, licenceBundle: licenceBundle())
+        #expect(try await reopened.acceptance(for: descriptor) != nil)
+    }
+
     @MainActor
     @Test
     func `Model management presents progress installation and removal`() async {

@@ -79,11 +79,36 @@ final nonisolated class ReadSavedFilesJSON: Sendable {
         return savedFiles
     }
 
-    static func archiveCorruptStore(at url: URL) throws -> URL {
-        let timestamp = ISO8601DateFormatter().string(from: Date())
-            .replacingOccurrences(of: ":", with: "-")
+    /// The previous version of the store, kept beside it by every write.
+    static func backupURL(for url: URL) -> URL {
+        url.deletingLastPathComponent().appendingPathComponent("savedfiles.backup.json")
+    }
+
+    /// The backup's records, or nil when there is no readable backup with any.
+    @concurrent
+    static func readBackup(of url: URL) async -> [SavedFiles]? {
+        guard let saved = ReadSavedFilesJSON(savedFilesURL: backupURL(for: url)).readjsonfilesavedfiles(),
+              !saved.isEmpty
+        else { return nil }
+        return saved
+    }
+
+    /// Keeps a copy of the backup, which saving an empty store deletes.
+    static func archiveBackup(of url: URL) throws {
+        let backup = backupURL(for: url)
+        guard FileManager.default.fileExists(atPath: backup.path) else { return }
         let archiveURL = url.deletingLastPathComponent()
-            .appendingPathComponent("savedfiles-corrupt-\(timestamp).json")
+            .appendingPathComponent("savedfiles-backup-\(archiveTimestamp()).json")
+        try FileManager.default.copyItem(at: backup, to: archiveURL)
+    }
+
+    private static func archiveTimestamp() -> String {
+        ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
+    }
+
+    static func archiveCorruptStore(at url: URL) throws -> URL {
+        let archiveURL = url.deletingLastPathComponent()
+            .appendingPathComponent("savedfiles-corrupt-\(archiveTimestamp()).json")
         try FileManager.default.moveItem(at: url, to: archiveURL)
         return archiveURL
     }

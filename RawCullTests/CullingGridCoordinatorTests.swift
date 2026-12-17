@@ -206,6 +206,14 @@ struct CullingGridCoordinatorTests {
 
         model.burstWorkflow.undoLastBurstAction()
         #expect(ratings() == [nil, nil, 4, -1])
+
+        // A chosen winner comes first, followed by the best of the rest.
+        model.ratings.cullingModel.upsertBurstWinnerOverride(
+            BurstWinnerOverride(winnerFileName: files[1].name, memberFileNames: files.map(\.name)),
+            in: URL(filePath: "/test"),
+        )
+        model.burstWorkflow.keepTopTwoInGroup(from: files)
+        #expect(ratings() == [2, 3, 4, -1])
     }
 
     @Test func `thumbnail workspace follows the current catalog across view switches`() {

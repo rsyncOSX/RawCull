@@ -40,7 +40,7 @@ actor WriteSavedFilesJSON {
     }
 
     private var backupPath: URL {
-        savePath.deletingLastPathComponent().appendingPathComponent("savedfiles.backup.json")
+        ReadSavedFilesJSON.backupURL(for: savePath)
     }
 
     private func storedFileSize() -> Int {
