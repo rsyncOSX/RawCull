@@ -529,6 +529,15 @@ struct CombinedReviewFeatureTests {
         let claim = ReviewClaim(text: "Both frames show left centered subject", type: "composition", evidence: [leftRef, rightRef], uncertainty: "Aesthetic tie", contradictions: [])
         let tie = ReviewSelectionReport(comparability: .comparable, decision: .tie, preferred: [left.file.id, right.file.id], claims: [.init(imageIDs: [left.file.id, right.file.id], claim: claim)], reason: "No supported preference")
         try tie.validate(results: values)
+        func tieWith(_ text: String) -> ReviewSelectionReport {
+            let claim = ReviewClaim(text: text, type: "composition", evidence: [leftRef, rightRef], uncertainty: "Aesthetic tie", contradictions: [])
+            return .init(comparability: .comparable, decision: .tie, preferred: tie.preferred,
+                         claims: [.init(imageIDs: tie.preferred, claim: claim)], reason: tie.reason)
+        }
+        try tieWith("Both frames show a centered gazelle").validate(results: values)
+        for text in ["Its gaze meets the camera", "Both eyes are open", "Shadows are recoverable", "The same animal in both"] {
+            #expect(throws: ReviewValidationIssue.self) { try tieWith(text).validate(results: values) }
+        }
         let conflicted = ReviewSelectionReport(comparability: .comparable, decision: .preferred, preferred: [left.file.id],
                                                claims: [.init(imageIDs: [left.file.id, right.file.id], claim: .init(text: "Composition preference", type: "composition", evidence: [leftRef, rightRef], uncertainty: "Conflicting criteria", contradictions: [rightRef]))], reason: "Unresolved conflict")
         #expect(throws: ReviewValidationIssue.self) { try conflicted.validate(results: values) }

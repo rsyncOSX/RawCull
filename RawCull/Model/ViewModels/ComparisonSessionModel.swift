@@ -129,6 +129,8 @@ final class ComparisonSessionModel {
     @ObservationIgnored private var bulkLoadGeneration: UUID?
     @ObservationIgnored private var focusRequestTracker = ImageReviewRequestTracker<ImageReviewFocusRequestContext>()
     @ObservationIgnored private var imageMutationRevision = 0
+    /// Files reloaded on their own since the bulk load began; the bulk result must not replace them.
+    @ObservationIgnored private var reloadedDuringBulkLoad: Set<FileItem.ID> = []
 
     init(
         imageService: any ComparisonSessionImageServing,
@@ -235,7 +237,7 @@ final class ComparisonSessionModel {
         bulkLoadTask?.cancel()
 
         let generation = UUID()
-        let mutationRevision = imageMutationRevision
+        reloadedDuringBulkLoad = []
         let sourceFlags = useThumbnailSourceByFileID
         bulkLoadGeneration = generation
 
@@ -249,12 +251,17 @@ final class ComparisonSessionModel {
             isCancelled: task.isCancelled,
             generation: generation,
             currentGeneration: bulkLoadGeneration,
-            mutationRevision: mutationRevision,
-            currentMutationRevision: imageMutationRevision,
         ) else { return }
 
-        imageStates = result.states
-        useThumbnailSourceByFileID = result.sourceFlags
+        var states = result.states
+        var flags = result.sourceFlags
+        for id in reloadedDuringBulkLoad where states[id] != nil {
+            states[id] = imageStates[id]
+            flags[id] = useThumbnailSourceByFileID[id]
+        }
+        reloadedDuringBulkLoad = []
+        imageStates = states
+        useThumbnailSourceByFileID = flags
         bulkLoadTask = nil
         bulkLoadGeneration = nil
     }
@@ -262,6 +269,7 @@ final class ComparisonSessionModel {
     func reload(_ file: FileItem) async {
         reloadTasksByFileID[file.id]?.cancel()
         imageMutationRevision &+= 1
+        reloadedDuringBulkLoad.insert(file.id)
 
         let generation = UUID()
         let sourceFlags = useThumbnailSourceByFileID

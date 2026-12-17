@@ -11,17 +11,21 @@ nonisolated enum GridThumbnailResizer {
         let height = max(1, Int((Double(source.height) * scale).rounded()))
         let colorSpace = source.colorSpace.flatMap { $0.model == .rgb ? $0 : nil }
             ?? CGColorSpace(name: CGColorSpace.sRGB)
-        guard let colorSpace,
-              let context = CGContext(
-                  data: nil,
-                  width: width,
-                  height: height,
-                  bitsPerComponent: 8,
-                  bytesPerRow: 0,
-                  space: colorSpace,
-                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue,
-              )
-        else { return nil }
+        // An 8-bit context rejects extended-range spaces; Display P3 keeps the wide gamut.
+        let candidates = [colorSpace, CGColorSpace(name: CGColorSpace.displayP3)]
+        guard let context = candidates.lazy.compactMap({ space in
+            space.flatMap {
+                CGContext(
+                    data: nil,
+                    width: width,
+                    height: height,
+                    bitsPerComponent: 8,
+                    bytesPerRow: 0,
+                    space: $0,
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue,
+                )
+            }
+        }).first else { return nil }
         context.interpolationQuality = .high
         context.setBlendMode(.copy)
         context.draw(source, in: CGRect(x: 0, y: 0, width: width, height: height))

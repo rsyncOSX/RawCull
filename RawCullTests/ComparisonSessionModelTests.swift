@@ -94,17 +94,23 @@ private final class ControlledComparisonSessionImageService: ComparisonSessionIm
     }
 
     private var reloadRequests: [ReloadRequest] = []
+    /// Runs while a bulk load is in flight.
+    var duringBulkLoad: (() async -> Void)?
     private var reloadCountWaiters: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
     var cancelCount = 0
 
     func loadImages(
-        files _: [FileItem],
+        files: [FileItem],
         sourceFlags: [FileItem.ID: Bool],
     ) async -> (
         states: [FileItem.ID: ComparisonImageState],
         sourceFlags: [FileItem.ID: Bool],
     ) {
-        ([:], sourceFlags)
+        await duringBulkLoad?()
+        return (
+            Dictionary(uniqueKeysWithValues: files.map { ($0.id, ComparisonImageState(id: $0.id, isLoading: false)) }),
+            sourceFlags,
+        )
     }
 
     func reloadImage(
@@ -275,6 +281,33 @@ struct ComparisonSessionModelTests {
         await older.value
 
         #expect(model.imageStates[file.id]?.isFocusAnalysisComplete == true)
+    }
+
+    @Test
+    func `reloading one image keeps the bulk load of the others`() async {
+        let reloaded = makeComparisonSessionFile("reloaded.ARW")
+        let other = makeComparisonSessionFile("other.ARW")
+        let imageService = ControlledComparisonSessionImageService()
+        let model = ComparisonSessionModel(
+            imageService: imageService,
+            selection: ComparisonSessionSelectionSpy(),
+        )
+        imageService.duringBulkLoad = {
+            model.setUsesThumbnailSource(true, for: reloaded.id)
+            let reload = Task { await model.reload(reloaded) }
+            await imageService.waitForReloadCount(1)
+            imageService.completeReload(
+                at: 0,
+                with: ComparisonImageState(id: reloaded.id, isLoading: false, isFocusAnalysisComplete: true),
+            )
+            await reload.value
+        }
+
+        await model.loadImages(files: [reloaded, other])
+
+        #expect(model.imageStates[other.id]?.isLoading == false)
+        #expect(model.imageStates[reloaded.id]?.isFocusAnalysisComplete == true)
+        #expect(model.usesThumbnailSource(for: reloaded.id))
     }
 
     @Test

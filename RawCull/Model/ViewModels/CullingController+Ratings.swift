@@ -74,7 +74,7 @@ extension CullingController {
         updateRating(for: file, rating: rating)
 
         if let activeBurstComparisonGroupID = burstWorkflow.activeBurstComparisonGroupID {
-            burstWorkflow.markBurstGroupReviewed(groupID: activeBurstComparisonGroupID)
+            burstWorkflow.markBurstGroupReviewedIfOpen(groupID: activeBurstComparisonGroupID)
         }
 
         if let nextFileID {

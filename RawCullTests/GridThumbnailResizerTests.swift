@@ -40,6 +40,26 @@ struct GridThumbnailResizerTests {
         }
     }
 
+    @Test(arguments: [CGColorSpace.extendedSRGB as String, CGColorSpace.extendedLinearDisplayP3 as String])
+    func `extended range images still get a thumbnail with their colors`(name: String) throws {
+        let space = try #require(CGColorSpace(name: name as CFString))
+        let context = try #require(CGContext(
+            data: nil, width: 400, height: 200, bitsPerComponent: 16, bytesPerRow: 0, space: space,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                | CGBitmapInfo.floatComponents.rawValue | CGBitmapInfo.byteOrder16Little.rawValue,
+        ))
+        context.setFillColor(red: 1, green: 0, blue: 0, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 400, height: 200))
+        let source = try #require(context.makeImage())
+        let scaled = try #require(GridThumbnailResizer.resize(NSImage(cgImage: source, size: .zero), source: source))
+        let bitmap = try #require(scaled.cgImage(forProposedRect: nil, context: nil, hints: nil))
+        #expect(bitmap.width == 200)
+        let color = try pixel(bitmap, column: 100, row: 50)
+        #expect(color[0] > 200)
+        #expect(color[1] < 80)
+        #expect(color[2] < 80)
+    }
+
     @Test
     func `invalid target size produces no thumbnail`() throws {
         let source = try makeImage(width: 10, height: 10)

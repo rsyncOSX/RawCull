@@ -514,6 +514,13 @@ extension BurstWorkflowController {
         setBurstReviewState(.reviewed, groupID: groupID)
     }
 
+    /// Rating a frame reviews its burst, but keeps a state you chose: an applied
+    /// decision, a manual winner or a deferral.
+    func markBurstGroupReviewedIfOpen(groupID: Int) {
+        guard isOpenForReview(burstGroupReviewState(groupID: groupID)) else { return }
+        markBurstGroupReviewed(groupID: groupID)
+    }
+
     @discardableResult
     func toggleBurstGroupReviewed(groupID: Int) -> Bool {
         let isActive = burstGroupReviewState(groupID: groupID) == .reviewed

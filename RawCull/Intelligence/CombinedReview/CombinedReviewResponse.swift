@@ -372,7 +372,8 @@ nonisolated enum CombinedReviewResponse {
 
     /// Claim text remains outside these domains. Limitations belong in uncertainty
     /// or the report's explicit limitations, where the same words are allowed.
-    private static func containsForbiddenClaimDomain(_ text: String) -> Bool {
+    /// Whole words only, so "gazelle" is not read as "gaze".
+    static func containsForbiddenClaimDomain(_ text: String) -> Bool {
         let words = Set(text.lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init))
         return !words.isDisjoint(with: ["eye", "eyes", "iris", "irises", "gaze",
                                         "recover", "recovers", "recovered", "recovering", "recoverable", "recovery"])

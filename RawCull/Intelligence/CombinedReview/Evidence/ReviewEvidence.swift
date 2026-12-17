@@ -261,7 +261,7 @@ nonisolated struct ReviewSelectionReport: Codable, Sendable {
             }
             guard entry.claim.text.count <= 500, entry.claim.uncertainty.count <= 200 else { throw ReviewValidationIssue(.responseLength, "comparison.claimTextAllowance", field: "claims.text") }
             let lower = entry.claim.text.lowercased()
-            guard !["eye", "iris", "gaze", "recover", "same individual", "same animal", "same person"].contains(where: lower.contains) else { throw ReviewValidationIssue(.unsupportedDomain, "comparison.supportedDomain", field: "claims.text") }
+            guard !CombinedReviewResponse.containsForbiddenClaimDomain(lower), !["same individual", "same animal", "same person"].contains(where: lower.contains) else { throw ReviewValidationIssue(.unsupportedDomain, "comparison.supportedDomain", field: "claims.text") }
             if entry.claim.type == "detail" || ["sharp", "blur", "soft", "focus"].contains(where: lower.contains) {
                 let sources = results.filter { referenced.contains($0.file.id) }.compactMap(\.source)
                 guard sources.count == referenced.count, Set(sources.map(\.fidelity)).count == 1, Set(sources.map(\.policy)).count == 1,

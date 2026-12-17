@@ -118,22 +118,23 @@ struct ComparisonGridImageCoordinatorTests {
     }
 
     @Test(.tags(.smoke))
-    func `bulk completion rejects work superseded by a reload`() {
+    func `bulk completion rejects cancelled work and older generations`() {
         let generation = UUID()
 
         #expect(ComparisonGridImageCompletionPolicy.acceptsBulkLoad(
             isCancelled: false,
             generation: generation,
             currentGeneration: generation,
-            mutationRevision: 3,
-            currentMutationRevision: 3,
+        ))
+        #expect(!ComparisonGridImageCompletionPolicy.acceptsBulkLoad(
+            isCancelled: true,
+            generation: generation,
+            currentGeneration: generation,
         ))
         #expect(!ComparisonGridImageCompletionPolicy.acceptsBulkLoad(
             isCancelled: false,
             generation: generation,
-            currentGeneration: generation,
-            mutationRevision: 3,
-            currentMutationRevision: 4,
+            currentGeneration: UUID(),
         ))
     }
 }

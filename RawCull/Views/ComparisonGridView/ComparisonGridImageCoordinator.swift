@@ -210,12 +210,8 @@ nonisolated enum ComparisonGridImageCompletionPolicy {
         isCancelled: Bool,
         generation: UUID,
         currentGeneration: UUID?,
-        mutationRevision: Int,
-        currentMutationRevision: Int,
     ) -> Bool {
-        !isCancelled
-            && currentGeneration == generation
-            && currentMutationRevision == mutationRevision
+        !isCancelled && currentGeneration == generation
     }
 
     nonisolated static func acceptsReload(

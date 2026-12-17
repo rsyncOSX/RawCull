@@ -52,4 +52,11 @@ struct ScanAndExtractJPGsTests {
         #expect(snapshot.maxFiles == urls.count)
         #expect(snapshot.progressUpdates.contains(urls.count))
     }
+
+    @Test
+    func `cancel before the cache warm-up starts prevents every file`() async {
+        let actor = ScanAndExtractJPGs(urls: [URL(fileURLWithPath: "/tmp/rawcull-cancelled.txt")])
+        await actor.cancelExtraction()
+        #expect(await actor.extractCatalogJPGs() == 0)
+    }
 }

@@ -9,6 +9,9 @@ import OSLog
 
 actor ScanAndExtractJPGs {
     private var extractTask: Task<Int, Never>?
+    /// Each run has its own actor, so a cancel stays in force even when it
+    /// arrives before the task exists.
+    private var isCancelled = false
     private var completedCount = 0
     private var fileHandlers: FileHandlers?
 
@@ -39,6 +42,7 @@ actor ScanAndExtractJPGs {
     }
 
     func cancelExtraction() {
+        isCancelled = true
         extractTask?.cancel()
         extractTask = nil
         Logger.process.debugMessageOnly("ScanAndExtractJPGs.cancelExtraction()")
@@ -47,9 +51,10 @@ actor ScanAndExtractJPGs {
     @discardableResult
     func extractCatalogJPGs() async -> Int {
         Logger.process.debugMessageOnly("ScanAndExtractJPGs.extractCatalogJPGs()")
-        cancelExtraction()
+        extractTask?.cancel()
 
         let access = await RawCullCatalogAccess.shared.retainAccess(for: urls)
+        guard !isCancelled else { return 0 }
         let task = Task<Int, Never> {
             defer { withExtendedLifetime(access) {} }
             completedCount = 0

@@ -30,6 +30,9 @@ actor ExtractAndSaveJPGs {
     // Track the current preload task so we can cancel it
 
     private var extractJPEGSTask: Task<JPGExportResult, Never>?
+    /// Each export has its own actor, so a cancel stays in force even when it
+    /// arrives before the task exists.
+    private var isCancelled = false
     private var successCount = 0
     private var completedCount = 0
 
@@ -83,10 +86,11 @@ actor ExtractAndSaveJPGs {
     @discardableResult
     func extractAndSavejpgs() async -> JPGExportResult {
         Logger.process.debugMessageOnly("ExtractAndSaveJPGs.extractAndSavejpgs()")
-        cancelExtractJPGSTask()
+        extractJPEGSTask?.cancel()
 
         if let filteredFilesURLs {
             let access = await RawCullCatalogAccess.shared.retainAccess(for: filteredFilesURLs)
+            guard !isCancelled else { return JPGExportResult(succeeded: 0, failures: []) }
             let task = Task {
                 defer { withExtendedLifetime(access) {} }
                 successCount = 0
@@ -201,6 +205,7 @@ actor ExtractAndSaveJPGs {
     }
 
     func cancelExtractJPGSTask() {
+        isCancelled = true
         extractJPEGSTask?.cancel()
         extractJPEGSTask = nil
         Logger.process.debugMessageOnly("ExtractAndSaveJPGs.cancelExtractJPGSTask()")

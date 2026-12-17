@@ -180,6 +180,31 @@ struct ExtractJPGsOutputURLTests {
     }
 
     @Test
+    func `cancel before the export starts prevents every file`() async {
+        let recorder = JPGExportProgressRecorder()
+        let actor = ExtractAndSaveJPGs(
+            files: [makeExtractJPGTestFile("A.ARW")],
+            destinationCatalogURL: URL(fileURLWithPath: "/tmp/destination", isDirectory: true),
+            exportMode: .embeddedJPG,
+            embeddedExportLoader: MissingEmbeddedPreviewLoader(),
+        )
+        let handlers = await CreateFileHandlers().createFileHandlers(
+            fileHandler: { recorder.completed.append($0) },
+            maxfilesHandler: { recorder.total = $0 },
+            estimatedTimeHandler: { _ in },
+            memorypressurewarning: { _ in },
+            onExtractionNeeded: {},
+        )
+        await actor.setFileHandlers(handlers)
+        await actor.cancelExtractJPGSTask()
+
+        let result = await actor.extractAndSavejpgs()
+
+        #expect(result == JPGExportResult(succeeded: 0, failures: []))
+        #expect(await recorder.completed.isEmpty)
+    }
+
+    @Test
     func `embedded export writes natural jpg name in destination catalog`() {
         let source = URL(fileURLWithPath: "/tmp/source/Alpha.ARW")
         let destination = URL(fileURLWithPath: "/tmp/destination", isDirectory: true)

@@ -430,6 +430,25 @@ struct RawCullViewModelCullingTests {
         #expect(viewModel.burstWorkflow.burstAnalysisResults[groupID]?.reviewState == .reviewed)
     }
 
+    @Test(arguments: [BurstReviewState.decisionApplied, .manualWinnerOverride, .deferred])
+    func `updateRatingAndAdvance keeps a chosen burst state`(_ state: BurstReviewState) {
+        let viewModel = makeRawCullViewModel()
+        let files = [makeCullingTestFile("one.ARW"), makeCullingTestFile("two.ARW")]
+        let groupID = 7
+        viewModel.catalog.selectedSource = ARWSourceCatalog(name: "Catalog", url: URL(fileURLWithPath: "/tmp/catalog"))
+        viewModel.catalog.files = files
+        viewModel.burstWorkflow.activeBurstComparisonGroupID = groupID
+        viewModel.burstWorkflow.burstReviewSession.replaceRankings([groupID: makeCullingBurstResult(groupID: groupID, files: files)])
+        viewModel.burstWorkflow.burstReviewSession.setReviewState(state, groupID: groupID, scopedGroups: [])
+        viewModel.ratings.cullingModel = CullingModel(saveDelayNanoseconds: 0, saveHandler: { _ in })
+
+        viewModel.culling.updateRatingAndAdvance(for: files[0], rating: 4, in: files)
+
+        #expect(viewModel.ratings.ratingCache == [files[0].name: 4])
+        #expect(viewModel.burstWorkflow.burstReviewStates[groupID] == state)
+        #expect(viewModel.burstWorkflow.burstAnalysisResults[groupID]?.reviewState == state)
+    }
+
     @Test
     func `updateRatingAndAdvance leaves last visible file selected`() {
         let viewModel = makeRawCullViewModel()
