@@ -63,6 +63,9 @@ struct RawCullMainView: View {
                     scoringSource: Bindable(viewModel.sharpnessModel).scoringSource,
                     usesOutline: Bindable(viewModel.sharpnessModel).usesOutline,
                     outlineIsUnavailable: viewModel.sharpnessModel.outlineAccess?.isUnavailable() ?? true,
+                    photoCount: viewModel.catalog.files.count,
+                    outlineSecondsPerPhoto: viewModel.sharpnessModel.outlineSecondsPerPhoto,
+                    hasCurrentScores: viewModel.sharpnessModel.hasCurrentScores,
                 )
 
             case .extractJPGs:
@@ -142,15 +145,21 @@ struct RawCullMainView: View {
                 }
             }
 
+            Button("Scoring Parameters…") {
+                viewModel.burstWorkflow.burstFullReindexRequest = nil
+                // The sheet can open only after the alert is gone.
+                Task { viewModel.presentation.activeSheet = .scoringParams }
+            }
+
             Button("Cancel", role: .cancel) {
                 viewModel.burstWorkflow.burstFullReindexRequest = nil
             }
         } message: {
             if findsBurstsFirstTime {
-                Text("RawCull scores sharpness and compares all \(viewModel.catalog.files.count) photos on this Mac. Photos it has already compared are reused. It may take several minutes.")
+                Text("RawCull scores sharpness and compares all \(viewModel.catalog.files.count) photos on this Mac. Photos it has already compared are reused. \(burstPreparationTime)")
             } else {
                 Text(
-                    "This will rescore sharpness and recompute similarity for all \(viewModel.catalog.files.count) catalog files. It may take several minutes. Clear Search never performs this operation.",
+                    "This will rescore sharpness and recompute similarity for all \(viewModel.catalog.files.count) catalog files. \(burstPreparationTime) Clear Search never performs this operation.",
                 )
             }
         }
@@ -306,6 +315,14 @@ struct RawCullMainView: View {
     private var findsBurstsFirstTime: Bool {
         viewModel.burstWorkflow.burstFullReindexRequest == .analyzeBursts
             && !viewModel.burstWorkflow.hasExistingBurstGroupIndex
+    }
+
+    /// Only Subject Outline has a known speed, so the estimate names it.
+    private var burstPreparationTime: String {
+        guard let seconds = viewModel.sharpnessModel.outlineSeconds(photoCount: viewModel.catalog.files.count) else {
+            return String(localized: "It may take several minutes.")
+        }
+        return String(localized: "Subject Outline takes \(ScoringTime.text(seconds: seconds)).")
     }
 
     private var burstFullReindexIsPresented: Binding<Bool> {

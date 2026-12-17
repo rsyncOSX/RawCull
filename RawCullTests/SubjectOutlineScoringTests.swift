@@ -48,9 +48,11 @@ struct SubjectOutlineScoringTests {
         model.usesOutline = true
         #expect(model.scoringSignature == standard, "Without a model the standard score applies")
         model.outlineAccess = access(unavailable: true)
+        #expect(model.outlineSeconds(photoCount: 10) == nil)
         #expect(model.scoringSignature == standard)
         model.outlineAccess = access(unavailable: false)
         #expect(model.scoresInsideOutline)
+        #expect(model.outlineSeconds(photoCount: 10) == 25)
         #expect(model.scoringSignature != standard)
 
         let data = try JSONEncoder().encode(model.scoringSignature)
@@ -74,6 +76,8 @@ struct SubjectOutlineScoringTests {
         await model.scoreFiles(files)
         #expect(model.scores.count == 3)
         #expect(model.currentScoresUseOutline)
+        #expect(model.hasCurrentScores)
+        #expect(model.outlineSecondsPerPhoto < 2.5, "the fake finder is faster than SAM 3")
         #expect(model.scoresSignature == model.scoringSignature)
         #expect(model.outlineNotice == nil)
         #expect(!model.isScoring)

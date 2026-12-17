@@ -52,6 +52,8 @@ final class SharpnessScoringModel {
     private(set) var outlineNotice: String?
     private var outlineFailed = false
     @ObservationIgnored var outlineAccess: SubjectOutlineAccess?
+    /// Measured while scoring; the first value is typical for an M4.
+    private(set) var outlineSecondsPerPhoto = 2.5
 
     /// False until the stored scoring settings replace the defaults at launch.
     var hasAppliedStoredSettings = false
@@ -107,6 +109,16 @@ final class SharpnessScoringModel {
     /// failed, so the signature always describes the scores RawCull can actually make.
     var scoresInsideOutline: Bool {
         usesOutline && !outlineFailed && outlineAccess.map { !$0.isUnavailable() } ?? false
+    }
+
+    /// How long outline scoring takes for `photoCount` photos. Nil when the next run won't use it.
+    func outlineSeconds(photoCount: Int) -> Double? {
+        scoresInsideOutline ? Double(photoCount) * outlineSecondsPerPhoto : nil
+    }
+
+    /// Whether `scores` were made with the current settings.
+    var hasCurrentScores: Bool {
+        !scores.isEmpty && scoresSignature == scoringSignature
     }
 
     /// Whether the current `scores` were measured inside the outline.
@@ -376,16 +388,19 @@ final class SharpnessScoringModel {
             outlineNotice = Self.outlineUnavailableNotice
             return nil
         }
+        var photoStarted = ContinuousClock.now
         do {
             return try await SubjectOutlineScoring.scores(
                 for: files.map { SubjectOutlineRequest(id: $0.id, url: $0.url, focusPoint: $0.afFocusNormalized) },
                 finder: finder,
                 loadImage: outlineAccess.loadImage,
-                progress: { [total = files.count] completed in
-                    await MainActor.run {
-                        guard self.activeScoringGeneration == generation else { return }
-                        self.recordScoringProgress(completedCount: completed, totalCount: total)
-                    }
+                progress: { @MainActor [total = files.count] completed in
+                    guard self.activeScoringGeneration == generation else { return }
+                    // Follows a slower or faster Mac within a few photos without jumping.
+                    let seconds = photoStarted.duration(to: .now) / .seconds(1)
+                    self.outlineSecondsPerPhoto += (seconds - self.outlineSecondsPerPhoto) * 0.2
+                    photoStarted = .now
+                    self.recordScoringProgress(completedCount: completed, totalCount: total)
                 },
             )
         } catch let failure as SubjectOutlineScoring.ModelFailure {

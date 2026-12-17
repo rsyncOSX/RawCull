@@ -14,6 +14,7 @@ extension RawCullViewModel {
         var state = NextStepState()
         state.isLoading = catalog.scanning || catalog.isCreatingThumbnails
         state.photoCount = catalog.files.count
+        state.outlineSeconds = sharpnessModel.outlineSeconds(photoCount: catalog.files.count)
         state.wasAnalyzedBefore = ratings.cullingModel.burstReviewStates(in: url) != nil
         state.hasBurstResults = workflow.hasCompletedBurstAnalysis
         state.isPreparing = workflow.isPreparingForReview
