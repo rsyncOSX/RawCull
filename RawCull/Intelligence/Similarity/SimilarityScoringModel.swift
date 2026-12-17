@@ -23,10 +23,11 @@ nonisolated enum SimilarityIndexingPhase: Equatable, Sendable {
 }
 
 private nonisolated struct DurableSimilarityIndexingOutput: Sendable {
-    let serviceOutput: RawCullSimilarityIndexingOutput
-    let artifacts: [UUID: SimilarityArtifact]
-    let invalidFailures: [RawCullSimilarityIndexingFailure]
-    let commitResult: PerFileAnalysisArtifactCommitResult
+    var artifactCount = 0
+    var failures: [RawCullSimilarityIndexingFailure] = []
+    var persistenceFailures: [PerFileAnalysisArtifactWriteFailure] = []
+    var diagnostics: [String] = []
+    var usedWholeBatchFallback = false
 }
 
 private nonisolated enum SimilarityIndexingTaskResult: Sendable {
@@ -47,6 +48,8 @@ final class SimilarityScoringModel {
     nonisolated static let artifactSchemaVersion = SimilarityArtifactDescriptor.currentSchemaVersion
     nonisolated static let embeddingThumbnailMaxPixelSize = 512
     nonisolated static let embeddingPipelineVersion = 3
+    /// Photos indexed between saves.
+    nonisolated static let indexingBatchSize = 64
 
     /// Changes whenever burst groups or semantic results change, so the grid
     /// projection knows to rebuild.
@@ -342,20 +345,6 @@ final class SimilarityScoringModel {
         }
         semanticSearchModel.noteCatalogFileCount(files.count)
 
-        _indexingTask?.cancel()
-        _indexingGeneration &+= 1
-        let generation = _indexingGeneration
-        let cancellationEpoch = _indexingCancellationEpoch
-        isIndexing = true
-        indexingProgress = 0
-        indexingTotal = files.count
-        indexingEstimatedSeconds = 0
-        indexingPhase = .generating
-        indexingFailures = []
-        indexingPersistenceFailures = []
-        indexingOperationFailure = nil
-        _indexingStartedAt = Date()
-
         let service = similarityService
         let descriptors = service.artifactBackendDescriptors
         var toIndex = files.filter { file in
@@ -377,6 +366,28 @@ final class SimilarityScoringModel {
         if service.requiresHomogeneousBatch, !toIndex.isEmpty {
             toIndex = files
         }
+        if toIndex.isEmpty, isIndexing {
+            // Nothing to do for this request, so leave the running one alone.
+            Logger.process.debugMessageOnly(
+                "SimilarityScoringModel.indexFiles(): requested artifacts are current; another request keeps running",
+            )
+            return
+        }
+
+        _indexingTask?.cancel()
+        _indexingGeneration &+= 1
+        let generation = _indexingGeneration
+        let cancellationEpoch = _indexingCancellationEpoch
+        isIndexing = true
+        indexingProgress = 0
+        indexingTotal = files.count
+        indexingEstimatedSeconds = 0
+        indexingPhase = .generating
+        indexingFailures = []
+        indexingPersistenceFailures = []
+        indexingOperationFailure = nil
+        _indexingStartedAt = Date()
+
         if toIndex.isEmpty {
             Logger.process.debugMessageOnly(
                 "SimilarityScoringModel.indexFiles(): all similarity artifacts are current",
@@ -399,70 +410,87 @@ final class SimilarityScoringModel {
             pipelineVersion: Self.embeddingPipelineVersion,
         )
         let access = RawCullCatalogAccess.shared.retainAccess(for: toIndex.map(\.url))
+        // Each batch is saved and published when it finishes, so a cancel loses
+        // at most one batch. A homogeneous service must see all sources at once.
+        let batchSize = service.requiresHomogeneousBatch ? sources.count : Self.indexingBatchSize
+        let batches = stride(from: 0, to: sources.count, by: batchSize).map {
+            Array(sources[$0 ..< min($0 + batchSize, sources.count)])
+        }
         let workTask = Task<SimilarityIndexingTaskResult, Never> {
             @concurrent [weak self] in
             defer { withExtendedLifetime(access) {} }
             do {
-                let output = try await service.index(
-                    sources: sources,
-                    maxPixelSize: thumbnailMaxPixelSize,
-                ) { update in
-                    await MainActor.run {
-                        guard let self,
-                              self._indexingGeneration == generation
-                        else { return }
-                        self.recordIndexingProgress(update)
+                var result = DurableSimilarityIndexingOutput()
+                var finishedCount = 0
+                for (batchIndex, batch) in batches.enumerated() {
+                    try Task.checkCancellation()
+                    let finishedBefore = finishedCount
+                    let output = try await service.index(
+                        sources: batch,
+                        maxPixelSize: thumbnailMaxPixelSize,
+                    ) { update in
+                        await MainActor.run {
+                            guard let self,
+                                  self._indexingGeneration == generation
+                            else { return }
+                            self.recordIndexingProgress(RawCullSimilarityIndexingProgress(
+                                completed: finishedBefore + update.completed,
+                                total: sources.count,
+                                currentSourceID: update.currentSourceID,
+                            ))
+                        }
                     }
-                }
+                    finishedCount += batch.count
 
-                var artifacts: [UUID: SimilarityArtifact] = [:]
-                var invalidFailures: [RawCullSimilarityIndexingFailure] = []
-                for (id, artifact) in output.artifacts {
-                    guard let source = sourcesByID[id],
-                          Self.isUsable(
-                              artifact,
-                              for: source,
-                              backends: descriptors,
-                              service: service,
-                          )
-                    else {
-                        if let source = sourcesByID[id] {
-                            invalidFailures.append(
+                    var artifacts: [UUID: SimilarityArtifact] = [:]
+                    for (id, artifact) in output.artifacts {
+                        guard let source = sourcesByID[id] else { continue }
+                        guard Self.isUsable(
+                            artifact,
+                            for: source,
+                            backends: descriptors,
+                            service: service,
+                        ) else {
+                            result.failures.append(
                                 RawCullSimilarityIndexingFailure(
                                     source: source,
                                     message: "PhotoAIKit returned an incompatible or invalid similarity artifact.",
                                 ),
                             )
+                            continue
                         }
-                        continue
+                        artifacts[id] = artifact
                     }
-                    artifacts[id] = artifact
-                }
 
-                await MainActor.run {
-                    guard let self,
-                          self._indexingGeneration == generation
-                    else { return }
-                    self.indexingPhase = .saving
-                    self.indexingProgress = 0
-                    self.indexingTotal = artifacts.count
-                }
-                let commitResult = await store.upsert(
-                    artifacts: artifacts,
-                    sources: sourcesByID,
-                    pipeline: pipeline,
-                )
-                guard !Task.isCancelled, !commitResult.wasCancelled else {
-                    return .cancelled
-                }
-                return .success(
-                    DurableSimilarityIndexingOutput(
-                        serviceOutput: output,
+                    if batchIndex == batches.count - 1 {
+                        await MainActor.run {
+                            guard let self,
+                                  self._indexingGeneration == generation
+                            else { return }
+                            self.indexingPhase = .saving
+                        }
+                    }
+                    let commitResult = await store.upsert(
                         artifacts: artifacts,
-                        invalidFailures: invalidFailures,
-                        commitResult: commitResult,
-                    ),
-                )
+                        sources: sourcesByID,
+                        pipeline: pipeline,
+                    )
+                    guard !Task.isCancelled, !commitResult.wasCancelled else {
+                        return .cancelled
+                    }
+                    await MainActor.run {
+                        guard let self,
+                              self._indexingGeneration == generation
+                        else { return }
+                        self.publishIndexedArtifacts(artifacts, sources: sourcesByID)
+                    }
+                    result.artifactCount += artifacts.count
+                    result.failures += output.failures
+                    result.persistenceFailures += commitResult.failures
+                    result.diagnostics += [output.primaryFailureDiagnostic].compactMap(\.self)
+                    result.usedWholeBatchFallback = result.usedWholeBatchFallback || output.usedWholeBatchFallback
+                }
+                return .success(result)
             } catch is CancellationError {
                 return .cancelled
             } catch {
@@ -496,23 +524,14 @@ final class SimilarityScoringModel {
         }
 
         switch result {
-        case let .success(durableOutput):
-            let output = durableOutput.serviceOutput
-            if let diagnostic = output.primaryFailureDiagnostic {
+        case let .success(output):
+            for diagnostic in output.diagnostics {
                 Logger.process.warning(
                     "SimilarityScoringModel: \(diagnostic, privacy: .public)",
                 )
             }
-            for (id, artifact) in durableOutput.artifacts {
-                embeddings[id] = artifact
-            }
-            semanticSearchModel.acceptArtifacts(
-                durableOutput.artifacts,
-                sources: sourcesByID,
-                preservingExisting: false,
-            )
-            indexingFailures = output.failures + durableOutput.invalidFailures
-            indexingPersistenceFailures = durableOutput.commitResult.failures
+            indexingFailures = output.failures
+            indexingPersistenceFailures = output.persistenceFailures
             if !indexingPersistenceFailures.isEmpty {
                 indexingOperationFailure = "Could not save \(indexingPersistenceFailures.count) similarity artifact(s)."
                 Logger.process.warning(
@@ -525,7 +544,7 @@ final class SimilarityScoringModel {
                 )
             }
             Logger.process.debugMessageOnly(
-                "SimilarityScoringModel.indexFiles(): indexed \(durableOutput.artifacts.count)/\(toIndex.count) files with PhotoAIKit"
+                "SimilarityScoringModel.indexFiles(): indexed \(output.artifactCount)/\(toIndex.count) files with PhotoAIKit"
                     + (output.usedWholeBatchFallback ? " using Vision fallback" : ""),
             )
 
@@ -714,6 +733,18 @@ final class SimilarityScoringModel {
         distances = [:]
         anchorFileID = nil
         sortBySimilarity = false
+    }
+
+    private func publishIndexedArtifacts(
+        _ artifacts: [UUID: SimilarityArtifact],
+        sources: [UUID: AIImageSource],
+    ) {
+        embeddings.merge(artifacts) { _, new in new }
+        semanticSearchModel.acceptArtifacts(
+            artifacts,
+            sources: sources,
+            preservingExisting: false,
+        )
     }
 
     private func recordIndexingProgress(

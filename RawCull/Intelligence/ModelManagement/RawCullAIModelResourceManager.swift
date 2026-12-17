@@ -46,11 +46,14 @@ actor RawCullAIModelResourceManager<Provider: Sendable> {
         )
         try Task.checkCancellation()
 
-        if snapshot == cachedSnapshot, let cachedLoad {
-            return cachedLoad
+        let unchangedLoad = snapshot == cachedSnapshot ? cachedLoad : nil
+        if let unchangedLoad, unchangedLoad.providerInitializationFailure == nil {
+            return unchangedLoad
         }
 
-        let capability = factory.capability(in: resolvedCandidateURLs)
+        // A failed provider may work the next time. Try it again, but keep the
+        // validated bundle, whose files have not changed.
+        let capability = unchangedLoad?.capability ?? factory.capability(in: resolvedCandidateURLs)
         try Task.checkCancellation()
 
         let provider: Provider?

@@ -127,6 +127,9 @@ nonisolated struct RawCullAIModelDownloadDescriptor: Equatable, Identifiable, Se
     let installedByteCount: Int64?
     let licence: RawCullAIModelLicenceDescriptor
     let releaseReadiness: RawCullAIModelReleaseReadiness
+    /// SHA-256 of every installed model file, by path inside `assetPackModelPath`.
+    /// The system downloads and unpacks the archive, so RawCull checks its contents.
+    var expectedFileSHA256: [String: String] = [:]
 }
 
 nonisolated struct RawCullAIModelDownloadCatalog: Equatable, Sendable {
@@ -174,6 +177,7 @@ nonisolated struct RawCullAIModelDownloadCatalog: Equatable, Sendable {
                     requiresExplicitAcceptance: false,
                 ),
                 releaseReadiness: .ready,
+                expectedFileSHA256: RawCullAIModelFileHashes.clipDataComp,
             ),
             RawCullAIModelDownloadDescriptor(
                 id: .sam3,
@@ -209,6 +213,7 @@ nonisolated struct RawCullAIModelDownloadCatalog: Equatable, Sendable {
                     requiresExplicitAcceptance: true,
                 ),
                 releaseReadiness: .ready,
+                expectedFileSHA256: RawCullAIModelFileHashes.sam3,
             ),
             RawCullAIModelDownloadDescriptor(
                 id: .qwen3VL2B,
@@ -244,6 +249,7 @@ nonisolated struct RawCullAIModelDownloadCatalog: Equatable, Sendable {
                     requiresExplicitAcceptance: false,
                 ),
                 releaseReadiness: .ready,
+                expectedFileSHA256: RawCullAIModelFileHashes.qwen3VL2B,
             )
         ],
     )

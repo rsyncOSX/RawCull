@@ -247,12 +247,15 @@ struct ToolHandlerTests {
         #expect(replay["requestId"] == .string(requestID.uuidString))
         #expect(try await submit(photos)["errorCode"] == .string("conflictingReplay"))
 
-        let admission = try jobs.beginFollowUp(request)
-        guard case let .started(worker) = admission else {
-            Issue.record("Expected the assessment worker to start.")
-            return
+        do {
+            // The worker's lease ends with this scope.
+            let admission = try jobs.beginFollowUp(request)
+            guard case let .started(worker) = admission else {
+                Issue.record("Expected the assessment worker to start.")
+                return
+            }
+            try jobs.finishFollowUp(worker, result: Data("{}".utf8))
         }
-        try jobs.finishFollowUp(worker, result: Data("{}".utf8))
         let grant = try #require(try grants.authorizedCatalog())
         let directory = try #require(grants.directory)
         // Leave the assessment and source records in place to exercise the authorization check directly.
@@ -278,6 +281,23 @@ struct ToolHandlerTests {
             let response = try await callKnownTool(lookup, grantStore: grants)
             #expect(response.structuredContent?.objectValue?["errorCode"] == .string(code))
         }
+
+        // One damaged record is dropped, and one from another version is kept; neither blocks a new request.
+        let records = directory.appendingPathComponent("follow-up-requests")
+        let damagedRecord = records.appendingPathComponent(UUID().uuidString)
+        let newerRecord = records.appendingPathComponent(UUID().uuidString)
+        for (folder, contents) in [(damagedRecord, "{"), (newerRecord, #"{"version":2}"#)] {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try Data(contents.utf8).write(to: folder.appendingPathComponent("request.json"))
+        }
+        try Data("{".utf8).write(to: records.appendingPathComponent("pending.json"))
+        #expect(try jobs.recentFollowUps().map(\.request.id) == [requestID])
+        let next = AnalysisJobStore.FollowUpRequest(id: UUID(), catalogID: catalogID, sourceJobID: jobID,
+                                                    target: .burst(burstID), rubric: ["exposure"])
+        #expect(try jobs.enqueueFollowUp(next).state == .queued)
+        #expect(try jobs.queuedFollowUp()?.request == next)
+        #expect(!FileManager.default.fileExists(atPath: damagedRecord.path))
+        #expect(FileManager.default.fileExists(atPath: newerRecord.path))
 
         try jobs.setFollowUpsEnabled(false)
         #expect(try await submit(burst)["errorCode"] == .string("assessmentDisabled"))

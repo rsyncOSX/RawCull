@@ -77,6 +77,7 @@ actor DiskCacheManager {
                 try? FileManager.default.removeItem(at: fileURL)
                 return nil
             }
+            Self.markUsed(fileURL)
             return NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
         }
     }
@@ -158,6 +159,16 @@ actor DiskCacheManager {
         }.value
     }
 
+    /// Restarts an entry's age when it is read, so `pruneCache` removes only
+    /// entries that are no longer used. Written at most once a day per entry.
+    nonisolated static func markUsed(_ fileURL: URL) {
+        guard let modified = try? fileURL.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+              Date().timeIntervalSince(modified) > 24 * 60 * 60
+        else { return }
+        try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: fileURL.path)
+    }
+
+    /// Removes entries not used for `maxAgeInDays`.
     func pruneCache(maxAgeInDays: Int = 30) async {
         let directory = schemaDirectory
 

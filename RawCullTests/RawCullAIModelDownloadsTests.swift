@@ -312,6 +312,44 @@ struct RawCullAIModelDownloadsTests {
     }
 
     @Test
+    func `Downloaded model with unexpected contents is removed`() async throws {
+        let root = temporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let model = root.appendingPathComponent("Models/Test", isDirectory: true)
+        try FileManager.default.createDirectory(at: model, withIntermediateDirectories: true)
+        let file = model.appendingPathComponent("main.bin")
+        try Data("abc".utf8).write(to: file)
+        var descriptor = testDescriptor(readiness: .ready)
+        descriptor.expectedFileSHA256 = ["main.bin": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"]
+        let service = ModelDownloadServiceSpy(state: .ready, downloadURL: model)
+        let store = RawCullAIModelLicenceAcceptanceFileStore(
+            fileURL: root.appendingPathComponent("acceptances.json"), licenceBundle: licenceBundle(),
+        )
+        let coordinator = RawCullAIModelDownloadCoordinator(
+            catalog: RawCullAIModelDownloadCatalog(models: [descriptor]), service: service, acceptanceStore: store,
+        )
+        try await coordinator.acceptLicence(for: descriptor.id, rawCullVersion: "test")
+
+        #expect(try await coordinator.download(descriptor.id) { _ in } == model)
+        #expect(await service.removalCount() == 0)
+
+        try Data("changed".utf8).write(to: file)
+        await #expect(throws: RawCullAIModelDownloadError.self) {
+            try await coordinator.download(descriptor.id) { _ in }
+        }
+        #expect(await service.removalCount() == 1)
+    }
+
+    @Test
+    func `Every released model pins the hashes of its files`() {
+        for descriptor in RawCullAIModelDownloadCatalog.prepared.models {
+            #expect(descriptor.expectedFileSHA256.keys.contains("metadata.json"))
+            #expect(descriptor.expectedFileSHA256.keys.contains { $0.hasSuffix("main.mlirb") })
+            #expect(descriptor.expectedFileSHA256.values.allSatisfy { $0.count == 64 })
+        }
+    }
+
+    @Test
     func `Damaged licence record asks for acceptance again and is set aside`() async throws {
         let root = temporaryRoot()
         defer { try? FileManager.default.removeItem(at: root) }

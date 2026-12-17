@@ -127,6 +127,7 @@ actor SharedMemoryCache {
             } else {
                 let settings = await SettingsViewModel.shared.asyncgetsettings()
                 finalConfig = self.calculateConfig(from: settings)
+                self.pruneUnusedDiskCacheEntries()
             }
 
             // Apply config
@@ -137,6 +138,16 @@ actor SharedMemoryCache {
         setupTask = newTask
 
         await newTask.value
+    }
+
+    /// Runs once per launch, in the background, when the caches are set up.
+    private func pruneUnusedDiskCacheEntries() {
+        let diskCache = diskCache
+        let fullSizeJPGCache = fullSizeJPGCache
+        Task.detached(priority: .background) {
+            await diskCache.pruneCache()
+            await fullSizeJPGCache.pruneCache()
+        }
     }
 
     /// Helper to calculate configuration from settings.

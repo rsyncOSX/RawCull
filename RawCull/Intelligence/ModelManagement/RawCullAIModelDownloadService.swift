@@ -117,6 +117,7 @@ nonisolated enum RawCullAIModelDownloadError: Error, LocalizedError, Sendable {
     case releaseBlocked(String)
     case assetPackNotFound(String)
     case downloadedModelNotFound(String)
+    case downloadedModelMismatch(String)
     case licenceAcceptanceRequired(String)
     case missingVerifiedLicenceText(String)
 
@@ -136,6 +137,9 @@ nonisolated enum RawCullAIModelDownloadError: Error, LocalizedError, Sendable {
 
         case let .downloadedModelNotFound(path):
             "The downloaded asset pack does not contain the expected model at \(path)."
+
+        case let .downloadedModelMismatch(modelName):
+            "The downloaded files for \(modelName) do not match the version RawCull expects, so they were not used. Try the download again, or update RawCull."
 
         case let .licenceAcceptanceRequired(modelName):
             "Accept the verified licence for \(modelName) before downloading it."
@@ -413,7 +417,12 @@ actor RawCullAIModelDownloadCoordinator {
                 )
             }
         }
-        return try await service.download(descriptor, progress: progress)
+        let location = try await service.download(descriptor, progress: progress)
+        guard try await RawCullAIModelFileHashes.matches(descriptor.expectedFileSHA256, in: location) else {
+            try await service.remove(descriptor)
+            throw RawCullAIModelDownloadError.downloadedModelMismatch(descriptor.displayName)
+        }
+        return location
     }
 
     func remove(

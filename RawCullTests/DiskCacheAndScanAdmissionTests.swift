@@ -409,6 +409,25 @@ struct DiskCacheManagerTests {
     }
 
     @Test
+    func `reading an old thumbnail keeps it from being pruned`() async throws {
+        let root = try makeCacheTestRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let cache = DiskCacheManager(cacheDirectory: root)
+        let key = makeThumbnailCacheKey(sourceURL: URL(fileURLWithPath: "/tmp/source-\(UUID().uuidString).arw"))
+        let data = try #require(DiskCacheManager.jpegData(from: makeCacheTestCGImage()))
+        await cache.save(data, for: key)
+        let cachedFile = await cache.cacheFileURL(for: key)
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date(timeIntervalSinceNow: -40 * 24 * 60 * 60)], ofItemAtPath: cachedFile.path,
+        )
+
+        #expect(await cache.load(for: key) != nil)
+        await cache.pruneCache()
+
+        #expect(FileManager.default.fileExists(atPath: cachedFile.path))
+    }
+
+    @Test
     func `pruneCache removes old thumbnail files`() async throws {
         let root = try makeCacheTestRoot()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -521,6 +540,25 @@ struct FullSizeJPGDiskCacheTests {
         #expect(defaultLoaded?.height == 30)
         #expect(developedLoaded?.width == 80)
         #expect(developedLoaded?.height == 60)
+    }
+
+    @Test
+    func `using an old full size JPEG keeps it from being pruned`() async throws {
+        let root = try makeCacheTestRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let cache = FullSizeJPGDiskCache(cacheDirectory: root)
+        let source = URL(fileURLWithPath: "/tmp/source-\(UUID().uuidString).arw")
+        let data = try #require(FullSizeJPGDiskCache.jpegData(from: makeCacheTestCGImage()))
+        await cache.save(data, for: source)
+        let cachedFile = try #require(FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil).first)
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date(timeIntervalSinceNow: -40 * 24 * 60 * 60)], ofItemAtPath: cachedFile.path,
+        )
+
+        #expect(await cache.contains(for: source))
+        await cache.pruneCache()
+
+        #expect(await cache.contains(for: source))
     }
 
     @Test

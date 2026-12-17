@@ -143,7 +143,12 @@ nonisolated extension AnalysisJobStore {
     func queuedFollowUp() throws -> FollowUpRecord? {
         do {
             return try JSONDecoder().decode(FollowUpRecord.self, from: Data(contentsOf: followUpInboxURL()))
-        } catch let error as CocoaError where error.code == .fileReadNoSuchFile { return nil }
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return nil
+        } catch is DecodingError {
+            // A damaged request cannot be picked up. The next request replaces it.
+            return nil
+        }
     }
 
     func enqueueFollowUp(_ request: FollowUpRequest, now: Date = .now) throws -> FollowUpRecord {
@@ -246,7 +251,13 @@ nonisolated extension AnalysisJobStore {
         let entries = try FileManager.default.contentsOfDirectory(atPath: followUpDirectory().path)
         var records = try entries.compactMap { name -> FollowUpRecord? in
             guard let id = UUID(uuidString: name) else { return nil }
-            return try readFollowUpRecordLocked(id)
+            do {
+                return try readFollowUpRecordLocked(id)
+            } catch is DecodingError {
+                return nil
+            } catch StoreError.unsupportedFormat {
+                return nil
+            }
         }
         if let pending = try queuedFollowUp(), !records.contains(where: { $0.request.id == pending.request.id }),
            now.timeIntervalSince(pending.createdAt) < 120 {
@@ -445,8 +456,18 @@ nonisolated extension AnalysisJobStore {
             return
         }
         for entry in entries where entry.lastPathComponent != "pending.json" {
-            guard let id = UUID(uuidString: entry.lastPathComponent),
-                  let record = try readFollowUpRecordLocked(id),
+            let id = UUID(uuidString: entry.lastPathComponent)
+            let stored: FollowUpRecord?
+            do {
+                stored = try id.flatMap(readFollowUpRecordLocked)
+            } catch is DecodingError {
+                // One damaged record must not block every other request.
+                stored = nil
+            } catch StoreError.unsupportedFormat {
+                // Written by another version of the helper: leave it alone.
+                continue
+            }
+            guard let id, let record = stored,
                   record.request.sourceJobID == source.jobID, record.request.catalogID == source.catalogID,
                   record.snapshotVersion == source.version
             else {
@@ -482,8 +503,14 @@ nonisolated extension AnalysisJobStore {
 
     private func readFollowUpRecordLocked(_ id: UUID) throws -> FollowUpRecord? {
         do {
-            let record = try JSONDecoder().decode(FollowUpRecord.self, from: Data(contentsOf: followUpRecordURL(id)))
-            guard record.version == 1, record.kind == "photoAssessment", record.request.id == id else {
+            struct Header: Decodable { let version: Int }
+            let data = try Data(contentsOf: followUpRecordURL(id))
+            // Read the version first: another version may not decode as a record.
+            guard try JSONDecoder().decode(Header.self, from: data).version == 1 else {
+                throw StoreError.unsupportedFormat
+            }
+            let record = try JSONDecoder().decode(FollowUpRecord.self, from: data)
+            guard record.kind == "photoAssessment", record.request.id == id else {
                 throw StoreError.unsupportedFormat
             }
             return record

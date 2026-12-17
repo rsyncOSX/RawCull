@@ -271,6 +271,48 @@ struct RawCullAIModelRuntimeTests {
     }
 
     @Test
+    func `Failed provider setup is tried again for unchanged files`() async throws {
+        let root = isolatedRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let assetURL = root.appendingPathComponent("model.aimodel")
+        try Data([1]).write(to: assetURL)
+        try JSONEncoder().encode(ModelBundleMetadata(
+            name: "Transient Model",
+            family: "test",
+            assets: ["main": assetURL.lastPathComponent],
+        )).write(to: root.appendingPathComponent("metadata.json"))
+        let descriptor = ModelResourceDescriptor(
+            kind: "test",
+            bundleDescriptor: ModelBundleDescriptor(
+                family: "test",
+                fallbackName: "Transient Model",
+                requiredRelativePaths: [],
+                acceptedAssetExtensions: ["aimodel"],
+            ),
+            preprocessingVersion: "test-v1",
+            configurationVersion: "test-v1",
+        )
+        // Outside the model folder, so creating it does not change the files.
+        let ready = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: ready) }
+        let manager = RawCullAIModelResourceManager(
+            candidateURLs: [root],
+            factory: ModelProviderFactory(descriptor: descriptor) { _ in
+                guard FileManager.default.fileExists(atPath: ready.path) else { throw RecoverableModelError.corrupt }
+                return CachedTestModelProvider()
+            },
+        )
+
+        #expect(try await manager.load().providerInitializationFailure != nil)
+        try Data().write(to: ready)
+        let recovered = try await manager.load()
+        #expect(recovered.provider != nil)
+        #expect(recovered.providerInitializationFailure == nil)
+        #expect(try await manager.load().provider === recovered.provider)
+    }
+
+    @Test
     func `Missing and corrupt model resources recover after restoration`() async throws {
         let root = isolatedRoot()
         defer { try? FileManager.default.removeItem(at: root) }

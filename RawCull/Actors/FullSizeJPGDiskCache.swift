@@ -49,7 +49,9 @@ actor FullSizeJPGDiskCache {
         let fileURL = cacheURL(for: sourceURL, variant: variant)
 
         return await Task.detached(priority: .utility) {
-            FileManager.default.fileExists(atPath: fileURL.path)
+            guard FileManager.default.fileExists(atPath: fileURL.path) else { return false }
+            DiskCacheManager.markUsed(fileURL)
+            return true
         }.value
     }
 
@@ -64,6 +66,7 @@ actor FullSizeJPGDiskCache {
             guard !Task.isCancelled, FileManager.default.fileExists(atPath: fileURL.path) else {
                 return nil
             }
+            DiskCacheManager.markUsed(fileURL)
 
             switch variant {
             case .embeddedJPG:
@@ -144,6 +147,7 @@ actor FullSizeJPGDiskCache {
         }.value
     }
 
+    /// Removes entries not used for `maxAgeInDays`.
     func pruneCache(maxAgeInDays: Int = 30) async {
         let directory = cacheDirectory
 

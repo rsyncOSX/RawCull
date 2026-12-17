@@ -155,6 +155,46 @@ struct RawCullSimilarityFeatureTests {
         #expect(!model.isIndexing)
     }
 
+    @Test(.timeLimit(.minutes(1)))
+    func `Cancelled indexing keeps the batches already finished`() async throws {
+        let gate = SequencedIndexGate()
+        let model = makeModel(service: SequencedIndexService(gate: gate))
+        let batch = SimilarityScoringModel.indexingBatchSize
+        let files = (0 ..< batch + 10).map { makeCoordinatorFile("K\($0).raw") }
+
+        let indexing = Task { await model.indexFiles(files) }
+        try await gate.waitForCalls(1)
+        await gate.release(call: 1)
+        try await gate.waitForCalls(2)
+        model.cancelIndexing()
+        await gate.release(call: 2)
+        await indexing.value
+
+        #expect(Set(model.embeddings.keys) == Set(files.prefix(batch).map(\.id)))
+        #expect(!model.isIndexing)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `Request with nothing to index leaves a running one alone`() async throws {
+        let gate = SequencedIndexGate()
+        let model = makeModel(service: SequencedIndexService(gate: gate))
+        let done = makeCoordinatorFile("done.raw")
+        let pending = makeCoordinatorFile("pending.raw")
+        await gate.release(call: 1)
+        await model.indexFiles([done])
+
+        let running = Task { await model.indexFiles([pending]) }
+        try await gate.waitForCalls(2)
+        await model.indexFiles([done])
+        #expect(model.isIndexing)
+        await gate.release(call: 2)
+        await running.value
+
+        // A cancelled run would have needed a third call.
+        #expect(await gate.callCount == 2)
+        #expect(model.hasCompleteSimilarityIndex(for: [done, pending]))
+    }
+
     private func makeModel(
         service: any RawCullSimilarityServicing = RawCullVisionSimilarityService(),
     ) -> SimilarityScoringModel {
@@ -290,6 +330,7 @@ private nonisolated struct BlockingDistanceService: RawCullSimilarityServicing {
 
 private actor SequencedIndexGate {
     private var calls = 0
+    var callCount: Int { calls }
     private var released: Set<Int> = []
     private var waiters: [Int: CheckedContinuation<Void, Never>] = [:]
 
