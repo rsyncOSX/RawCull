@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 @testable import RawCull
+import RawCullCore
 import Testing
 
 private actor MetadataScanProbe: RawImageLoading {
@@ -68,6 +69,7 @@ struct ScanAdmissionTests {
             progress.values.append($0)
         }
         #expect(files.count == 65)
+        #expect(files.map(\.name) == files.map(\.name).sorted())
         #expect(await probe.calls == 65)
         #expect(await probe.peak <= 3)
         #expect(await probe.active == 0)

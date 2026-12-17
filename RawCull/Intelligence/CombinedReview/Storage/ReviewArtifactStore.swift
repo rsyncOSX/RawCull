@@ -19,11 +19,18 @@ nonisolated struct ReviewEnvelopeHeader: Decodable {
 actor ReviewArtifactStore {
     nonisolated let root: URL
     let maximumInputBytes: Int
+    /// Inputs written or read since the active run began are never evicted, even
+    /// when they alone exceed the limit; the next run can evict them.
+    private var protectedSince: Date?
 
     init(root: URL? = nil, maximumInputBytes: Int = 256_000_000) {
         self.root = root ?? (FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory).appendingPathComponent("RawCull/AnalysisArtifacts/CombinedReview")
         self.maximumInputBytes = max(0, maximumInputBytes)
+    }
+
+    func protectInputsOfNewRun() {
+        protectedSince = Date()
     }
 
     func saveManifest(_ manifest: CombinedReviewRunV1) throws {
@@ -124,12 +131,21 @@ actor ReviewArtifactStore {
         return records.allSatisfy { record in
             guard record.availability == .available else { return true }
             guard let key = record.maskInputReference else { return false }
-            return hasInput(key)
+            guard hasInput(key) else { return false }
+            // The run reads this later, so count it as used now.
+            touchInput(key)
+            return true
         }
     }
 
     private func hasInput(_ key: String) -> Bool {
         isKey(key) && FileManager.default.fileExists(atPath: root.appendingPathComponent("inputs/\(key).png").path)
+    }
+
+    private func touchInput(_ key: String) {
+        try? FileManager.default.setAttributes(
+            [.modificationDate: Date()], ofItemAtPath: root.appendingPathComponent("inputs/\(key).png").path,
+        )
     }
 
     func retainInput(_ data: Data) throws -> String {
@@ -161,6 +177,12 @@ actor ReviewArtifactStore {
                                                compatibility: .init(fields: ["run": response.runID.uuidString]), value: response)
         try write(envelope, to: root.appendingPathComponent("rejected/\(key).json"))
         return key
+    }
+
+    /// Bytes of the response already kept for this work item, which a new one replaces.
+    func retainedResponseBytes(runID: UUID, workID: ReviewWorkID) -> Int {
+        let key = ReviewCompatibility.digest(runID.uuidString + "|" + workID.rawValue)
+        return (try? rejectedResponse(key).text.utf8.count) ?? 0
     }
 
     func rejectedResponse(_ key: String) throws -> ReviewRejectedResponse {
@@ -211,6 +233,7 @@ actor ReviewArtifactStore {
             .sorted { ($0.1.contentModificationDate ?? .distantPast) < ($1.1.contentModificationDate ?? .distantPast) }
         var total = entries.reduce(0) { $0 + ($1.1.fileSize ?? 0) }
         for entry in entries where total > maximumInputBytes {
+            if let protectedSince, (entry.1.contentModificationDate ?? .distantPast) >= protectedSince { break }
             try FileManager.default.removeItem(at: entry.0)
             total -= entry.1.fileSize ?? 0
         }

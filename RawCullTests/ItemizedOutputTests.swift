@@ -33,6 +33,16 @@ struct ItemizedOutputTests {
         #expect(metadata.kind == .metadata)
     }
 
+    @Test(arguments: ["a b.ARW", "ab c.ARW", "abc d.ARW", "DSC 01.ARW"])
+    func `Spaces in file names do not shift the itemized code`(name: String) throws {
+        for code in [">f+++++++", ">f+++++++++"] {
+            let record = try #require(ItemizedOutputRecord("\(code) \(name)"))
+            #expect(record.kind == .added)
+            #expect(record.path == name)
+            #expect(record.code == code)
+        }
+    }
+
     @Test
     func `Ignores empty and summary lines`() {
         #expect(ItemizedOutputRecord("") == nil)

@@ -188,7 +188,9 @@ actor ScanFiles {
                         collected.append(pair)
                     }
                 }
-                return collected
+                // Files finish reading in any order. A fixed order keeps index-based
+                // photo IDs the same from one scan to the next.
+                return collected.sorted { $0.0.url.lastPathComponent < $1.0.url.lastPathComponent }
             }
 
             guard !Task.isCancelled else { return [] }

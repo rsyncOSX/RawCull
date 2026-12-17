@@ -459,7 +459,7 @@ extension CatalogController {
             result.sort { lhs, rhs in
                 // Anchor image always sorts first; use stable tie-breaking by name.
                 if lhs.id == anchorID {
-                    return true
+                    return rhs.id != anchorID
                 }
                 if rhs.id == anchorID {
                     return false

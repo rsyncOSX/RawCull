@@ -225,6 +225,7 @@ final class CombinedReviewFeature {
                 defer { isRunning = false; task = nil; catalogSession = nil; lease.release(id) }
                 do {
                     await beforeStart?()
+                    await store.protectInputsOfNewRun()
                     let files = try await ReviewCatalogSession.freeze(selected)
                     catalogSession = ReviewCatalogSession(urls: files.map(\.url))
                     let models = try await backend.models(for: selectedPreset)
@@ -284,6 +285,7 @@ final class CombinedReviewFeature {
                 defer { isRunning = false; task = nil; catalogSession = nil; lease.release(id) }
                 do {
                     await beforeStart?()
+                    await store.protectInputsOfNewRun()
                     catalogSession = ReviewCatalogSession(urls: saved.snapshot.files.map(\.url))
                     try await ReviewCatalogSession.revalidate(saved.snapshot.files)
                     let models = try await backend.models(for: saved.snapshot.effectivePreset)

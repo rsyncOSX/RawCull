@@ -11,6 +11,17 @@ import OSLog
 private actor SettingsFileWriter {
     static let shared = SettingsFileWriter()
 
+    /// Copies a file that could not be loaded beside itself before it is overwritten.
+    func archiveUnreadable(_ fileURL: URL) {
+        let timestamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
+        let archive = fileURL.deletingLastPathComponent().appendingPathComponent("settings-corrupt-\(timestamp).json")
+        do {
+            try FileManager.default.copyItem(at: fileURL, to: archive)
+        } catch {
+            Logger.process.warning("SettingsFileWriter: could not archive unreadable settings: \(error.localizedDescription)")
+        }
+    }
+
     func write(_ data: Data, to fileURL: URL) throws {
         try FileManager.default.createDirectory(
             at: fileURL.deletingLastPathComponent(),
@@ -59,6 +70,8 @@ final class SettingsViewModel {
 
     /// Retained so callers can `await ensureLoaded()` before reading settings.
     @ObservationIgnored private var loadTask: Task<Void, Never>?
+    /// The stored file could not be loaded, so the next save archives it first.
+    @ObservationIgnored private var storedFileIsUnreadable = false
 
     init(settingsFileURL: URL? = nil, loadOnInit: Bool = true) {
         // Phase 1: all stored properties must be set before self can be captured.
@@ -172,6 +185,7 @@ final class SettingsViewModel {
             guard FileManager.default.fileExists(atPath: fileURL.path) else {
                 Logger.process.debugMessageOnly("Settings file not found, using defaults")
                 persistenceFailure = nil
+                storedFileIsUnreadable = false
                 return
             }
 
@@ -209,8 +223,10 @@ final class SettingsViewModel {
             }
 
             persistenceFailure = nil
+            storedFileIsUnreadable = false
             Logger.process.debugMessageOnly("SettingsManager: Settings loaded successfully")
         } catch {
+            storedFileIsUnreadable = true
             persistenceFailure = SettingsPersistenceFailure(operation: .load, message: error.localizedDescription)
             Logger.process.errorMessageOnly("Failed to load settings: \(error.localizedDescription)")
         }
@@ -258,6 +274,10 @@ final class SettingsViewModel {
 
             // Offload blocking directory creation and file write to a background thread
             // to avoid stalling the MainActor. data and URLs are Sendable value types.
+            if storedFileIsUnreadable {
+                storedFileIsUnreadable = false
+                await SettingsFileWriter.shared.archiveUnreadable(fileURL)
+            }
             try await SettingsFileWriter.shared.write(data, to: fileURL)
 
             persistenceFailure = nil

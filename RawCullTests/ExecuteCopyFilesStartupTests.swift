@@ -193,6 +193,51 @@ struct ExecuteCopyFilesStartupTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted() == ["Current", "Old"])
     }
 
+    @Test(.timeLimit(.minutes(1)))
+    func `closing a running copy keeps folder access until rsync has ended`() async throws {
+        let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let source = directory.appendingPathComponent("Source", isDirectory: true)
+        let destination = directory.appendingPathComponent("Destination", isDirectory: true)
+        let lists = directory.appendingPathComponent("Lists", isDirectory: true)
+        for folder in [source, destination] {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        }
+        try Data("raw".utf8).write(to: source.appendingPathComponent("A.ARW"))
+        let suite = "RawCullCopyClose-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(Data("bookmark".utf8), forKey: "destBookmark")
+        var released = 0
+        let bookmarkStore = CopyBookmarkStore(defaults: defaults, operations: CopyBookmarkOperations(
+            makeBookmark: { _ in Data() },
+            resolveBookmark: { _ in (destination, false) },
+            startAccessing: { _ in true },
+            stopAccessing: { _ in released += 1 },
+        ))
+        let viewModel = makeRawCullViewModel()
+        viewModel.catalog.selectedSource = ARWSourceCatalog(name: "Source", url: source)
+        viewModel.catalog.filteredFiles = [FileItem(url: source.appendingPathComponent("A.ARW"), name: "A.ARW", size: 3,
+                                                    dateModified: Date(), exifData: nil, afFocusNormalized: nil)]
+        var manager: ExecuteCopyFiles? = ExecuteCopyFiles(
+            configuration: SynchronizeConfiguration(), rating: 0, copyTaggedFiles: false,
+            catalogController: viewModel.catalogController, includeListDirectory: lists, bookmarkStore: bookmarkStore,
+        )
+        guard case .success = manager?.startCopyFiles() else {
+            Issue.record("Expected rsync to start")
+            return
+        }
+
+        manager?.close()
+        manager = nil
+        #expect(released == 0)
+
+        while released < 2 {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: lists.path).isEmpty)
+    }
+
     private func makeManager(
         viewModel: RawCullViewModel,
         copyTaggedFiles: Bool = true,

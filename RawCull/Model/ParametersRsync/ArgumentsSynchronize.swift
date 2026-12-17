@@ -22,13 +22,11 @@ final class ArgumentsSynchronize {
                                                                        verify: false,
                                                                        dryrun: dryRun)
                 var arguments = rsyncparameterssynchronize.computedArguments
-                // This is a hack, need to remow the two last empty arguments
-                // because we need to add sequrity scoped source and destination later
-                let count = arguments.count
-                guard count > 2 else { return nil }
-                if arguments[count - 1].isEmpty, arguments[count - 2].isEmpty {
-                    arguments.removeLast(2)
-                }
+                // The last two arguments are the empty source and destination of
+                // `config`; the security-scoped ones are added later. Anything else
+                // would send rsync paths RawCull did not choose, so do not copy.
+                guard arguments.count > 2, arguments.suffix(2).allSatisfy(\.isEmpty) else { return nil }
+                arguments.removeLast(2)
                 return arguments
             } catch {
                 return nil

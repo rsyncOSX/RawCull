@@ -52,6 +52,11 @@ struct ItemizedOutputRecord {
     }
 
     private static func prefixLength(in record: String) -> Int? {
+        // The code's own length decides; a space in the file name must not.
+        if let codeLength = record.split(separator: " ", maxSplits: 1).first?.count, [9, 11, 12].contains(codeLength) {
+            return codeLength
+        }
+        // Codes with unchanged attributes contain spaces.
         let characters = Array(record)
         if characters.count >= 13, characters[12] == " " {
             return 12

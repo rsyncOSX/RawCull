@@ -36,12 +36,24 @@ struct SettingsPersistenceTests {
         await settings.loadSettings()
         #expect(settings.persistenceFailure?.operation == .load)
         #expect(settings.thumbnailSizeGrid == 220)
+        let archives = {
+            try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
+                .filter { $0.lastPathComponent.hasPrefix("settings-corrupt-") }
+        }
+        #expect(try archives().isEmpty)
         let writer = SettingsViewModel(settingsFileURL: url, loadOnInit: false)
         writer.thumbnailSizeGrid = 280
         #expect(await writer.saveSettings())
         await settings.retryPersistence()
         #expect(settings.persistenceFailure == nil)
         #expect(settings.thumbnailSizeGrid == 280)
+
+        // Saving over a file that could not be loaded keeps a copy of it, once.
+        try Data("malformed JSON".utf8).write(to: url)
+        await settings.loadSettings()
+        #expect(await settings.saveSettings())
+        #expect(await settings.saveSettings())
+        #expect(try archives().map { try Data(contentsOf: $0) } == [Data("malformed JSON".utf8)])
     }
 
     @Test

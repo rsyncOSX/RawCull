@@ -2,6 +2,7 @@ import CryptoKit
 import Darwin
 import Dispatch
 import Foundation
+import os
 
 /// One job slot shared by the app and any number of helper processes. The lock
 /// file is never replaced. Every state transition replaces the JSON atomically.
@@ -84,6 +85,9 @@ nonisolated struct AnalysisJobStore: Sendable {
         guard try followUpsEnabled() else { return }
         let data = try JSONEncoder().encode(snapshot)
         guard data.count <= FollowUpSourceSnapshot.maximumBytes else {
+            os.Logger(subsystem: "no.blogspot.RawCull", category: "MCP").warning(
+                "Follow-up source is too large (\(data.count) bytes); photo assessments are unavailable for this job.",
+            )
             try removeFollowUpSourceLocked()
             return
         }
@@ -108,8 +112,7 @@ nonisolated struct AnalysisJobStore: Sendable {
                     throw FollowUpSourceSnapshot.SourceError.unavailable
                 }
             }
-            let data = try Data(contentsOf: sourceSnapshotURL())
-            guard data.count <= FollowUpSourceSnapshot.maximumBytes else {
+            guard let data = try Self.read(sourceSnapshotURL(), limit: FollowUpSourceSnapshot.maximumBytes) else {
                 throw FollowUpSourceSnapshot.SourceError.unavailable
             }
             let snapshot = try JSONDecoder().decode(FollowUpSourceSnapshot.self, from: data)
@@ -124,6 +127,15 @@ nonisolated struct AnalysisJobStore: Sendable {
         } catch is DecodingError {
             throw FollowUpSourceSnapshot.SourceError.unavailable
         }
+    }
+
+    /// The file's contents, or nil when it is larger than `limit`; a larger file is not read.
+    static func read(_ url: URL, limit: Int) throws -> Data? {
+        if let size = try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int, size > limit {
+            return nil
+        }
+        let data = try Data(contentsOf: url)
+        return data.count <= limit ? data : nil
     }
 
     func removeFollowUpSourceLocked() throws {

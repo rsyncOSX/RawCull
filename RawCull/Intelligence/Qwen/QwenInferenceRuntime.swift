@@ -43,6 +43,16 @@ actor QwenInferenceRuntime: QwenInferenceServing {
     private var modelGeneration: UInt64 = 0
     private let generationGate = QwenGenerationGate()
     private var activeGeneration: Task<String, Error>?
+    /// The bundle files behind `provider`, to recognize an unchanged model.
+    private var validatedBundle: RawCullAIModelResourceSnapshot?
+    private var lastUsed = ContinuousClock.now
+    private var idleUnloadTask: Task<Void, Never>?
+    private var memoryPressureSource: (any DispatchSourceMemoryPressure)?
+
+    /// The loaded model takes several gigabytes, so it is released when unused this long,
+    private static let idleLifetime = Duration.seconds(10 * 60)
+    /// or this long once memory is short. Not at once: work on many photos pauses between them.
+    private static let idleLifetimeUnderPressure = Duration.seconds(30)
 
     nonisolated struct Identity: Equatable, Sendable {
         let name: String
@@ -54,9 +64,15 @@ actor QwenInferenceRuntime: QwenInferenceServing {
     }
 
     func validate(url: URL) -> QwenModelStatus {
+        let standardizedURL = url.standardizedFileURL
+        let bundle = RawCullAIModelResourceSnapshot(candidateURLs: [standardizedURL])
+        if let provider, bundle == validatedBundle {
+            // Nothing changed: keep the loaded model and any running generation.
+            return .available(url: standardizedURL, modelName: provider.configuration.name)
+        }
         activeGeneration?.cancel()
         modelGeneration &+= 1
-        let standardizedURL = url.standardizedFileURL
+        validatedBundle = nil
         switch CoreAIQwenProvider.factory.capability(in: [standardizedURL]) {
         case let .available(resource):
             do {
@@ -70,6 +86,7 @@ actor QwenInferenceRuntime: QwenInferenceServing {
                 }
                 capabilities = QwenInputCapabilities.inspect(provider: provider, bundleURL: resource.bundleURL)
                 self.provider = provider
+                validatedBundle = bundle
                 model = nil
                 return .available(
                     url: resource.bundleURL,
@@ -140,10 +157,12 @@ actor QwenInferenceRuntime: QwenInferenceServing {
                 task.cancel()
             }
             activeGeneration = nil
+            noteModelUsed()
             await generationGate.release()
             return content
         } catch {
             activeGeneration = nil
+            noteModelUsed()
             await generationGate.release()
             throw error
         }
@@ -182,6 +201,34 @@ actor QwenInferenceRuntime: QwenInferenceServing {
         return content
     }
 
+    /// Starts the idle countdown again. `provider` stays, so the next request
+    /// only has to load the model.
+    private func noteModelUsed() {
+        guard model != nil else { return }
+        lastUsed = .now
+        observeMemoryPressure()
+        idleUnloadTask?.cancel()
+        idleUnloadTask = Task { [weak self] in
+            do { try await Task.sleep(for: Self.idleLifetime) } catch { return }
+            await self?.unloadModel(ifIdleFor: Self.idleLifetime)
+        }
+    }
+
+    private func observeMemoryPressure() {
+        guard memoryPressureSource == nil else { return }
+        let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .global(qos: .utility))
+        source.setEventHandler { [weak self] in
+            Task { await self?.unloadModel(ifIdleFor: Self.idleLifetimeUnderPressure) }
+        }
+        source.resume()
+        memoryPressureSource = source
+    }
+
+    private func unloadModel(ifIdleFor minimum: Duration) {
+        guard activeGeneration == nil, lastUsed.duration(to: .now) >= minimum else { return }
+        model = nil
+    }
+
     /// Opt-in retention of the request raster before backend preprocessing, not an encoder tensor.
     private func captureDiagnostic(request: QwenVisionRequest, response: String) {
         guard let path = ProcessInfo.processInfo.environment["RAWCULL_AI_CAPTURE_DIR"], !path.isEmpty else { return }
@@ -209,8 +256,7 @@ actor QwenInferenceRuntime: QwenInferenceServing {
             CGImageDestinationAddImage(destination, request.image, nil)
             guard CGImageDestinationFinalize(destination) else { return }
             let imageURL = directory.appendingPathComponent(imageName)
-            try (png as Data).write(to: imageURL, options: .atomic)
-            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: imageURL.path)
+            guard Self.writePrivate(png as Data, to: imageURL) else { return }
             let capture = Capture(instruction: String(request.instruction.prefix(16384)),
                                   response: String(response.prefix(8192)),
                                   textTruncated: request.instruction.count > 16384 || response.count > 8192,
@@ -219,11 +265,15 @@ actor QwenInferenceRuntime: QwenInferenceServing {
                                   imageFileName: imageName, inputStage: "request raster before backend preprocessing",
                                   capabilities: capabilities)
             let jsonURL = directory.appendingPathComponent(stem + ".json")
-            try JSONEncoder().encode(capture).write(to: jsonURL, options: .atomic)
-            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: jsonURL.path)
+            _ = try Self.writePrivate(JSONEncoder().encode(capture), to: jsonURL)
         } catch {
             // Optional diagnostic capture must not change inference outcomes.
         }
+    }
+
+    /// Creates the file readable by the user only, with no moment in between.
+    private static func writePrivate(_ data: Data, to url: URL) -> Bool {
+        FileManager.default.createFile(atPath: url.path, contents: data, attributes: [.posixPermissions: 0o600])
     }
 
     func inputCapabilities() async -> QwenInputCapabilities? {
@@ -272,6 +322,8 @@ actor QwenInferenceRuntime: QwenInferenceServing {
 
     private func resetModel() {
         model = nil
+        idleUnloadTask?.cancel()
+        validatedBundle = nil
         provider = nil
         capabilities = nil
     }

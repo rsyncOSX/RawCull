@@ -82,7 +82,8 @@ extension CombinedReviewFeature {
                                                  check: issue.check, fieldPath: issue.fieldPath, evidenceReference: issue.evidenceReference)
         if let rejection = error as? ReviewResponseRejection,
            let snapshot = manifest?.snapshot, snapshot.diagnosticRetention == .boundedRejectedText {
-            let used = manifest?.retainedDiagnosticBytes ?? 0
+            let replaced = await store.retainedResponseBytes(runID: snapshot.id, workID: item.id)
+            let used = max(0, (manifest?.retainedDiagnosticBytes ?? 0) - replaced)
             let cap = min(ReviewDiagnosticLimits.perResponseBytes, max(0, ReviewDiagnosticLimits.perRunBytes - used))
             let bounded = ReviewDiagnosticLimits.bounded(rejection.response, maximumBytes: cap)
             diagnostic.responseTruncated = bounded.truncated

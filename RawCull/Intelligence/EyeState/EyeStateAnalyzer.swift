@@ -97,6 +97,10 @@ nonisolated struct EyeStateAnalyzer: Sendable {
                 }
                 return thresholds.classify(aperture: geometry.aperture, widthPixels: geometry.widthPixels, yawRadians: yawRadians)
             }
+        // A single eye belongs to the half of the face it is in.
+        if measured.count == 1, let eye = eyes.first(where: { !$0.isEmpty }), centerX(eye) > 0.5 {
+            return FaceEyeState(id: id, left: .unknown(.eyeNotFound), right: measured[0], yawRadians: yawRadians)
+        }
         let left = measured.first ?? .unknown(.eyeNotFound)
         let right = measured.count >= 2 ? measured[1] : .unknown(.eyeNotFound)
         return FaceEyeState(id: id, left: left, right: right, yawRadians: yawRadians)

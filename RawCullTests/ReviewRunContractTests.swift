@@ -171,6 +171,14 @@ struct ReviewRunContractTests {
         await #expect(throws: (any Error).self) { try await store.input(first) }
         await #expect(throws: ReviewRunError.self) { try await store.input("../private") }
         await #expect(throws: ReviewRunError.self) { try await store.retainInput(Data(repeating: 3, count: 11)) }
+
+        // Inputs of the active run stay, even above the limit; older ones still go.
+        await store.protectInputsOfNewRun()
+        let third = try await store.retainInput(Data(repeating: 4, count: 6))
+        let fourth = try await store.retainInput(Data(repeating: 5, count: 6))
+        await #expect(throws: (any Error).self) { try await store.input(second) }
+        #expect(try await store.input(third).count == 6)
+        #expect(try await store.input(fourth).count == 6)
     }
 
     @Test func `evidence claims cannot invent IDs`() throws {

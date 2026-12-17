@@ -406,8 +406,7 @@ nonisolated extension AnalysisJobStore {
         guard now.timeIntervalSince(finishedAt) < Self.followUpResultLifetime else {
             throw FollowUpError.expiredResult
         }
-        let data = try Data(contentsOf: followUpResultURL(record.request.id))
-        guard data.count <= 16 * 1024 else { throw FollowUpError.resultTooLarge }
+        guard let data = try Self.read(followUpResultURL(record.request.id), limit: 16 * 1024) else { throw FollowUpError.resultTooLarge }
         return data
     }
 

@@ -171,6 +171,9 @@ struct ReviewDiagnosticsTests {
         let key = try await store.retainRejectedResponse(response)
         let loaded = try await store.rejectedResponse(key)
         #expect(loaded.text == response.text)
+        // A retry of the same work replaces its response, so its bytes must count once.
+        #expect(await store.retainedResponseBytes(runID: response.runID, workID: response.workID) == response.text.utf8.count)
+        #expect(await store.retainedResponseBytes(runID: UUID(), workID: response.workID) == 0)
         #expect(loaded.workID == response.workID)
         #expect(!FileManager.default.fileExists(atPath: root.appendingPathComponent("stages").path))
         #expect(ReviewDiagnosticLimits.bounded(text, maximumBytes: 0).text.isEmpty)

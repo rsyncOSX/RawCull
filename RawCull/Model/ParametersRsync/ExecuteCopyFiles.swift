@@ -104,6 +104,8 @@ final class ExecuteCopyFiles {
     private var destinationAccess: CopyScopedAccess?
     private var didCleanUp = false
     private var isClosing = false
+    /// Keeps this object, and with it folder access, until a cancelled rsync has ended.
+    private var untilProcessEnds: ExecuteCopyFiles?
     private var operation: CopyOperation?
 
     /// Callback
@@ -242,13 +244,20 @@ final class ExecuteCopyFiles {
 
     isolated deinit {
         Logger.process.debugMessageOnly("ExecuteCopyFiles: DEINIT")
+        activeStreamingProcess?.cancel()
         cleanup()
     }
 
     func close() {
         isClosing = true
-        activeStreamingProcess?.cancel()
-        cleanup()
+        guard let activeStreamingProcess else {
+            cleanup()
+            return
+        }
+        // rsync may still be reading and writing; its termination cleans up.
+        progressContinuation?.finish()
+        untilProcessEnds = self
+        activeStreamingProcess.cancel()
     }
 
     private func setupStreamingHandlers() {
@@ -305,6 +314,7 @@ final class ExecuteCopyFiles {
     private func cleanup() {
         guard didCleanUp == false else { return }
         didCleanUp = true
+        untilProcessEnds = nil
 
         progressContinuation?.finish()
         progressContinuation = nil

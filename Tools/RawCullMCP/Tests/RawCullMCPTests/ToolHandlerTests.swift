@@ -309,6 +309,27 @@ struct ToolHandlerTests {
         #expect(rankings.isError != true)
     }
 
+    @Test func `request ID used for another catalog is not accepted again`() async throws {
+        let grants = try makeStore()
+        defer { removeStore(grants) }
+        let catalogID = try authorizePhotos(in: grants)
+        let jobs = AnalysisJobStore(directory: grants.directory)
+        let earlier = UUID()
+        var job = AnalysisJob(jobId: UUID(), catalogId: UUID(), createdAt: .now, updatedAt: .now)
+        job.previousRequestIds = [earlier]
+        job.finish(.failed)
+        try jobs.update { _ in job }
+
+        for usedID in [earlier, job.jobId] {
+            await #expect(throws: MCPError.self) {
+                try await callKnownTool(.init(name: "start_catalog_analysis", arguments: [
+                    "catalogId": .string(catalogID.uuidString), "requestId": .string(usedID.uuidString)
+                ]), grantStore: grants)
+            }
+        }
+        #expect(try jobs.read()?.jobId == job.jobId)
+    }
+
     @Test func `damaged job recovery preserves original bytes`() async throws {
         let grants = try makeStore()
         defer { removeStore(grants) }

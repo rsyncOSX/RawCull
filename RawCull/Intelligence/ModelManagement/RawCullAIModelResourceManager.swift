@@ -86,7 +86,7 @@ actor RawCullAIModelResourceManager<Provider: Sendable> {
 /// A content-change key that reads file metadata rather than model bytes.
 /// PhotoAIKit remains authoritative for cryptographic verification whenever the
 /// snapshot changes; this key only determines whether that result can be reused.
-private nonisolated struct RawCullAIModelResourceSnapshot: Equatable, Sendable {
+nonisolated struct RawCullAIModelResourceSnapshot: Equatable, Sendable {
     private struct Entry: Equatable, Sendable {
         enum Kind: String, Sendable {
             case directory

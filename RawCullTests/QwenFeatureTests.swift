@@ -62,7 +62,23 @@ struct QwenFeatureTests {
         await #expect(throws: CancellationError.self) { try await queued.value }
         await gate.release()
         try await gate.acquire()
+
+        // Waiting callers are admitted in the order they arrived.
+        let order = OrderProbe()
+        var callers: [Task<Void, any Error>] = []
+        for index in 0 ..< 5 {
+            callers.append(Task {
+                try await gate.acquire()
+                await order.append(index)
+                await gate.release()
+            })
+            try await Task.sleep(for: .milliseconds(20))
+        }
         await gate.release()
+        for caller in callers {
+            try await caller.value
+        }
+        #expect(await order.values == [0, 1, 2, 3, 4])
     }
 
     @Test
@@ -151,6 +167,13 @@ struct QwenFeatureTests {
             Issue.record("Expected the Qwen model bundle to validate, got \(status)")
             return
         }
+        // Validating unchanged files keeps the model; changed files replace it.
+        let identity = await runtime.assessmentIdentity()
+        #expect(await runtime.validate(url: bundle) == status)
+        #expect(await runtime.assessmentIdentity() == identity)
+        try Data("{ }".utf8).write(to: bundle.appendingPathComponent("tokenizer/tokenizer_config.json"))
+        #expect(await runtime.validate(url: bundle).isAvailable)
+        #expect(await runtime.assessmentIdentity() != identity)
         #expect(url.standardizedFileURL == bundle.standardizedFileURL)
         #expect(modelName == "qwen3_4b_test")
     }
@@ -221,5 +244,13 @@ private actor GateProbe {
     private(set) var entered = false
     func markEntered() {
         entered = true
+    }
+}
+
+private actor OrderProbe {
+    private(set) var values: [Int] = []
+
+    func append(_ value: Int) {
+        values.append(value)
     }
 }

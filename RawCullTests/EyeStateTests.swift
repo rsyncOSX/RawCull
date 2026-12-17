@@ -134,6 +134,11 @@ struct EyeStateClassificationTests {
         let oneEye = EyeStateAnalyzer.faceState(id: 0, eyes: [EyeFixture.contour(width: 0.2, height: 0.07)], yawRadians: 0,
                                                 faceSizePixels: CGSize(width: 200, height: 200), thresholds: thresholds)
         #expect(oneEye.left.state == .open && oneEye.right.reason == .eyeNotFound && oneEye.state == .open)
+        let rightEye = EyeStateAnalyzer.faceState(
+            id: 0, eyes: [EyeFixture.contour(width: 0.2, height: 0.07, center: CGPoint(x: 0.7, y: 0.6))], yawRadians: 0,
+            faceSizePixels: CGSize(width: 200, height: 200), thresholds: thresholds,
+        )
+        #expect(rightEye.left.reason == .eyeNotFound && rightEye.right.state == .open && rightEye.state == .open)
     }
 
     @Test func `results round-trip and expose the frame state`() throws {

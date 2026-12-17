@@ -449,9 +449,10 @@ enum AnalysisTools {
                 }
                 let now = Date.now
                 var next = AnalysisJob(jobId: jobId, catalogId: catalogId, createdAt: now, updatedAt: now)
-                if let current, current.catalogId == catalogId {
+                // Kept across catalogs, or switching back would accept an old request again.
+                if let current {
                     let previous = current.previousRequestIds ?? []
-                    guard !previous.contains(jobId) else {
+                    guard current.jobId != jobId, !previous.contains(jobId) else {
                         throw MCPError.invalidParams("That request ID belongs to a replaced job. Use a new request ID.")
                     }
                     next.previousRequestIds = current.nextDirectRequestHistory()
