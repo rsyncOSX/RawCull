@@ -23,7 +23,8 @@ struct SharedMainToolbarContent: ToolbarContent {
 
     var body: some ToolbarContent {
         if let summary = semanticSearchFeature.resultSummary,
-           summary.resultCount > 0 {
+           summary.resultCount > 0
+        {
             ToolbarItemGroup(placement: .status) {
                 Button {
                     Task {
@@ -91,7 +92,7 @@ struct SharedMainToolbarContent: ToolbarContent {
 
                 ToolbarItem(placement: .status) {
                     Button(action: selectReviewQueueMode) {
-                        Label("Review", systemImage: "tray.full")
+                        Label("Burst Queue", systemImage: "tray.full")
                     }
                     .help(reviewButtonHelp)
                     .disabled(isDisabled || reviewButtonIsDisabled)
@@ -101,7 +102,7 @@ struct SharedMainToolbarContent: ToolbarContent {
                     Button(action: selectComparisonGridMode) {
                         Label("Compare", systemImage: "rectangle.split.2x1")
                     }
-                    .help("Compare selected thumbnails")
+                    .help(selection.selectedFileIDs.count <= 1 ? "Select two or more photos to compare them" : "Compare the selected photos")
                     .disabled(isDisabled ||
                         selection.selectedFileIDs.count <= 1 ||
                         catalog.selectedSource == nil ||
@@ -159,9 +160,11 @@ struct SharedMainToolbarContent: ToolbarContent {
                 Button {
                     navigation.selectMainViewMode(.combinedReview)
                 } label: {
-                    Label("Review", systemImage: "sparkles.rectangle.stack")
+                    Label("AI Review", systemImage: "sparkles.rectangle.stack")
                 }
-                .help("Review selected or tagged photos with AI: Focus check, Describe or Full")
+                .help(hasAIAnalysisInput
+                    ? "Review selected or tagged photos with AI: Focus check, Describe or Full"
+                    : "Select or tag photos to review them with AI")
                 .disabled(isDisabled ||
                     catalog.selectedSource == nil ||
                     !hasAIAnalysisInput ||
@@ -173,7 +176,7 @@ struct SharedMainToolbarContent: ToolbarContent {
                 } label: {
                     Label("Rated", systemImage: "star.square.fill")
                 }
-                .help("Rated images grid")
+                .help(showGridtaggedThumbnailWindow() ? "Rated images grid" : "Rate a photo to see it here")
                 .disabled(isDisabled ||
                     catalog.selectedSource == nil ||
                     !showGridtaggedThumbnailWindow() ||
@@ -198,8 +201,14 @@ struct SharedMainToolbarContent: ToolbarContent {
     }
 
     private var reviewButtonHelp: LocalizedStringResource {
-        if semanticSelectionCount != nil {
-            "Review the semantic-search selection using the existing burst index"
+        if let semanticSelectionCount {
+            semanticSelectionCount < 2
+                ? "The search needs two or more photos to show their bursts"
+                : "Review the semantic-search selection using the existing burst index"
+        } else if !burstWorkflow.hasCompletedBurstAnalysis {
+            "Find burst groups first"
+        } else if burstWorkflow.burstReviewSummary.needsReview == 0 {
+            "Every burst is reviewed or saved for later"
         } else {
             "Show burst groups that need review"
         }

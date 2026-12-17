@@ -146,6 +146,14 @@ struct CullingGridView<Header: View>: View {
                     }
                 }
 
+                if navigation.showsBurstGroups, renderedBurstGroups.isEmpty {
+                    ContentUnavailableView(
+                        emptyQueueTitle,
+                        systemImage: "checkmark.circle",
+                        description: Text("Choose another list in Burst Groups."),
+                    )
+                }
+
                 CullingGridProgressOverlay(similarityFeature: similarityFeature)
             }
         }
@@ -276,6 +284,16 @@ struct CullingGridView<Header: View>: View {
         case .deferred: "Deferred"
         case .markedReviewed: "Marked Reviewed"
         case .reviewed: "Completed"
+        }
+    }
+
+    private var emptyQueueTitle: LocalizedStringKey {
+        switch burstWorkflow.burstReviewQueueFilter {
+        case .all: "No Bursts"
+        case .singleImages: "No Single Images"
+        case .needsReview: "No Bursts Left to Review"
+        case .deferred: "No Bursts Saved for Later"
+        case .markedReviewed, .reviewed: "No Completed Bursts"
         }
     }
 

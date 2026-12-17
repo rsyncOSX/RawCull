@@ -17,6 +17,7 @@ struct MenuCommands: Commands {
     @FocusedBinding(\.xmpExport) private var xmpExport
     @FocusedBinding(\.xmpImport) private var xmpImport
     @AppStorage(BurstMapSettings.showsMapKey) private var showsBurstMap = true
+    @AppStorage(NextStepModel.hiddenKey) private var hidesNextStep = false
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
@@ -49,6 +50,7 @@ struct MenuCommands: Commands {
         }
 
         CommandGroup(after: .toolbar) {
+            Toggle("Show Next Step", isOn: Binding(get: { !hidesNextStep }, set: { hidesNextStep = !$0 }))
             Toggle("Show Burst Map", isOn: $showsBurstMap)
                 .keyboardShortcut("b", modifiers: [.command, .shift])
         }

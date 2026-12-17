@@ -73,7 +73,10 @@ extension CullingController {
 
         updateRating(for: file, rating: rating)
 
-        if let activeBurstComparisonGroupID = burstWorkflow.activeBurstComparisonGroupID {
+        // Single images share one group, so rating one says nothing about the rest.
+        if let activeBurstComparisonGroupID = burstWorkflow.activeBurstComparisonGroupID,
+           activeBurstComparisonGroupID != -1
+        {
             burstWorkflow.markBurstGroupReviewedIfOpen(groupID: activeBurstComparisonGroupID)
         }
 

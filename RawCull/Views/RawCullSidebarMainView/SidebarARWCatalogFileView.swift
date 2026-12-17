@@ -27,10 +27,12 @@ struct SidebarARWCatalogFileView: View {
                 Label {
                     Text("No Catalog Selected")
                 } icon: {
-                    addCatalogIcon
+                    Image(systemName: "folder.badge.plus")
                 }
             } description: {
                 Text("Select a folder to start culling your photos.")
+            } actions: {
+                addCatalogButton
             }
         } else if scanning {
             ProgressView("Scanning images: \(catalog.scanDiscoveredCount)")
@@ -39,10 +41,12 @@ struct SidebarARWCatalogFileView: View {
                 Label {
                     Text("No Files Found")
                 } icon: {
-                    addCatalogIcon
+                    Image(systemName: "folder.badge.plus")
                 }
             } description: {
                 Text("This folder has no RAW images. Try a different folder.")
+            } actions: {
+                addCatalogButton
             }
         } else if files.isEmpty {
             ContentUnavailableView {
@@ -107,18 +111,10 @@ struct SidebarARWCatalogFileView: View {
         }
     }
 
-    private var addCatalogIcon: some View {
-        Button {
+    private var addCatalogButton: some View {
+        Button("Add Catalog…") {
             presentation.isShowingPicker = true
-        } label: {
-            Image(systemName: "folder.badge.plus")
-                .symbolRenderingMode(.monochrome)
-                .foregroundStyle(Color.accentColor)
-                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .help("Add Catalog…")
-        .accessibilityLabel("Add Catalog")
         .accessibilityHint("Opens the folder picker to select a catalog.")
     }
 

@@ -61,7 +61,7 @@ A prompt can ask RawCull to set up a catalog, and each job asks for your approva
 
 ## Review
 
-Open **Review** from the toolbar, then choose selected or tagged images as the input and a preset:
+Open **AI Review** from the toolbar, then choose selected or tagged images as the input and a preset:
 
 - **Focus check**: SAM 3 subject masks, focus measurement and CLIP. It does not use Qwen and works without the Qwen model.
 - **Describe**: one Qwen assessment of the whole photo.

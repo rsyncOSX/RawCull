@@ -14,6 +14,7 @@ struct BurstGroupsHomeView: View {
     let semanticSearchFeature: RawCullSemanticSearchFeature
     @Binding var analyzeBurstsRequested: Bool
     let similarityThresholdChanged: () -> Void
+    @AppStorage(NextStepModel.hiddenKey) private var hidesNextStep = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -38,14 +39,17 @@ struct BurstGroupsHomeView: View {
                             indexSimilarity: indexSimilarity,
                         )
 
-                        ViewThatFits(in: .horizontal) {
-                            HStack(alignment: .top, spacing: 16) {
-                                nextUpCard.frame(minWidth: 680)
-                                reviewDataCard.frame(width: 290)
-                            }
-                            VStack(spacing: 16) {
-                                nextUpCard
-                                reviewDataCard
+                        // The next-step bar says the same thing, so the card only stands in for it.
+                        if hidesNextStep {
+                            ViewThatFits(in: .horizontal) {
+                                HStack(alignment: .top, spacing: 16) {
+                                    nextUpCard.frame(minWidth: 680)
+                                    reviewDataCard.frame(width: 290)
+                                }
+                                VStack(spacing: 16) {
+                                    nextUpCard
+                                    reviewDataCard
+                                }
                             }
                         }
 
@@ -94,6 +98,10 @@ struct BurstGroupsHomeView: View {
                             .padding(.horizontal, 4)
 
                         recentGroupsCard
+
+                        if !hidesNextStep {
+                            reviewDataCard
+                        }
                     }
                     .frame(maxWidth: 1320, alignment: .leading)
                     .padding(32)
@@ -111,6 +119,7 @@ struct BurstGroupsHomeView: View {
             fileCount: catalogController.activeCatalogFiles.count,
             completedCount: completedCount,
             groupCount: burstGroupCount,
+            needsReviewCount: summary.needsReview,
             controlsAreBusy: controlsAreBusy,
             catalogPreparation: catalogPreparationPresentation,
             analyzeBursts: analyzeBursts,
@@ -256,29 +265,10 @@ struct BurstGroupsHomeView: View {
     }
 
     private var catalogPreparationPresentation: BurstCatalogPreparationPresentation {
-        let indexing = similarityFeature.indexing
-        return BurstCatalogPreparationPresentation(
-            isPreparingCatalog: burstWorkflow.isPreparingBurstCatalog,
-            fileCount: catalogController.activeCatalogFiles.count,
-            semanticIndexedCount: semanticSearchFeature.indexedFileCount,
-            semanticCatalogCount: semanticSearchFeature.catalogFileCount,
-            isIndexing: indexing.isIndexing,
-            indexingProgress: indexing.completed,
-            indexingTotal: indexing.total,
-            indexingEstimatedSeconds: indexing.estimatedSeconds,
-            isSavingIndex: indexing.phase == .saving,
-            isCalibratingSharpness: sharpnessModel.isCalibratingSharpnessScoring,
-            isScoringSharpness: sharpnessModel.isScoring,
-            sharpnessScoreCount: sharpnessModel.scores.count,
-            sharpnessProgress: sharpnessModel.scoringProgress,
-            sharpnessTotal: sharpnessModel.scoringTotal,
-            sharpnessEstimatedSeconds: sharpnessModel.scoringEstimatedSeconds,
-            isFindingBurstGroups: similarityFeature.isGrouping
-                || (burstWorkflow.isPreparingBurstCatalog
-                    && burstWorkflow.burstAnalysisProgress.isRunning),
-            burstAnalysisStep: burstWorkflow.burstAnalysisProgress.step,
-            resultsAreAvailable: resultsAreAvailable,
-            burstGroupCount: burstGroupCount,
+        .current(
+            burstWorkflow: burstWorkflow,
+            catalogController: catalogController,
+            semanticSearchFeature: semanticSearchFeature,
         )
     }
 
@@ -450,11 +440,7 @@ struct BurstGroupsHomeView: View {
         analyzeBurstsRequested = true
         Task {
             defer { analyzeBurstsRequested = false }
-            let restored = await burstWorkflow.restoreExistingFullCatalogBurstAnalysis()
-            guard !Task.isCancelled else { return }
-            if !restored {
-                burstWorkflow.burstFullReindexRequest = .analyzeBursts
-            }
+            await burstWorkflow.restoreOrRequestBurstAnalysis()
         }
     }
 

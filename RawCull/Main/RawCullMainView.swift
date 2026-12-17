@@ -39,6 +39,14 @@ struct RawCullMainView: View {
                 }
                 Divider()
             }
+            if showsNextStep {
+                NextStepBar(
+                    viewModel: viewModel,
+                    semanticSearchFeature: semanticSearchFeature,
+                    isBlockedByAI: toolbarIsDisabled,
+                )
+                Divider()
+            }
             mainContent
         }
         .animation(reduceMotion ? nil : .default, value: visibleXMPImportBanner)
@@ -108,7 +116,7 @@ struct RawCullMainView: View {
         } message: {
             Text(persistenceAlertMessage)
         }
-        .alert("Full Burst Re-index?", isPresented: burstFullReindexIsPresented) {
+        .alert(findsBurstsFirstTime ? "Find Burst Groups?" : "Full Burst Re-index?", isPresented: burstFullReindexIsPresented) {
             if viewModel.burstWorkflow.hasExistingBurstGroupIndex {
                 Button("Use Existing Index") {
                     viewModel.burstWorkflow.burstFullReindexRequest = nil
@@ -116,7 +124,7 @@ struct RawCullMainView: View {
                 }
             }
 
-            Button("Full Re-index", role: .destructive) {
+            Button(findsBurstsFirstTime ? "Find Burst Groups" : "Full Re-index", role: findsBurstsFirstTime ? nil : .destructive) {
                 let request = viewModel.burstWorkflow.burstFullReindexRequest
                 viewModel.burstWorkflow.burstFullReindexRequest = nil
                 Task {
@@ -133,9 +141,13 @@ struct RawCullMainView: View {
                 viewModel.burstWorkflow.burstFullReindexRequest = nil
             }
         } message: {
-            Text(
-                "This will rescore sharpness and recompute similarity for all \(viewModel.catalog.files.count) catalog files. It may take several minutes. Clear Search never performs this operation.",
-            )
+            if findsBurstsFirstTime {
+                Text("RawCull scores sharpness and compares all \(viewModel.catalog.files.count) photos on this Mac. It may take several minutes.")
+            } else {
+                Text(
+                    "This will rescore sharpness and recompute similarity for all \(viewModel.catalog.files.count) catalog files. It may take several minutes. Clear Search never performs this operation.",
+                )
+            }
         }
         .transaction { transaction in
             if reduceMotion {
@@ -186,6 +198,10 @@ struct RawCullMainView: View {
             viewModel.presentation.focusXMPImport = false
             viewModel.presentation.activeSheet = .xmpImport
         }
+    }
+
+    private var showsNextStep: Bool {
+        assessmentNavigation.presentedID == nil && !viewModel.zoomOverlay.isVisible
     }
 
     private var visibleXMPImportBanner: XMPImportBanner? {
@@ -279,6 +295,12 @@ struct RawCullMainView: View {
             return "RawCull preserved the damaged file and blocked rating changes so it cannot be overwritten.\(backup) Retry after repairing the file, or archive it and start with an empty saved-data store.\n\n\(viewModel.ratings.cullingModel.persistenceError ?? "Unknown error")"
         }
         return "RawCull could not save ratings and culling changes. Your changes remain in memory. Retry before quitting.\n\n\(viewModel.ratings.cullingModel.persistenceError ?? "Unknown error")"
+    }
+
+    /// Nothing is replaced, so the alert doesn't warn about a re-index.
+    private var findsBurstsFirstTime: Bool {
+        viewModel.burstWorkflow.burstFullReindexRequest == .analyzeBursts
+            && !viewModel.burstWorkflow.hasExistingBurstGroupIndex
     }
 
     private var burstFullReindexIsPresented: Binding<Bool> {
@@ -433,7 +455,8 @@ struct RawCullMainView: View {
     @ViewBuilder
     private var comparisonGridSplit: some View {
         if let groupID = viewModel.burstWorkflow.activeBurstComparisonGroupID,
-           !viewModel.burstWorkflow.showsDetailedBurstComparison {
+           !viewModel.burstWorkflow.showsDetailedBurstComparison
+        {
             BurstCullingWorkspaceView(
                 groupID: groupID,
                 onCompare: { viewModel.burstWorkflow.showsDetailedBurstComparison = true },

@@ -8,9 +8,10 @@ struct BurstWorkspaceHeader: View {
     let similarityFeature: RawCullSimilarityFeature
     let groupID: Int
     @Binding var sortBySharpness: Bool
+    @AppStorage(NextStepModel.hiddenKey) private var hidesNextStep = false
 
     private var burstNumber: Int {
-        (similarityFeature.burstGroups.firstIndex { $0.id == groupID } ?? groupID) + 1
+        burstWorkflow.burstNumber(groupID: groupID)
     }
 
     private var titleDetails: [String] {
@@ -50,7 +51,7 @@ struct BurstWorkspaceHeader: View {
             } label: {
                 Label("Burst list", systemImage: "chevron.left")
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.bordered)
             .controlSize(.regular)
             .help("Return to Burst list (R)")
 
@@ -83,7 +84,10 @@ struct BurstWorkspaceHeader: View {
                 },
                 fromBurstViewer: true,
             )
-            reviewButton
+            // The next-step bar has Mark Reviewed; undoing it stays here.
+            if isReviewed || hidesNextStep {
+                reviewButton
+            }
         }
         .padding(.horizontal, 16)
         .frame(height: 52)
@@ -93,10 +97,10 @@ struct BurstWorkspaceHeader: View {
     private var reviewButton: some View {
         if isReviewed {
             reviewButtonContent
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.bordered)
         } else {
             reviewButtonContent
-                .buttonStyle(.bordered)
+                .buttonStyle(.borderedProminent)
         }
     }
 
@@ -104,7 +108,7 @@ struct BurstWorkspaceHeader: View {
         Button {
             // Like AI Assessment, marking a burst reviewed moves on to the next open one.
             if burstWorkflow.toggleBurstGroupReviewed(groupID: groupID), groupID != -1 {
-                burstWorkflow.openAdjacentOpenBurstGroup(from: groupID, by: 1)
+                burstWorkflow.openNextOpenBurstGroup()
             }
         } label: {
             if isReviewed {

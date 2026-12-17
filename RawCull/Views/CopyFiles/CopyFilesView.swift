@@ -14,6 +14,7 @@ struct CopyFilesView: View {
     @Environment(CatalogController.self) private var catalogController
     @Environment(XMPExchangeController.self) private var xmp
     @Environment(WorkspacePresentationModel.self) private var presentation
+    @Environment(NextStepModel.self) private var nextStep
 
     @Binding var remoteDataNumbers: RemoteDataNumbers?
     @Binding var sheetType: SheetType?
@@ -215,9 +216,7 @@ struct CopyFilesView: View {
             executeCopyFiles()
             return
         }
-        let fileNames = copyTaggedFiles
-            ? catalogController.extractTaggedfilenames()
-            : catalogController.extractRatedfilenames(copyratedfiles)
+        let fileNames = fileNamesToCopy
         guard !fileNames.isEmpty else {
             executeCopyFiles()
             return
@@ -244,8 +243,16 @@ struct CopyFilesView: View {
         }
     }
 
+    private var fileNamesToCopy: [String] {
+        copyTaggedFiles
+            ? catalogController.extractTaggedfilenames()
+            : catalogController.extractRatedfilenames(copyratedfiles)
+    }
+
     private func executeCopyFiles() {
         startupErrorMessage = nil
+        let names = fileNamesToCopy
+        let source = catalog.selectedSource?.url
 
         let configuration = SynchronizeConfiguration()
         let xmp = xmp
@@ -262,6 +269,9 @@ struct CopyFilesView: View {
 
         executionManager?.onCompletion = { result in
             handleCompletion(result: result)
+            if let source {
+                nextStep.recordCopy(result, names: names, catalog: source)
+            }
         }
 
         guard let executionManager else { return }

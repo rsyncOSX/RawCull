@@ -173,7 +173,7 @@ struct BurstCatalogPreparationPresentation: Equatable {
             BurstCatalogPreparationStagePresentation(
                 stage: .burstGroups,
                 status: burstStatus,
-            )
+            ),
         ]
 
         estimatedSeconds = switch activeStage {
@@ -186,5 +186,41 @@ struct BurstCatalogPreparationPresentation: Equatable {
         default:
             nil
         }
+    }
+}
+
+@MainActor
+extension BurstCatalogPreparationPresentation {
+    static func current(
+        burstWorkflow: BurstWorkflowController,
+        catalogController: CatalogController,
+        semanticSearchFeature: RawCullSemanticSearchFeature,
+    ) -> BurstCatalogPreparationPresentation {
+        let similarityFeature = burstWorkflow.similarityFeature
+        let sharpnessModel = burstWorkflow.sharpnessModel
+        let indexing = similarityFeature.indexing
+        return BurstCatalogPreparationPresentation(
+            isPreparingCatalog: burstWorkflow.isPreparingBurstCatalog,
+            fileCount: catalogController.activeCatalogFiles.count,
+            semanticIndexedCount: semanticSearchFeature.indexedFileCount,
+            semanticCatalogCount: semanticSearchFeature.catalogFileCount,
+            isIndexing: indexing.isIndexing,
+            indexingProgress: indexing.completed,
+            indexingTotal: indexing.total,
+            indexingEstimatedSeconds: indexing.estimatedSeconds,
+            isSavingIndex: indexing.phase == .saving,
+            isCalibratingSharpness: sharpnessModel.isCalibratingSharpnessScoring,
+            isScoringSharpness: sharpnessModel.isScoring,
+            sharpnessScoreCount: sharpnessModel.scores.count,
+            sharpnessProgress: sharpnessModel.scoringProgress,
+            sharpnessTotal: sharpnessModel.scoringTotal,
+            sharpnessEstimatedSeconds: sharpnessModel.scoringEstimatedSeconds,
+            isFindingBurstGroups: similarityFeature.isGrouping
+                || (burstWorkflow.isPreparingBurstCatalog
+                    && burstWorkflow.burstAnalysisProgress.isRunning),
+            burstAnalysisStep: burstWorkflow.burstAnalysisProgress.step,
+            resultsAreAvailable: burstWorkflow.hasCompletedBurstAnalysis,
+            burstGroupCount: burstWorkflow.burstReviewSummary.burstGroups,
+        )
     }
 }

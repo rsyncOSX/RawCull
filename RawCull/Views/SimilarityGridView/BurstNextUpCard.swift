@@ -6,6 +6,7 @@ struct BurstNextUpCard: View {
     let fileCount: Int
     let completedCount: Int
     let groupCount: Int
+    let needsReviewCount: Int
     let controlsAreBusy: Bool
     let catalogPreparation: BurstCatalogPreparationPresentation
     let analyzeBursts: () -> Void
@@ -39,6 +40,10 @@ struct BurstNextUpCard: View {
         .accessibilityElement(children: .contain)
     }
 
+    private var isFinished: Bool {
+        resultsAreAvailable && needsReviewCount == 0
+    }
+
     private var actionContent: some View {
         HStack(spacing: 20) {
             Image(systemName: resultsAreAvailable ? "photo.stack.fill" : "photo.on.rectangle.angled")
@@ -53,7 +58,7 @@ struct BurstNextUpCard: View {
                     Text("Start by finding burst groups")
                         .opacity(resultsAreAvailable ? 0 : 1)
                         .accessibilityHidden(resultsAreAvailable)
-                    Text("Continue reviewing your bursts")
+                    Text(isFinished ? "Every burst has a decision" : "Continue reviewing your bursts")
                         .opacity(resultsAreAvailable ? 1 : 0)
                         .accessibilityHidden(!resultsAreAvailable)
                 }
@@ -64,7 +69,9 @@ struct BurstNextUpCard: View {
                     Text("We’ll cluster visually similar photos so you can compare them side by side.")
                         .opacity(resultsAreAvailable ? 0 : 1)
                         .accessibilityHidden(resultsAreAvailable)
-                    Text("Compare each sequence side by side and keep the strongest frames.")
+                    Text(isFinished
+                        ? "No bursts are waiting. Bursts you saved for later are in your queue below."
+                        : "Compare each sequence side by side and keep the strongest frames.")
                         .opacity(resultsAreAvailable ? 1 : 0)
                         .accessibilityHidden(!resultsAreAvailable)
                 }
@@ -95,7 +102,7 @@ struct BurstNextUpCard: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
-                .disabled(controlsAreBusy || fileCount == 0)
+                .disabled(controlsAreBusy || fileCount == 0 || isFinished)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

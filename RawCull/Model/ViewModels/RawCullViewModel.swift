@@ -130,6 +130,9 @@ final class RawCullViewModel {
     /// Rating exchange with XMP sidecars (XMPSidecarKit).
     let xmpExchange: XMPExchangeController
 
+    /// Skipped steps and finished copies for the next-step bar.
+    let nextStep = NextStepModel()
+
     init(
         similarityModel: SimilarityScoringModel,
         similarityFeature: RawCullSimilarityFeature,
