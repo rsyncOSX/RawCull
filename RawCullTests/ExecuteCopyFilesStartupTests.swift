@@ -8,7 +8,7 @@ struct ExecuteCopyFilesStartupTests {
     @Test
     func `empty tagged list fails before copy starts`() {
         let viewModel = makeRawCullViewModel()
-        let manager = makeManager(viewModel: viewModel, copyTaggedFiles: true)
+        let manager = makeManager(viewModel: viewModel, copyKeepers: true)
 
         let result = manager.startCopyFiles()
 
@@ -22,7 +22,7 @@ struct ExecuteCopyFilesStartupTests {
     @Test
     func `empty rated list fails before copy starts`() {
         let viewModel = makeRawCullViewModel()
-        let manager = makeManager(viewModel: viewModel, copyTaggedFiles: false)
+        let manager = makeManager(viewModel: viewModel, copyKeepers: false)
 
         let result = manager.startCopyFiles()
 
@@ -99,7 +99,7 @@ struct ExecuteCopyFilesStartupTests {
             "normal.ARW",
             "[bracket]*question?.ARW",
             "#not-a-comment!.ARW",
-            "+not-a-filter-rule.ARW"
+            "+not-a-filter-rule.ARW",
         ]
 
         let includeListURL = try manager.writeIncludeFileForCurrentOperation(fileNames)
@@ -139,7 +139,7 @@ struct ExecuteCopyFilesStartupTests {
         viewModel.catalog.filteredFiles = [file]
         viewModel.catalog.selectedSource = ARWSourceCatalog(name: "Current", url: scopedSource)
         let bookmarkStore = CopyBookmarkStore(defaults: defaults)
-        let manager = ExecuteCopyFiles(configuration: SynchronizeConfiguration(), rating: 0, copyTaggedFiles: false,
+        let manager = ExecuteCopyFiles(configuration: SynchronizeConfiguration(), rating: 0, copyKeepers: false,
                                        catalogController: viewModel.catalogController, includeListDirectory: directory,
                                        bookmarkStore: bookmarkStore)
         guard case .failure(.destinationAccessFailed) = manager.startCopyFiles() else {
@@ -181,7 +181,7 @@ struct ExecuteCopyFilesStartupTests {
                                                     name: "A.ARW", size: 1, dateModified: Date(),
                                                     exifData: nil, afFocusNormalized: nil)]
         let manager = ExecuteCopyFiles(
-            configuration: SynchronizeConfiguration(), rating: 0, copyTaggedFiles: false,
+            configuration: SynchronizeConfiguration(), rating: 0, copyKeepers: false,
             catalogController: viewModel.catalogController, includeListDirectory: directory,
             bookmarkStore: CopyBookmarkStore(defaults: defaults),
         )
@@ -220,7 +220,7 @@ struct ExecuteCopyFilesStartupTests {
         viewModel.catalog.filteredFiles = [FileItem(url: source.appendingPathComponent("A.ARW"), name: "A.ARW", size: 3,
                                                     dateModified: Date(), exifData: nil, afFocusNormalized: nil)]
         var manager: ExecuteCopyFiles? = ExecuteCopyFiles(
-            configuration: SynchronizeConfiguration(), rating: 0, copyTaggedFiles: false,
+            configuration: SynchronizeConfiguration(), rating: 0, copyKeepers: false,
             catalogController: viewModel.catalogController, includeListDirectory: lists, bookmarkStore: bookmarkStore,
         )
         guard case .success = manager?.startCopyFiles() else {
@@ -240,14 +240,14 @@ struct ExecuteCopyFilesStartupTests {
 
     private func makeManager(
         viewModel: RawCullViewModel,
-        copyTaggedFiles: Bool = true,
+        copyKeepers: Bool = true,
         includeListDirectory: URL? = nil,
     ) -> ExecuteCopyFiles {
         ExecuteCopyFiles(
             configuration: SynchronizeConfiguration(),
             dryrun: true,
             rating: 1,
-            copyTaggedFiles: copyTaggedFiles,
+            copyKeepers: copyKeepers,
             catalogController: viewModel.catalogController,
             includeListDirectory: includeListDirectory,
         )

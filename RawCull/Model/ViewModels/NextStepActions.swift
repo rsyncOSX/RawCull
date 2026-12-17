@@ -10,7 +10,7 @@ extension RawCullViewModel {
         let workflow = burstWorkflow
         let summary = workflow.burstReviewSummary
         let record = ratings.cullingModel.nextStepRecord(in: url)
-        let keepers = Set(catalogController.extractTaggedfilenames())
+        let keepers = Set(catalogController.extractKeeperFileNames())
         var state = NextStepState()
         state.isLoading = catalog.scanning || catalog.isCreatingThumbnails
         state.photoCount = catalog.files.count

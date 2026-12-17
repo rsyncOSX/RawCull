@@ -11,7 +11,7 @@ struct CopyCompletionTests {
         let errors: [RsyncProcessError] = [
             .processFailed(exitCode: 23, errors: ["Some photographs could not be copied"]),
             .timeout(30),
-            .processCancelled
+            .processCancelled,
         ]
         for error in errors {
             var outcomes: [CopyOutcome] = []
@@ -63,7 +63,7 @@ struct CopyCompletionTests {
         }
         let manager = ExecuteCopyFiles(
             configuration: SynchronizeConfiguration(), dryrun: false, rating: 0,
-            copyTaggedFiles: false, catalogController: viewModel.catalogController,
+            copyKeepers: false, catalogController: viewModel.catalogController,
             includeListDirectory: root, bookmarkStore: CopyBookmarkStore(defaults: defaults),
         )
         defer { manager.close() }

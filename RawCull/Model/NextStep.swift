@@ -217,7 +217,7 @@ struct NextStepPresentation: Equatable {
 
         case .chooseKeepers:
             title = "No keepers yet"
-            detail = "Tag a photo, or rate it 2 stars or more, to keep it."
+            detail = "Press P to keep a photo, or rate it 2 stars or more."
             primary = Button(title: "Show All Photos", action: .showAllPhotos)
 
         case let .copyKeepers(count):

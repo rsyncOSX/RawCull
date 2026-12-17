@@ -86,7 +86,7 @@ final class ExecuteCopyFiles {
     let config: SynchronizeConfiguration
     let dryrun: Bool
     let rating: Int
-    let copyTaggedFiles: Bool
+    let copyKeepers: Bool
     /// Adds the names of existing XMP sidecars for the selected files to the
     /// copy list. Called while the source folder's access is held.
     private let sidecarNames: (([String], URL) -> [String])?
@@ -135,8 +135,8 @@ final class ExecuteCopyFiles {
             return .failure(.missingViewModel)
         }
 
-        if copyTaggedFiles {
-            filelist = catalogController.extractTaggedfilenames()
+        if copyKeepers {
+            filelist = catalogController.extractKeeperFileNames()
         } else {
             filelist = catalogController.extractRatedfilenames(rating)
         }
@@ -220,7 +220,7 @@ final class ExecuteCopyFiles {
         configuration: SynchronizeConfiguration,
         dryrun: Bool = true,
         rating: Int = 0,
-        copyTaggedFiles: Bool = true,
+        copyKeepers: Bool = true,
         sidecarNames: (([String], URL) -> [String])? = nil,
         catalogController: CatalogController,
         includeListDirectory: URL? = nil,
@@ -231,7 +231,7 @@ final class ExecuteCopyFiles {
         self.dryrun = dryrun
         self.rating = rating
         self.catalogController = catalogController
-        self.copyTaggedFiles = copyTaggedFiles
+        self.copyKeepers = copyKeepers
         self.sidecarNames = sidecarNames
         self.includeListDirectoryOverride = includeListDirectory
         self.fileManager = fileManager

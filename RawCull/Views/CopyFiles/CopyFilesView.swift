@@ -26,7 +26,7 @@ struct CopyFilesView: View {
 
     @State private var executionManager: ExecuteCopyFiles?
     @State private var dryrun: Bool = true
-    @State private var copyTaggedFiles: Bool = true
+    @State private var copyKeepers: Bool = true
     @State private var copyratedfiles: Int = 1
     @AppStorage("copyXMPSidecars") private var copySidecars: Bool = true
     @AppStorage("writeXMPSidecarsBeforeCopy") private var writeSidecarsFirst: Bool = true
@@ -42,7 +42,7 @@ struct CopyFilesView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             CopyOptionsSection(
-                copyTaggedFiles: $copyTaggedFiles,
+                copyKeepers: $copyKeepers,
                 copyratedfiles: $copyratedfiles,
                 dryrun: $dryrun,
                 copySidecars: $copySidecars,
@@ -245,8 +245,8 @@ struct CopyFilesView: View {
     }
 
     private var fileNamesToCopy: [String] {
-        copyTaggedFiles
-            ? catalogController.extractTaggedfilenames()
+        copyKeepers
+            ? catalogController.extractKeeperFileNames()
             : catalogController.extractRatedfilenames(copyratedfiles)
     }
 
@@ -262,7 +262,7 @@ struct CopyFilesView: View {
             configuration: configuration,
             dryrun: dryrun,
             rating: copyratedfiles,
-            copyTaggedFiles: copyTaggedFiles,
+            copyKeepers: copyKeepers,
             sidecarNames: copySidecars ? { xmp.existingSidecarNames(for: $0, in: $1) } : nil,
             catalogController: catalogController,
             bookmarkStore: bookmarkStore,

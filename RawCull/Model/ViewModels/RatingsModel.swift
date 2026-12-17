@@ -65,6 +65,17 @@ final class RatingsModel: ImageReviewRatingProviding {
         }
     }
 
+    /// Names of files kept in `catalog` that are among `activeNames`: marked as
+    /// keeper with P (rating 0) or given stars. Unrated and rejected files are not.
+    func keeperFileNames(catalog: URL?, activeNames: Set<String>) -> [String] {
+        let records = cullingModel.savedFiles.first(where: { $0.catalog == catalog })?.filerecords ?? []
+        return records.compactMap { record in
+            guard let name = record.fileName, let rating = record.rating,
+                  rating >= 0, activeNames.contains(name) else { return nil }
+            return name
+        }
+    }
+
     /// Names of files rated 2 or more in `catalog` that are among `activeNames`.
     func taggedFileNames(catalog: URL?, activeNames: Set<String>) -> [String] {
         guard let index = cullingModel.savedFiles.firstIndex(where: { $0.catalog == catalog }),

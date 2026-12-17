@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct CopyOptionsSection: View {
-    @Binding var copyTaggedFiles: Bool
+    @Binding var copyKeepers: Bool
     @Binding var copyratedfiles: Int
     @Binding var dryrun: Bool
     @Binding var copySidecars: Bool
@@ -13,14 +13,18 @@ struct CopyOptionsSection: View {
                 .font(.headline)
                 .foregroundStyle(.secondary)
 
-            Picker("Copy", selection: $copyTaggedFiles) {
-                Text("Tagged files").tag(true)
+            Picker("Copy", selection: $copyKeepers) {
+                Text("All keepers").tag(true)
                 Text("By minimum rating").tag(false)
             }
             .pickerStyle(.segmented)
             .fixedSize()
 
-            if !copyTaggedFiles {
+            if copyKeepers {
+                Text("Photos marked with P or rated 2 stars or more.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
                 RatingPickerSection(rating: $copyratedfiles)
             }
 

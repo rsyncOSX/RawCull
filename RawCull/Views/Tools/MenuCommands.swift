@@ -29,7 +29,7 @@ struct MenuCommands: Commands {
         }
 
         CommandGroup(after: .newItem) {
-            Button("Copy Tagged Files…") {
+            Button("Copy Keepers…") {
                 copyTaggedFiles = true
             }
             .disabled(copyTaggedFiles == nil || canCopyTaggedFiles != true)

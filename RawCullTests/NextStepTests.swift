@@ -199,4 +199,25 @@ struct NextStepTests {
         #expect(model.burstWorkflow.burstGroupReviewState(groupID: -1) == .none)
         #expect(model.selection.selectedFileID == files[1].id)
     }
+
+    @Test
+    func `P photos are keepers, but unrated, rejected and hidden ones are not`() {
+        let names = ["p.ARW", "two.ARW", "five.ARW", "rejected.ARW", "unrated.ARW", "scored.ARW"]
+        let model = makeRawCullViewModel()
+        model.catalog.selectedSource = ARWSourceCatalog(name: "Keepers", url: catalog)
+        model.catalog.files = names.map { makeGridTestFile($0) }
+        model.catalog.scanning = false
+        let store = model.ratings.cullingModel
+        store.applyRatings(
+            ["p.ARW": 0, "two.ARW": 2, "five.ARW": 5, "rejected.ARW": -1, "gone.ARW": 4], in: catalog,
+        )
+        // A sharpness score makes a record without a rating.
+        store.mergeScoringResults([CullingScoringResult(fileName: "scored.ARW", score: 1, saliencySubject: nil)], in: catalog)
+        model.catalogController.rebuildRatingCache()
+
+        #expect(Set(model.catalogController.extractKeeperFileNames()) == ["p.ARW", "two.ARW", "five.ARW"])
+        #expect(model.nextStepState.keeperCount == 3)
+        // Tagged photos, used as input for AI Review, still need stars.
+        #expect(Set(model.catalogController.extractTaggedfilenames()) == ["two.ARW", "five.ARW"])
+    }
 }
