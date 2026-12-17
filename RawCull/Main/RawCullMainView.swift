@@ -128,8 +128,11 @@ struct RawCullMainView: View {
                 let request = viewModel.burstWorkflow.burstFullReindexRequest
                 viewModel.burstWorkflow.burstFullReindexRequest = nil
                 Task {
+                    let generation = viewModel.burstWorkflow.burstCatalogPreparationGeneration &+ 1
                     await viewModel.burstWorkflow.reindexBurstAnalysis()
+                    // Cancelling starts a new generation; then stay where the user is.
                     guard !Task.isCancelled,
+                          viewModel.burstWorkflow.burstCatalogPreparationGeneration == generation,
                           request == .semanticReview,
                           viewModel.burstWorkflow.hasExistingBurstGroupIndex
                     else { return }

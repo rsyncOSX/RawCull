@@ -120,6 +120,10 @@ extension BurstWorkflowController {
             ratings.cullingModel.updateBurstReviewStates(BurstReviewStateMapping.savedStates(cached), in: catalog)
             guard isCurrentBurstCatalogPreparation(preparationGeneration) else { return }
         }
+        let replaced = await burstAnalysisCoordinator.savedSnapshot(catalog: catalog)
+        guard isCurrentBurstCatalogPreparation(preparationGeneration) else { return }
+        // Set before deleting, so cancelling at any later point can put it back.
+        replacedBurstSnapshot = replaced.map { (catalog, $0) }
         await burstAnalysisCoordinator.deleteCache(catalog: catalog)
         await similarityFeature.hydrateBurstArtifacts(self.catalog.files)
         guard isCurrentBurstCatalogPreparation(preparationGeneration) else { return }
@@ -129,6 +133,45 @@ extension BurstWorkflowController {
             catalog: catalog,
             files: fullCatalogBurstAnalysisFiles,
         )
+        if burstCatalogPreparationGeneration == preparationGeneration {
+            replacedBurstSnapshot = nil
+        }
+    }
+
+    /// Stops finding burst groups. Photos already indexed stay indexed, review
+    /// marks are saved with the ratings, and groups being replaced come back.
+    func cancelBurstPreparation() async {
+        Logger.process.debugMessageOnly("BurstWorkflowController.cancelBurstPreparation()")
+        guard isPreparingBurstCatalog, !isCancellingBurstPreparation else { return }
+        // A new generation stops the running preparation at its next step. The
+        // busy flag stays on until the saved analysis is back.
+        burstCatalogPreparationGeneration &+= 1
+        let generation = burstCatalogPreparationGeneration
+        isCancellingBurstPreparation = true
+        defer {
+            isCancellingBurstPreparation = false
+            if burstCatalogPreparationGeneration == generation {
+                isPreparingBurstCatalog = false
+            }
+        }
+        let replaced = replacedBurstSnapshot
+        replacedBurstSnapshot = nil
+        cancelAndResetBurstAnalysis()
+
+        guard let catalog = catalog.selectedSource?.url else { return }
+        if let replaced, replaced.catalog == catalog {
+            await burstAnalysisCoordinator.save(replaced.snapshot, catalog: catalog)
+        }
+        guard isCurrentCancellation(generation, catalog: catalog) else { return }
+        await host.restoreSavedPhotoAnalysis()
+        guard isCurrentCancellation(generation, catalog: catalog) else { return }
+        await host.handleSortOrderChange()
+        guard replaced != nil, isCurrentCancellation(generation, catalog: catalog) else { return }
+        await restoreExistingFullCatalogBurstAnalysis()
+    }
+
+    private func isCurrentCancellation(_ generation: Int, catalog: URL) -> Bool {
+        burstCatalogPreparationGeneration == generation && self.catalog.selectedSource?.url == catalog
     }
 
     private func isCurrentBurstCatalogPreparation(_ generation: Int) -> Bool {
@@ -329,7 +372,8 @@ extension BurstWorkflowController {
             host.updateRating(for: first, rating: 3)
         }
         if rankedIDs.count > 1,
-           let second = groupFiles.first(where: { $0.id == rankedIDs[1] }) {
+           let second = groupFiles.first(where: { $0.id == rankedIDs[1] })
+        {
             host.updateRating(for: second, rating: 2)
         }
         markDecisionApplied(groupID: groupID)

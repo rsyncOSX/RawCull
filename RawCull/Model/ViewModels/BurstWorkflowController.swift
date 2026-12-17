@@ -12,6 +12,7 @@ protocol BurstWorkflowHost: AnyObject {
     func refreshCullingDerivedState()
     func handleSortOrderChange() async
     func applyBurstSharpnessScoringSideEffects(_ files: [FileItem]) async
+    func restoreSavedPhotoAnalysis() async
 }
 
 /// Owns burst analysis and review: starting, reindexing and regrouping the
@@ -36,7 +37,11 @@ final class BurstWorkflowController {
 
     var burstFullReindexRequest: BurstFullReindexRequest?
     var isPreparingBurstCatalog = false
+    /// Cancelling also brings saved analysis back, which takes a moment.
+    var isCancellingBurstPreparation = false
     @ObservationIgnored var burstCatalogPreparationGeneration = 0
+    /// The burst groups a running re-index replaces, put back if it is cancelled.
+    @ObservationIgnored var replacedBurstSnapshot: (catalog: URL, snapshot: BurstAnalysisCacheSnapshot)?
     @ObservationIgnored var completedBurstAnalysisContext: CompletedBurstAnalysisContext?
     var showsDetailedBurstComparison = false
 

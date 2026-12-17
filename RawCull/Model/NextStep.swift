@@ -18,6 +18,7 @@ struct NextStepState: Equatable {
     var wasAnalyzedBefore = false
     var hasBurstResults = false
     var isPreparing = false
+    var canCancelPreparation = false
     var openBursts = 0
     var deferredBursts = 0
     var completedBursts = 0
@@ -43,7 +44,7 @@ enum NextStep: Equatable {
     case loading
     case chooseAnotherFolder
     case findBursts(photos: Int, savedGroups: Bool, keepers: Int)
-    case preparing
+    case preparing(canCancel: Bool)
     case reviewBursts(open: Int, completed: Int, deferred: Int)
     case decideBurst(number: Int, othersOpen: Int, isDeferred: Bool)
     case nextBurst(open: Int)
@@ -58,7 +59,7 @@ enum NextStep: Equatable {
         guard state.hasCatalog else { return .addCatalog }
         if state.isLoading { return .loading }
         guard state.photoCount > 0 else { return .chooseAnotherFolder }
-        if state.isPreparing { return .preparing }
+        if state.isPreparing { return .preparing(canCancel: state.canCancelPreparation) }
 
         guard state.hasBurstResults else {
             return state.keepersAreCopied && !state.copiedBeforeReviewEnded
@@ -113,6 +114,7 @@ enum NextStep: Equatable {
 enum NextStepAction: Equatable {
     case addCatalog
     case findBursts
+    case cancelPreparation
     case openNextBurst
     case markBurstReviewed
     case saveBurstForLater
@@ -169,9 +171,12 @@ struct NextStepPresentation: Equatable {
                 secondary = Button(title: "Copy \(Self.count(keepers, "Keeper"))…", action: .copyKeepers)
             }
 
-        case .preparing:
+        case let .preparing(canCancel):
             title = "Preparing your photos"
             detail = "You can keep browsing while this runs."
+            if canCancel {
+                secondary = Button(title: "Cancel", action: .cancelPreparation)
+            }
 
         case let .reviewBursts(open, completed, deferred):
             title = "\(Self.count(open, "burst")) left to review"

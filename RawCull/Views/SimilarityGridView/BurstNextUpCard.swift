@@ -9,6 +9,8 @@ struct BurstNextUpCard: View {
     let needsReviewCount: Int
     let controlsAreBusy: Bool
     let catalogPreparation: BurstCatalogPreparationPresentation
+    /// Nil when nothing that can be cancelled is running.
+    let cancelPreparation: (() -> Void)?
     let analyzeBursts: () -> Void
     let openNeedsReview: () -> Void
 
@@ -103,6 +105,11 @@ struct BurstNextUpCard: View {
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .disabled(controlsAreBusy || fileCount == 0 || isFinished)
+
+                if let cancelPreparation {
+                    Button("Cancel", action: cancelPreparation)
+                        .help("Stop finding burst groups. Your ratings and reviewed bursts are kept.")
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

@@ -167,6 +167,17 @@ extension CatalogController {
         )
     }
 
+    /// Loads the scores and similarity data saved for each photo, after a
+    /// cancelled burst preparation cleared them from memory.
+    func restoreSavedPhotoAnalysis() async {
+        Logger.process.debugMessageOnly("CatalogController.restoreSavedPhotoAnalysis()")
+        loadPersistedScoringandSaliency()
+        await similarityFeature.hydrateCatalog(RawCullSimilarityCatalogHydrationRequest(
+            files: catalog.files,
+            catalogIdentity: currentSimilarityCatalogSnapshot.identity,
+        ))
+    }
+
     // MARK: - Scoring settings and cancellation
 
     func extractionNeeded() {

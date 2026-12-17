@@ -249,7 +249,8 @@ final class BurstAnalysisCoordinator {
            let loadedCandidate = await cacheRepository.loadMigrationCandidate(
                catalog: request.catalogIdentity,
            ),
-           BurstAnalysisCache.hasUniqueRestoreKeys(loadedCandidate) {
+           BurstAnalysisCache.hasUniqueRestoreKeys(loadedCandidate)
+        {
             guard isCurrent() else { return nil }
             let remappedCandidate = Self.remap(
                 loadedCandidate,
@@ -339,6 +340,14 @@ final class BurstAnalysisCoordinator {
     /// Review marks in the saved snapshot, whether or not its analysis is still usable.
     func cachedReviewStates(catalog: URL) async -> [BurstReviewStateSnapshot] {
         await cacheRepository.loadMigrationCandidate(catalog: catalog)?.reviewStateSnapshots ?? []
+    }
+
+    /// The saved groups, if this version can write them back unchanged.
+    func savedSnapshot(catalog: URL) async -> BurstAnalysisCacheSnapshot? {
+        guard let snapshot = await cacheRepository.loadMigrationCandidate(catalog: catalog),
+              snapshot.schemaVersion == BurstAnalysisCache.schemaVersion
+        else { return nil }
+        return snapshot
     }
 
     func deleteCache(catalog: URL) async {

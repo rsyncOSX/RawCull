@@ -28,7 +28,7 @@ struct NextStepTests {
         #expect(NextStep.next(for: NextStepState(hasCatalog: false)) == .addCatalog)
         #expect(NextStep.next(for: NextStepState(isLoading: true)) == .loading)
         #expect(NextStep.next(for: NextStepState()) == .chooseAnotherFolder)
-        #expect(NextStep.next(for: NextStepState(photoCount: 9, isPreparing: true)) == .preparing)
+        #expect(NextStep.next(for: NextStepState(photoCount: 9, isPreparing: true)) == .preparing(canCancel: false))
         #expect(NextStep.next(for: NextStepState(photoCount: 9, keeperCount: 2))
             == .findBursts(photos: 9, savedGroups: false, keepers: 2))
         // Culling without burst groups can also finish.

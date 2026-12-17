@@ -17,6 +17,7 @@ extension RawCullViewModel {
         state.wasAnalyzedBefore = ratings.cullingModel.burstReviewStates(in: url) != nil
         state.hasBurstResults = workflow.hasCompletedBurstAnalysis
         state.isPreparing = workflow.isPreparingForReview
+        state.canCancelPreparation = workflow.isPreparingBurstCatalog && !workflow.isCancellingBurstPreparation
         state.openBursts = summary.needsReview
         state.deferredBursts = summary.deferred
         state.completedBursts = summary.completed
@@ -55,6 +56,9 @@ extension RawCullViewModel {
         case .findBursts:
             navigation.selectMainViewMode(.similarityGrid)
             Task { await workflow.restoreOrRequestBurstAnalysis() }
+
+        case .cancelPreparation:
+            Task { await workflow.cancelBurstPreparation() }
 
         case .openNextBurst:
             workflow.openNextOpenBurstGroup()

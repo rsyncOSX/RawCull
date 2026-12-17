@@ -122,9 +122,14 @@ struct BurstGroupsHomeView: View {
             needsReviewCount: summary.needsReview,
             controlsAreBusy: controlsAreBusy,
             catalogPreparation: catalogPreparationPresentation,
+            cancelPreparation: canCancelPreparation ? { Task { await burstWorkflow.cancelBurstPreparation() } } : nil,
             analyzeBursts: analyzeBursts,
             openNeedsReview: { showResults(.needsReview) },
         )
+    }
+
+    private var canCancelPreparation: Bool {
+        burstWorkflow.isPreparingBurstCatalog && !burstWorkflow.isCancellingBurstPreparation
     }
 
     private var reviewDataCard: some View {

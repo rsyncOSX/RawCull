@@ -42,4 +42,8 @@ final class CullingController: ImageReviewRatingActing, BurstWorkflowHost {
     func applyBurstSharpnessScoringSideEffects(_ files: [FileItem]) async {
         await catalogController.applyBurstSharpnessScoringSideEffects(files)
     }
+
+    func restoreSavedPhotoAnalysis() async {
+        await catalogController.restoreSavedPhotoAnalysis()
+    }
 }

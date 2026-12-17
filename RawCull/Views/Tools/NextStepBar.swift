@@ -51,8 +51,9 @@ struct NextStepBar: View {
 
     @ViewBuilder
     private func message(step: NextStep, presentation: NextStepPresentation) -> some View {
-        let preparation = step == .preparing ? self.preparation : nil
-        let title = preparation.flatMap(Self.title) ?? presentation.title
+        let isCancelling = viewModel.burstWorkflow.isCancellingBurstPreparation
+        let preparation = isPreparing(step) && !isCancelling ? self.preparation : nil
+        let title = isCancelling ? "Cancelling" : preparation.flatMap(Self.title) ?? presentation.title
         HStack(spacing: 12) {
             if isCompact {
                 HStack(spacing: 8) {
@@ -72,7 +73,7 @@ struct NextStepBar: View {
             if let preparation {
                 ProgressView(value: preparation.overallCompletionFraction)
                     .frame(width: 120)
-            } else if step == .loading {
+            } else if step == .loading || isCancelling {
                 ProgressView().controlSize(.small)
             }
         }
@@ -84,6 +85,8 @@ struct NextStepBar: View {
                 if let secondary = presentation.secondary {
                     Button(secondary.title) { viewModel.performNextStep(secondary.action) }
                         .buttonStyle(.bordered)
+                        .help(secondary.action == .cancelPreparation
+                            ? "Stop finding burst groups. Your ratings and reviewed bursts are kept." : secondary.title)
                 }
                 if let primary = presentation.primary {
                     Button(primary.title) { viewModel.performNextStep(primary.action) }
@@ -118,6 +121,10 @@ struct NextStepBar: View {
         case .burstGroups: "Finding burst groups"
         case nil: nil
         }
+    }
+
+    private func isPreparing(_ step: NextStep) -> Bool {
+        if case .preparing = step { true } else { false }
     }
 
     private func isFinished(_ step: NextStep) -> Bool {
