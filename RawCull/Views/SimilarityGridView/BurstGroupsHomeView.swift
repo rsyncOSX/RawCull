@@ -53,44 +53,8 @@ struct BurstGroupsHomeView: View {
                             }
                         }
 
-                        Text("Your queue")
-                            .font(.headline)
-                            .padding(.horizontal, 4)
-
-                        queueCards
-
-                        if let burstBatch {
-                            BurstBatchAssessmentCard(
-                                batch: burstBatch,
-                                disabledReason: batchDisabledReason(burstBatch),
-                                hasResults: !(assessmentNavigation?.sessionEntries.isEmpty ?? true),
-                                ownsLastRun: burstBatch.runContext.map {
-                                    isCurrent(catalog: $0.catalog, generation: $0.generation)
-                                } ?? false,
-                                closestCallCount: resultsAreAvailable ? BurstBatchAssessment.closestCallCount(
-                                    groups: burstWorkflow.burstGroupsInActiveCatalogScope,
-                                    results: burstWorkflow.burstAnalysisResults,
-                                ) : 0,
-                                start: startBatchAssessment,
-                                resume: resumeBatchAssessment,
-                                viewResults: viewBatchResults,
-                            )
-                        }
-
-                        if let softFrameCheck {
-                            let bursts = softFrameBursts
-                            SoftFrameBatchCard(
-                                check: softFrameCheck,
-                                bursts: bursts,
-                                disabledReason: softFrameDisabledReason(softFrameCheck),
-                                ownsLastRun: softFrameCheck.batch.map {
-                                    isCurrent(catalog: $0.catalog, generation: $0.generation)
-                                } ?? false,
-                                start: { startSoftFrameCheck($0, bursts: bursts) },
-                            )
-                            .task(id: softFrameRestoreID(softFrameCheck)) {
-                                await softFrameCheck.restore(softFrameCandidates.flatMap(\.files))
-                            }
+                        if let burstBatch, let softFrameCheck {
+                            burstChecksPanel(burstBatch, softFrameCheck)
                         }
 
                         Text("Recent groups")
@@ -142,36 +106,6 @@ struct BurstGroupsHomeView: View {
                     .stroke(.separator.opacity(0.65), lineWidth: 1)
             }
             .accessibilityElement(children: .contain)
-    }
-
-    private var queueCards: some View {
-        HStack(spacing: 16) {
-            BurstQueueActionCard(
-                title: "Needs review",
-                detail: "Open bursts that need your decision.",
-                count: summary.needsReview,
-                color: .red,
-                systemImage: "exclamationmark.triangle",
-                action: { showResults(.needsReview) },
-            )
-            BurstQueueActionCard(
-                title: "Saved for later",
-                detail: "Bursts you’ve deferred for later.",
-                count: summary.deferred,
-                color: .orange,
-                systemImage: "bookmark",
-                action: { showResults(.deferred) },
-            )
-            BurstQueueActionCard(
-                title: "Completed",
-                detail: "Bursts you’ve finished reviewing.",
-                count: completedCount,
-                color: .green,
-                systemImage: "checkmark.circle",
-                action: { showResults(.reviewed) },
-            )
-        }
-        .disabled(!resultsAreAvailable)
     }
 
     private var burstDataStatus: some View {
@@ -295,29 +229,85 @@ struct BurstGroupsHomeView: View {
             .map { $0 }
     }
 
-    /// Start is enabled only when every burst list is ready and no other heavy work runs.
-    private func batchDisabledReason(_ batch: BurstBatchAssessment) -> String? {
-        if let reason = batch.unavailableReason {
-            return reason
+    // MARK: Burst checks
+
+    private func burstChecksPanel(_ batch: BurstBatchAssessment, _ check: SoftFrameCheck) -> some View {
+        let candidates = softFrameCandidates
+        let reviewed = reviewedGroupIDs
+        let open = candidates.filter { !reviewed.contains($0.groupID) }
+        let groups = burstWorkflow.burstGroupsInActiveCatalogScope
+        let results = burstWorkflow.burstAnalysisResults
+        let ownsAssessment = batch.runContext.map { isCurrent(catalog: $0.catalog, generation: $0.generation) } ?? false
+        func aiPhotos(_ scope: BurstBatchAssessment.Scope) -> Int {
+            resultsAreAvailable ? BurstBatchAssessment.photoCount(
+                groups: groups, results: results, scope: scope, isReviewed: reviewed.contains,
+            ) : 0
         }
+        return BurstChecksPanel(
+            batch: batch, check: check, bursts: softFrameBursts(candidates),
+            input: BurstChecks.Input(
+                photoCount: catalogController.activeCatalogFiles.count,
+                scoredPhotos: catalogController.activeCatalogFiles.count { sharpnessModel.scores[$0.id] != nil },
+                isScoring: sharpnessModel.isScoring || sharpnessModel.isCalibratingSharpnessScoring,
+                scoringIncludesSoftFrames: sharpnessModel.scoresInsideOutline,
+                scoresIncludeSoftFrames: sharpnessModel.currentScoresUseOutline,
+                resultsAreAvailable: resultsAreAvailable,
+                burstCount: candidates.count,
+                softCheckedBursts: candidates.count { isSoftChecked($0.files) },
+                aiAssessedBursts: ownsAssessment ? assessmentNavigation?.sessionEntries.count ?? 0 : 0,
+            ),
+            openBursts: open.count,
+            openCloseCalls: open.count { $0.closeCallConfidence != nil },
+            aiPhotos: aiPhotos(.all), aiPhotosInCloseCalls: aiPhotos(.closestCalls),
+            disabledReason: checksDisabledReason(batch, check),
+            hasResults: !(assessmentNavigation?.sessionEntries.isEmpty ?? true),
+            ownsAssessment: ownsAssessment,
+            ownsSoftCheck: check.batch.map { isCurrent(catalog: $0.catalog, generation: $0.generation) } ?? false,
+            startAssessment: startBatchAssessment,
+            resumeAssessment: resumeBatchAssessment,
+            startSoftCheck: startSoftFrameCheck,
+            viewResults: viewBatchResults,
+        )
+        .task(id: softFrameRestoreID(check)) {
+            await check.restore(softFrameCandidates.flatMap(\.files))
+        }
+    }
+
+    /// Why no check can start now, or nil.
+    private func checksDisabledReason(_ batch: BurstBatchAssessment, _ check: SoftFrameCheck) -> String? {
         if !resultsAreAvailable {
             return String(localized: "Available when the burst lists are ready.")
         }
         if controlsAreBusy {
             return String(localized: "Available when catalog preparation finishes.")
         }
-        if batch.isBlockedByOtherAIWork {
+        if check.isRunning || batch.isRunning || check.isBlockedByOtherAIWork {
             return String(localized: "Another AI task is running.")
         }
         if catalog.selectedSource == nil || burstGroupCount == 0 {
-            return String(localized: "No bursts to assess.")
+            return String(localized: "No bursts to check.")
         }
         return nil
     }
 
-    private func startBatchAssessment(_ scope: BurstBatchAssessment.Scope) {
-        guard let burstBatch, let assessmentNavigation, let source = catalog.selectedSource,
-              batchDisabledReason(burstBatch) == nil else { return }
+    /// Bursts the photographer is done with. A deferred burst still waits for a decision.
+    private var reviewedGroupIDs: Set<Int> {
+        let groups = burstWorkflow.burstGroupsInActiveCatalogScope
+        return Set(groups.map(\.id).filter { groupID in
+            switch burstWorkflow.burstReviewSession.reviewState(groupID: groupID, scopedGroups: groups) {
+            case .reviewed, .decisionApplied, .manualWinnerOverride: true
+            case .none, .algorithmReviewed, .needsReview, .deferred: false
+            }
+        })
+    }
+
+    private func isSoftChecked(_ burst: [FileItem]) -> Bool {
+        BurstSoftFrames(burst: burst, check: softFrameCheck, sharpness: sharpnessModel).isChecked
+    }
+
+    private func startBatchAssessment(_ scope: BurstBatchAssessment.Scope, includesSoftFrames: Bool) {
+        guard let burstBatch, let softFrameCheck, let assessmentNavigation, let source = catalog.selectedSource,
+              checksDisabledReason(burstBatch, softFrameCheck) == nil else { return }
         Logger.process.debugMessageOnly("BurstGroupsHomeView.startBatchAssessment(\(scope))")
         let generation = burstWorkflow.burstAnalysisGeneration
         let plan = BurstBatchAssessment.makePlan(
@@ -326,9 +316,11 @@ struct BurstGroupsHomeView: View {
             results: burstWorkflow.burstAnalysisResults,
             files: catalogController.activeCatalogFiles,
             scope: scope,
+            isReviewed: reviewedGroupIDs.contains,
         )
-        // The plan's open bursts get the soft-frame check first, in the plan's order.
-        let openBursts = Dictionary(softFrameBursts.open.map { ($0.groupID, $0.files) }, uniquingKeysWith: { first, _ in first })
+        // The plan's bursts get the soft-frame check first, in the plan's order.
+        let unchecked = includesSoftFrames ? softFrameBursts(softFrameCandidates).open : []
+        let openBursts = Dictionary(unchecked.map { ($0.groupID, $0.files) }, uniquingKeysWith: { first, _ in first })
         let softCheckBursts = plan.items.compactMap { openBursts[$0.groupID] }
         let workflow = burstWorkflow
         let catalog = catalog
@@ -339,8 +331,8 @@ struct BurstGroupsHomeView: View {
     }
 
     private func resumeBatchAssessment() {
-        guard let burstBatch, let assessmentNavigation, let plan = burstBatch.resumablePlan,
-              batchDisabledReason(burstBatch) == nil else { return }
+        guard let burstBatch, let softFrameCheck, let assessmentNavigation, let plan = burstBatch.resumablePlan,
+              checksDisabledReason(burstBatch, softFrameCheck) == nil else { return }
         Logger.process.debugMessageOnly("BurstGroupsHomeView.resumeBatchAssessment(\(burstBatch.remainingBursts) left)")
         let workflow = burstWorkflow
         let catalog = catalog
@@ -376,20 +368,8 @@ struct BurstGroupsHomeView: View {
         )
     }
 
-    private var softFrameBursts: SoftFrameBatchBursts {
-        let groups = burstWorkflow.burstGroupsInActiveCatalogScope
-        return SoftFrameBatchBursts(
-            candidates: softFrameCandidates,
-            isReviewed: { groupID in
-                switch burstWorkflow.burstReviewSession.reviewState(groupID: groupID, scopedGroups: groups) {
-                case .reviewed, .decisionApplied, .manualWinnerOverride: true
-
-                // A deferred burst still waits for a decision.
-                case .none, .algorithmReviewed, .needsReview, .deferred: false
-                }
-            },
-            isChecked: { BurstSoftFrames(burst: $0, check: softFrameCheck, sharpness: sharpnessModel).isChecked },
-        )
+    private func softFrameBursts(_ candidates: [SoftFrameBatchBursts.Candidate]) -> SoftFrameBatchBursts {
+        SoftFrameBatchBursts(candidates: candidates, isReviewed: reviewedGroupIDs.contains, isChecked: isSoftChecked)
     }
 
     private func isCurrent(catalog runCatalog: URL, generation: Int) -> Bool {
@@ -397,35 +377,16 @@ struct BurstGroupsHomeView: View {
             && catalog.selectedSource?.url.standardizedFileURL == runCatalog.standardizedFileURL
     }
 
-    private func softFrameDisabledReason(_ check: SoftFrameCheck) -> String? {
-        if check.isModelMissing {
-            return String(localized: "Needs the SAM 3 model. Install it on the AI tab in Settings.")
-        }
-        if !resultsAreAvailable {
-            return String(localized: "Available when the burst lists are ready.")
-        }
-        if controlsAreBusy {
-            return String(localized: "Available when catalog preparation finishes.")
-        }
-        if check.isRunning || check.isBlockedByOtherAIWork {
-            return String(localized: "Another AI task is running.")
-        }
-        if catalog.selectedSource == nil || burstGroupCount == 0 {
-            return String(localized: "No bursts to check.")
-        }
-        return nil
-    }
-
-    private func startSoftFrameCheck(_ scope: SoftFrameBatchScope, bursts: SoftFrameBatchBursts) {
-        guard let softFrameCheck, let source = catalog.selectedSource,
-              softFrameDisabledReason(softFrameCheck) == nil else { return }
+    private func startSoftFrameCheck(_ scope: SoftFrameBatchScope) {
+        guard let softFrameCheck, let burstBatch, let source = catalog.selectedSource,
+              checksDisabledReason(burstBatch, softFrameCheck) == nil else { return }
         Logger.process.debugMessageOnly("BurstGroupsHomeView.startSoftFrameCheck(\(scope))")
         let batch = SoftFrameCheck.Batch(
             scope: scope, catalog: source.url, generation: burstWorkflow.burstAnalysisGeneration,
         )
         let workflow = burstWorkflow
         let catalog = catalog
-        softFrameCheck.start(bursts[scope], batch: batch, isBusy: controlsAreBusy) {
+        softFrameCheck.start(softFrameBursts(softFrameCandidates)[scope], batch: batch, isBusy: controlsAreBusy) {
             workflow.burstAnalysisGeneration == batch.generation && workflow.hasCompletedBurstAnalysis
                 && catalog.selectedSource?.url.standardizedFileURL == batch.catalog.standardizedFileURL
         }

@@ -63,6 +63,8 @@ final class SoftFrameCheck {
     /// True while an AI assessment runs the check for its bursts. That run owns the lease,
     /// and only it can stop the check.
     private(set) var runsInsideAssessment = false
+    /// When the last run of its own started; a run inside an AI assessment doesn't count.
+    private(set) var lastOwnStart: ContinuousClock.Instant?
     /// The bursts of the current or last run.
     private var runBursts: [[FileItem]] = []
     private var runPhotoIDs: Set<FileItem.ID> = []
@@ -132,6 +134,50 @@ final class SoftFrameCheck {
         bursts.joined().count { results[$0.id]?.measurement == nil }
     }
 
+    // MARK: Text
+
+    /// The line the Burst checks panel shows about a run over many bursts.
+    var statusText: String {
+        switch phase {
+        case .idle:
+            return ""
+
+        case .preparing:
+            return String(localized: "Loading SAM 3…")
+
+        case .running:
+            return String(localized: "Checking burst \(min(completedBursts + 1, totalBursts)) of \(totalBursts)")
+
+        case .cancelling:
+            return String(localized: "Cancelling after the current frame…")
+
+        case .finished:
+            let soft = possiblySoftCounts
+            return Self.completionMessage(bursts: totalBursts, softFrames: soft.frames, softBursts: soft.bursts)
+
+        case .cancelled:
+            return String(localized: "Cancelled after \(completedBursts) of \(totalBursts) bursts. Measured frames are kept.")
+
+        case let .failed(message):
+            return message
+        }
+    }
+
+    /// Says what was checked, what was found and where to see it.
+    static func completionMessage(bursts: Int, softFrames: Int, softBursts: Int) -> String {
+        let checked = bursts == 1
+            ? String(localized: "Check completed for 1 burst.")
+            : String(localized: "Check completed for \(bursts) bursts.")
+        guard softFrames > 0 else {
+            return checked + " " + String(localized: "No possibly soft frames were found.")
+        }
+        let frames = softFrames == 1 ? String(localized: "1 frame") : String(localized: "\(softFrames) frames")
+        let found = softBursts == 1
+            ? String(localized: "\(frames) in 1 burst may be soft.")
+            : String(localized: "\(frames) in \(softBursts) bursts may be soft.")
+        return [checked, found, String(localized: "Open a burst to see the marked frames.")].joined(separator: " ")
+    }
+
     // MARK: Results
 
     /// True when every frame was measured or found unreadable, so frames can be compared.
@@ -189,6 +235,7 @@ final class SoftFrameCheck {
         let files = bursts.flatMap(\.self)
         guard !files.isEmpty else { return }
         self.batch = batch
+        lastOwnStart = .now
         runBursts = bursts
         runPhotoIDs = Set(files.map(\.id))
         guard !access.isUnavailable() else {
@@ -236,6 +283,7 @@ final class SoftFrameCheck {
         let files = bursts.flatMap(\.self)
         guard !files.isEmpty else { return .finished }
         self.batch = batch
+        lastOwnStart = nil
         runBursts = bursts
         runPhotoIDs = Set(files.map(\.id))
         guard !access.isUnavailable() else {

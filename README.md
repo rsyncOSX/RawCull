@@ -31,7 +31,7 @@ See [Test](#test) for the commands and the full breakdown.
 | 🔍 | **Close-ups** | Compare magnified crops across selected burst frames using recorded autofocus points, detected faces, or manually selected regions. |
 | 🔎 | **Search by meaning** | Find photos with natural-language queries using local CLIP embeddings. |
 | 🖼️ | **Review** | Ask what is wrong with a photo. Focus check measures subject sharpness with SAM 3 masks; Describe gives a Qwen assessment; Full adds per-object crops and a written report. Tag, rate and mark reviewed from the result. |
-| 🤖 | **Burst AI assessment** | Run a local Qwen assessment of the recommended and alternate frame in every burst, with progress and cancel. Results open in the AI Assessment view. |
+| 🤖 | **Burst checks** | See which checks your bursts have had, and run the rest with one button: soft frames with SAM 3, and AI comments from a local Qwen model on the best two frames of each burst. Results open in the AI Assessment view. |
 | ⭐️ | **A complete culling flow** | Tag, reject, rate, filter, compare, and persist your decisions. |
 | 📦 | **Flexible export** | Export JPEG previews or copy selected RAW files with live rsync progress. |
 | 🏷️ | **XMP ratings** | Exchange star ratings with other apps through XMP sidecar files, with a preview and conflict choices. |
@@ -120,6 +120,11 @@ are marked **Possibly soft**; that is a hint to look, and nothing is rejected. W
 outline a photo is measured around the focus point, or over most of the frame. If SAM 3 is
 missing or fails, the whole run uses the standard score and says so. Press **Re-score** after
 changing the setting; the two kinds of score are never mixed.
+
+With Subject Outline off, turn on **Soft frames** under **Burst checks** in Burst Groups to
+mark possibly soft frames without scoring again. **Burst checks** tags each check as included
+in scoring, waiting to run, running or done. Choose all bursts or only the close calls;
+bursts you have reviewed are skipped, and ratings never change.
 
 A burst with a featureless subject area (fog, plain sky) has no measurable focus and its
 frames score 0. The histogram in the info panel describes exposure only and plays no

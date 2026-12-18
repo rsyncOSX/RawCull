@@ -64,12 +64,23 @@ struct BurstBatchAssessmentTests {
         #expect(closest.scope == .closestCalls)
         #expect(closest.items.map(\.groupID) == [3, 5, 2])
         #expect(closest.items.allSatisfy { $0.targets.count == 2 })
-        #expect(BurstBatchAssessment.closestCallCount(groups: groups, results: results) == 3)
+        func photos(_ scope: BurstBatchAssessment.Scope, reviewed: Set<Int> = []) -> Int {
+            BurstBatchAssessment.photoCount(groups: groups, results: results, scope: scope) { reviewed.contains($0) }
+        }
+        #expect(photos(.closestCalls) == 6)
+        #expect(photos(.all) == 9, "One burst has the same frame as both picks")
+        #expect(photos(.all, reviewed: [1]) == 7)
 
         let all = BurstBatchAssessment.makePlan(
             catalog: catalog, catalogName: "Test", generation: 1, groups: groups, results: results, files: files,
         )
         #expect(all.items.map(\.groupID) == [1, 2, 3, 4, 5])
+
+        let open = BurstBatchAssessment.makePlan(
+            catalog: catalog, catalogName: "Test", generation: 1, groups: groups, results: results, files: files,
+            isReviewed: { $0 == 3 },
+        )
+        #expect(open.items.map(\.groupID) == [1, 2, 4, 5], "Reviewed bursts are skipped")
     }
 
     @Test func `the completion message counts and says where the findings are`() {

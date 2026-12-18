@@ -7,8 +7,9 @@
 //  Scripts/AssessBursts.py. The closest-calls scope assesses only bursts
 //  whose two top frames are hard to choose between. Results are session-only
 //  `AIAssessmentEntry` values shown in the existing AI Assessment workspace.
-//  Before Qwen runs, the open bursts of the plan get the soft-frame check, so
-//  the assessment's Sharpest mark and the possibly soft frames agree.
+//  When the photographer also chose Soft frames, the open bursts of the plan get
+//  that check before Qwen runs, so the assessment's Sharpest mark and the
+//  possibly soft frames agree.
 //
 
 import CoreGraphics
@@ -82,6 +83,8 @@ final class BurstBatchAssessment {
     private(set) var scope: Scope = .all
     /// The catalog and burst analysis the current or last run was started for.
     private(set) var runContext: (catalog: URL, generation: Int)?
+    /// When the last run was started or continued.
+    private(set) var lastStart: ContinuousClock.Instant?
     /// The plan of a cancelled or interrupted run that can be continued.
     private(set) var resumablePlan: Plan?
     /// Bursts of `resumablePlan` already assessed, or tried and failed.
@@ -212,27 +215,32 @@ final class BurstBatchAssessment {
         return recommended != alternate
     }
 
-    /// Upper bound on the bursts a closest-calls run assesses; files that
-    /// left the catalog are dropped only when the plan is made.
-    nonisolated static func closestCallCount(groups: [BurstGroup], results: [Int: BurstAnalysisResult]) -> Int {
-        groups.count { group in
-            guard group.id != -1, group.fileIDs.count > 1, let result = results[group.id] else { return false }
-            return isClosestCall(result)
+    /// Upper bound on the photos a run assesses; files that left the catalog are dropped
+    /// only when the plan is made.
+    nonisolated static func photoCount(
+        groups: [BurstGroup], results: [Int: BurstAnalysisResult], scope: Scope, isReviewed: (Int) -> Bool,
+    ) -> Int {
+        groups.reduce(0) { count, group in
+            guard group.id != -1, group.fileIDs.count > 1, let result = results[group.id],
+                  scope == .all || isClosestCall(result), !isReviewed(group.id) else { return count }
+            return count + Set([result.recommendedFileID, result.secondBestFileID].compactMap(\.self)).count
         }
     }
 
     /// Bursts with at least two frames and a ranked recommendation, in group
-    /// order; for `.closestCalls`, only the close calls, low confidence first.
+    /// order; for `.closestCalls`, only the close calls, low confidence first. Reviewed
+    /// bursts are left out, because the photographer is done with them.
     static func makePlan(
         catalog: URL, catalogName: String, generation: Int, groups: [BurstGroup],
         results: [Int: BurstAnalysisResult], files: [FileItem], scope: Scope = .all,
+        isReviewed: (Int) -> Bool = { _ in false },
     ) -> Plan {
         let root = catalog.standardizedFileURL.pathComponents
         let filesByID = Dictionary(files.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let items = groups.sorted { $0.id < $1.id }.compactMap { group -> Item? in
             guard group.id != -1, group.fileIDs.count > 1, let result = results[group.id],
                   Set(result.fileIDs) == Set(group.fileIDs),
-                  scope == .all || isClosestCall(result) else { return nil }
+                  scope == .all || isClosestCall(result), !isReviewed(group.id) else { return nil }
             var ranks: [UUID: Int] = [:]
             for (index, candidate) in result.candidates.enumerated() where ranks[candidate.fileID] == nil {
                 ranks[candidate.fileID] = index + 1
@@ -281,6 +289,7 @@ final class BurstBatchAssessment {
     ) {
         guard !isRunning else { return }
         runContext = (plan.catalog, plan.generation)
+        lastStart = .now
         guard let qwen, unavailableReason == nil else {
             phase = .failed(unavailableReason ?? String(localized: "The Qwen assessment model is unavailable."))
             return
@@ -310,6 +319,7 @@ final class BurstBatchAssessment {
     /// bursts are unchanged since `resumablePlan` was made.
     func resume(navigation: AIAssessmentNavigation, isStillCurrent: @escaping @MainActor () -> Bool) {
         guard canResume, let plan = resumablePlan else { return }
+        lastStart = .now
         guard let qwen, unavailableReason == nil else {
             phase = .failed(unavailableReason ?? String(localized: "The Qwen assessment model is unavailable."))
             return

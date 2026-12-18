@@ -485,15 +485,15 @@ struct SoftFrameCheckTests {
     }
 
     @Test func `the time estimate is rounded up to minutes`() {
-        #expect(SoftFrameBatchCard.duration(seconds: 59) == SoftFrameBatchCard.duration(seconds: 1))
-        #expect(SoftFrameBatchCard.duration(seconds: 61).contains("2"))
-        #expect(SoftFrameBatchCard.duration(seconds: 60) != SoftFrameBatchCard.duration(seconds: 61))
+        #expect(ScoringTime.text(seconds: 59) == ScoringTime.text(seconds: 1))
+        #expect(ScoringTime.text(seconds: 61).contains("2"))
+        #expect(ScoringTime.text(seconds: 60) != ScoringTime.text(seconds: 61))
     }
 
     @Test func `the completion message counts and says where to look`() {
-        let found = SoftFrameBatchCard.completionMessage(bursts: 2, softFrames: 17, softBursts: 1)
+        let found = SoftFrameCheck.completionMessage(bursts: 2, softFrames: 17, softBursts: 1)
         #expect(found == "Check completed for 2 bursts. 17 frames in 1 burst may be soft. Open a burst to see the marked frames.")
-        let none = SoftFrameBatchCard.completionMessage(bursts: 1, softFrames: 0, softBursts: 0)
+        let none = SoftFrameCheck.completionMessage(bursts: 1, softFrames: 0, softBursts: 0)
         #expect(none == "Check completed for 1 burst. No possibly soft frames were found.")
     }
 

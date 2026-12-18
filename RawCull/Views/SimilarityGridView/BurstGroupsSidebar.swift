@@ -29,6 +29,9 @@ struct BurstGroupsSidebar: View {
                 BurstSidebarRow(title: "Needs review", count: summary.needsReview, countColor: .orange, systemImage: "exclamationmark.triangle") {
                     showResults(.needsReview)
                 }
+                BurstSidebarRow(title: "Saved for later", count: summary.deferred, countColor: .orange, systemImage: "bookmark") {
+                    showResults(.deferred)
+                }
                 BurstSidebarRow(title: "Completed", count: summary.completed, countColor: .green, systemImage: "checkmark.circle") {
                     showResults(.reviewed)
                 }
