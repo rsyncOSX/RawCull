@@ -80,7 +80,7 @@ struct BurstChecksPanel: View {
                 .stroke(.separator.opacity(0.65), lineWidth: 1)
         }
         .accessibilityElement(children: .contain)
-        .confirmationDialog("Delete all present AI comments and run again?", isPresented: $confirmsClearing) {
+        .confirmationDialog("Delete all AI comments for this catalog and run again?", isPresented: $confirmsClearing) {
             Button("Delete and Run Again", role: .destructive) { run(self.checks) }
             Button("Cancel", role: .cancel) {}
         } message: {
@@ -126,7 +126,13 @@ struct BurstChecksPanel: View {
     /// A finished run shows its results until the user asks for more checks.
     private var isFinished: Bool {
         guard !choosesMoreChecks, !batch.isRunning, !isSoftCheckRunning else { return false }
-        return lastRunWasSoftCheck ? check.phase == .finished : ownsAssessment && batch.phase == .finished
+        if lastRunWasSoftCheck { return check.phase == .finished }
+        return showsSavedComments || (ownsAssessment && batch.phase == .finished)
+    }
+
+    /// True when the comments are from before this launch or this burst list, and no run followed.
+    private var showsSavedComments: Bool {
+        input.aiAssessedBursts > 0 && !lastRunWasSoftCheck && (!ownsAssessment || batch.phase == .idle)
     }
 
     /// True when the soft-frame check ran on its own after any assessment.
@@ -339,7 +345,9 @@ struct BurstChecksPanel: View {
                 .monospacedDigit()
                 .font(.callout)
                 .foregroundStyle(.secondary)
-                Text("If you cancel, finished bursts are kept and you can continue later.")
+                Text(soft
+                    ? "If you cancel, finished bursts are kept and you can continue later."
+                    : "If you cancel, finished bursts are kept. You can continue until you quit RawCull.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -366,6 +374,11 @@ struct BurstChecksPanel: View {
             case .failed: status(check.statusText, "exclamationmark.triangle.fill", .orange)
             default: status(check.statusText, "stop.circle", .secondary)
             }
+        } else if showsSavedComments {
+            status(
+                String(localized: "Saved AI comments for \(input.aiAssessedBursts) of \(input.burstCount) bursts."),
+                "checkmark.circle.fill", .green,
+            )
         } else if ownsAssessment, batch.phase != .idle {
             switch batch.phase {
             case .finished: status(batch.statusText, "checkmark.circle.fill", .green)

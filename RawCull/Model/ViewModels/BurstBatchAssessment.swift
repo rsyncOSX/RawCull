@@ -5,8 +5,8 @@
 //  Runs the local Qwen photo assessment on the recommended and alternate
 //  frames of every burst in the open catalog — the in-app counterpart of
 //  Scripts/AssessBursts.py. The closest-calls scope assesses only bursts
-//  whose two top frames are hard to choose between. Results are session-only
-//  `AIAssessmentEntry` values shown in the existing AI Assessment workspace.
+//  whose two top frames are hard to choose between. Results are `AIAssessmentEntry`
+//  values, saved per catalog and shown in the existing AI Assessment workspace.
 //  When the photographer also chose Soft frames, the open bursts of the plan get
 //  that check before Qwen runs, so the assessment's Sharpest mark and the
 //  possibly soft frames agree.
@@ -332,7 +332,7 @@ final class BurstBatchAssessment {
         totalBursts = plan.items.count
         assessedPhotos = 0
         failedPhotos = 0
-        navigation.clearSessionEntries()
+        navigation.clearSessionEntries(for: plan.catalog)
         launch(plan, qwen: qwen, navigation: navigation, isStillCurrent: isStillCurrent)
     }
 
@@ -362,6 +362,20 @@ final class BurstBatchAssessment {
         resumablePlan = nil
         finishedGroupIDs = []
         softCheckBursts = []
+    }
+
+    /// Forgets the last run completely, because its comments are deleted.
+    func forgetLastRun() {
+        guard !isRunning else { return }
+        discardResumableRun()
+        runContext = nil
+        lastStart = nil
+        softCheckNote = nil
+        completedBursts = 0
+        totalBursts = 0
+        assessedPhotos = 0
+        failedPhotos = 0
+        phase = .idle
     }
 
     private var leaseRunID: UUID?

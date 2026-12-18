@@ -4,8 +4,8 @@ import OSLog
 import RawCullCore
 import SwiftUI
 
-nonisolated struct AIAssessmentEntry: Identifiable, Equatable, Sendable {
-    struct Frame: Identifiable, Equatable, Sendable {
+nonisolated struct AIAssessmentEntry: Identifiable, Codable, Equatable, Sendable {
+    struct Frame: Identifiable, Codable, Equatable, Sendable {
         let id: String
         let source: FollowUpSourceSnapshot.Photo
         let rank: Int?
@@ -25,8 +25,8 @@ nonisolated struct AIAssessmentEntry: Identifiable, Equatable, Sendable {
     let frames: [Frame]
     let recommendation: String?
     let alternate: String?
-    /// Set for results from an in-app burst assessment run. They live only in
-    /// memory, so they are not read from or checked against the MCP store.
+    /// Set for results from an in-app burst assessment run. `AICommentStore` saves
+    /// them, so they are not read from or checked against the MCP store.
     var sessionCatalog: URL?
 
     var id: UUID {
@@ -158,14 +158,86 @@ final class AIAssessmentNavigation {
     }
 
     private(set) var storedEntries: [AIAssessmentEntry] = []
+    /// Results of in-app runs for the open catalog, saved ones included.
     private(set) var sessionEntries: [AIAssessmentEntry] = []
     private(set) var loadFailed = false
 
-    func appendSessionEntry(_ entry: AIAssessmentEntry) {
-        sessionEntries.append(entry)
+    /// Nil keeps in-app results in memory only.
+    @ObservationIgnored private let store: AICommentStore?
+    @ObservationIgnored private var openCatalog: URL?
+    /// Changes when a load that is still running must not replace `sessionEntries`.
+    @ObservationIgnored private var loadID = UUID()
+    /// The last save. Saves and loads wait for it, so they happen in order.
+    @ObservationIgnored private var pendingSave: Task<Void, Never>?
+
+    init(store: AICommentStore? = nil) {
+        self.store = store
     }
 
-    func clearSessionEntries() {
+    /// Shows the saved results of the catalog that was opened instead of the previous one's.
+    func openCatalog(_ catalog: URL?) async {
+        guard let store, catalog?.standardizedFileURL != openCatalog?.standardizedFileURL else { return }
+        openCatalog = catalog
+        removeSessionEntries()
+        let id = UUID()
+        loadID = id
+        guard let catalog else { return }
+        await finishSaving()
+        let saved = await store.load(for: catalog)
+        if loadID == id {
+            sessionEntries = saved
+        }
+    }
+
+    func appendSessionEntry(_ entry: AIAssessmentEntry) {
+        if let openCatalog, let catalog = entry.sessionCatalog,
+           catalog.standardizedFileURL != openCatalog.standardizedFileURL {
+            // Another catalog was opened while this burst was assessed.
+            save(for: catalog) { saved in saved + [entry] }
+            return
+        }
+        sessionEntries.append(entry)
+        if let catalog = entry.sessionCatalog {
+            let entries = sessionEntries
+            save(for: catalog) { _ in entries }
+        }
+    }
+
+    /// Deletes the in-app results of `catalog`, saved ones included, before a new run.
+    func clearSessionEntries(for catalog: URL) {
+        loadID = UUID()
+        removeSessionEntries()
+        save(for: catalog) { _ in [] }
+    }
+
+    /// Deletes the in-app results of every catalog, in memory and on disk.
+    func clearAllSessionEntries() async throws {
+        loadID = UUID()
+        removeSessionEntries()
+        await finishSaving()
+        try await store?.clear()
+    }
+
+    /// Size of the saved in-app results on disk.
+    func savedResultsSize() async -> Int {
+        await store?.usage() ?? 0
+    }
+
+    /// Waits until every result is on disk.
+    func finishSaving() async {
+        await pendingSave?.value
+    }
+
+    private func save(for catalog: URL, _ change: @escaping @Sendable ([AIAssessmentEntry]) -> [AIAssessmentEntry]) {
+        guard let store else { return }
+        let previous = pendingSave
+        pendingSave = Task {
+            await previous?.value
+            await store.save(change(store.load(for: catalog)), for: catalog)
+        }
+    }
+
+    private func removeSessionEntries() {
         if let presentedID, sessionEntries.contains(where: { $0.id == presentedID }) {
             self.presentedID = nil
         }

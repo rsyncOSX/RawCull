@@ -13,6 +13,13 @@ struct CacheSettingsTab: View {
     @Environment(CatalogWorkspace.self) private var catalog
     @Environment(CullingController.self) private var culling
     @Environment(RatingsModel.self) private var ratings
+    @Environment(CatalogController.self) private var catalogController
+    @Environment(BurstWorkflowController.self) private var burstWorkflow
+    @Environment(SharpnessScoringModel.self) private var sharpnessModel
+    @Environment(RawCullSimilarityFeature.self) private var similarityFeature
+    @Environment(AIAssessmentNavigation.self) private var assessmentNavigation: AIAssessmentNavigation?
+    @Environment(BurstBatchAssessment.self) private var burstBatch: BurstBatchAssessment?
+    @Environment(SoftFrameCheck.self) private var softFrameCheck: SoftFrameCheck?
     @State private var savedFilesSize = 0
     @State private var showDeleteSavedFiles = false
     @State private var isDeletingSavedFiles = false
@@ -26,6 +33,8 @@ struct CacheSettingsTab: View {
     @State private var currentFullSizeJPGCacheSize = 0
     @State private var currentSimilarityArtifactCacheSize = 0
     @State private var currentBurstAnalysisCacheSize = 0
+    @State private var photoAnalysisCacheSize = 0
+    @State private var aiCommentsSize = 0
     @State private var currentGridCacheSize = 0
     @State private var currentPreviewCacheSize = 0
     @State private var isLoadingDiskCaches = false
@@ -40,7 +49,7 @@ struct CacheSettingsTab: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("All Cache Data")
                                 .font(.headline)
-                            Text("Delete memory caches, disk caches and saved Combined Reviews.")
+                            Text("Delete memory caches, disk caches, AI comments and saved Combined Reviews.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -55,7 +64,8 @@ struct CacheSettingsTab: View {
                         Button("Delete Cache", role: .destructive) {
                             showPurgeConfirmation = true
                         }
-                        .disabled(isLoadingDiskCaches || isPurging || combinedReviewFeature.lease.isHeld)
+                        .disabled(isLoadingDiskCaches || isPurging || isAnalyzing)
+                        .help(isAnalyzing ? "Available when the running analysis finishes." : "")
                     }
                 }
 
@@ -69,6 +79,8 @@ struct CacheSettingsTab: View {
                         cacheRow("Full-size JPG Cache", size: currentFullSizeJPGCacheSize)
                         cacheRow("Similarity Artifact Cache", size: currentSimilarityArtifactCacheSize)
                         cacheRow("Burst Group Cache", size: currentBurstAnalysisCacheSize)
+                        cacheRow("Soft Frame, Face and Mask Cache", size: photoAnalysisCacheSize)
+                        cacheRow("AI Comments", size: aiCommentsSize)
                         cacheRow("Combined Reviews", size: combinedReviewSize)
                     }
                 }
@@ -141,7 +153,7 @@ struct CacheSettingsTab: View {
             Button("Delete Cache", role: .destructive) { purge() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("All memory caches, cached thumbnails and previews, similarity artifacts, burst analysis results, and saved Combined Reviews (including masks, retained input images and review history) will be deleted. Original photos, ratings, reviewed and deferred marks, settings and downloaded AI models will be kept.")
+            Text("All memory caches, cached thumbnails and previews, similarity artifacts, burst analysis results, soft-frame results, detected faces, AI comments for every catalog, and saved Combined Reviews (including masks, retained input images and review history) will be deleted. The open catalog’s burst groups must be found again. Original photos, ratings, sharpness scores, reviewed and deferred marks, settings and downloaded AI models will be kept.")
         }
         .alert("Could not clear cache", isPresented: Binding(
             get: { purgeError != nil }, set: {
@@ -189,6 +201,10 @@ struct CacheSettingsTab: View {
         async let fullSizeJPGSize = SharedMemoryCache.shared.getFullSizeJPGCacheSize()
         async let similarityArtifactUsage = PerFileAnalysisArtifactStore.shared.usage()
         async let burstAnalysisUsage = BurstAnalysisCache.shared.getDiskCacheUsage()
+        async let photoAnalysisUsage = PhotoAnalysisCaches().usage()
+        let maskUsage = await aiSettingsModel.subjectMaskCacheSize()
+        let commentUsage = await assessmentNavigation?.savedResultsSize() ?? 0
+        let photoAnalysis = await photoAnalysisUsage
         let (thumbnail, fullSizeJPG, similarityArtifacts, burstAnalysis) = await (
             thumbnailSize,
             fullSizeJPGSize,
@@ -201,6 +217,8 @@ struct CacheSettingsTab: View {
         currentFullSizeJPGCacheSize = fullSizeJPG
         currentSimilarityArtifactCacheSize = similarityArtifacts.size
         currentBurstAnalysisCacheSize = burstAnalysis.size
+        photoAnalysisCacheSize = photoAnalysis + maskUsage
+        aiCommentsSize = commentUsage
         do {
             combinedReviewSize = try await combinedReviewFeature.store.usage()
         } catch {
@@ -209,18 +227,35 @@ struct CacheSettingsTab: View {
         isLoadingDiskCaches = false
     }
 
+    /// A running analysis would write its results back after the purge.
+    private var isAnalyzing: Bool {
+        combinedReviewFeature.lease.isHeld || burstWorkflow.isPreparingBurstCatalog
+            || burstWorkflow.burstAnalysisProgress.isRunning || sharpnessModel.isScoring
+            || sharpnessModel.isCalibratingSharpnessScoring || similarityFeature.isBusy
+    }
+
     private func purge() {
         isPurging = true
         Task {
             do {
                 try await combinedReviewFeature.clearAllReviews()
                 await SharedMemoryCache.shared.clearCaches()
-                await PerFileAnalysisArtifactStore.shared.clear()
+                await aiSettingsModel.clearSubjectMasks()
+                burstBatch?.forgetLastRun()
+                softFrameCheck?.forgetResults()
                 if await ratings.cullingModel.importBurstReviewStates(from: .shared) {
+                    // Release the open catalog's analysis first, so nothing writes it back.
+                    burstWorkflow.cancelAndResetBurstAnalysis()
+                    similarityFeature.resetCatalogState()
                     await BurstAnalysisCache.shared.clear()
+                    // Sharpness scores belong to Saved Files, like when a catalog is opened.
+                    catalogController.loadPersistedScoringandSaliency()
                 } else {
                     purgeError = String(localized: "The burst group cache was kept because its reviewed and deferred marks could not be saved.")
                 }
+                await PerFileAnalysisArtifactStore.shared.clear()
+                try await assessmentNavigation?.clearAllSessionEntries()
+                try await PhotoAnalysisCaches().clear()
                 refreshMemoryCacheUsage()
             } catch {
                 purgeError = error.localizedDescription
@@ -239,7 +274,7 @@ struct CacheSettingsTab: View {
     private var totalCacheSize: Int {
         currentPreviewCacheSize + currentGridCacheSize + currentThumbnailDiskCacheSize
             + currentFullSizeJPGCacheSize + currentSimilarityArtifactCacheSize
-            + currentBurstAnalysisCacheSize + (combinedReviewSize ?? 0)
+            + currentBurstAnalysisCacheSize + photoAnalysisCacheSize + aiCommentsSize + (combinedReviewSize ?? 0)
     }
 
     private func cacheRow(_ title: LocalizedStringKey, size: Int?) -> some View {

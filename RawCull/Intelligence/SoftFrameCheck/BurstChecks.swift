@@ -179,9 +179,9 @@ struct BurstChecks: Equatable {
 
     var aiCommentsEffect: String {
         if case .willReplace = aiComments {
-            return String(localized: "Deletes all present AI comments first. New ones are kept until you quit RawCull.")
+            return String(localized: "Deletes all AI comments for this catalog first. New ones are saved on this Mac.")
         }
-        return String(localized: "The suggested frame stays the same. Comments are kept until you quit RawCull.")
+        return String(localized: "The suggested frame stays the same. Comments are saved on this Mac.")
     }
 
     /// Names exactly what the button starts.

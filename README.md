@@ -124,7 +124,10 @@ changing the setting; the two kinds of score are never mixed.
 With Subject Outline off, turn on **Soft frames** under **Burst checks** in Burst Groups to
 mark possibly soft frames without scoring again. **Burst checks** tags each check as included
 in scoring, waiting to run, running or done. Choose all bursts or only the close calls;
-bursts you have reviewed are skipped, and ratings never change.
+bursts you have reviewed are skipped, and ratings never change. AI comments
+are saved on this Mac for each catalog and come back when you open it again. Running them
+again deletes the catalog's earlier comments first. **Delete Cache** in Settings deletes
+the comments of every catalog.
 
 A burst with a featureless subject area (fog, plain sky) has no measurable focus and its
 frames score 0. The histogram in the info panel describes exposure only and plays no

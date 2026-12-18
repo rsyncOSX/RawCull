@@ -347,6 +347,9 @@ struct SoftFrameCheckTests {
         let evidence = try #require(checked.evidence(for: burst[0].id))
         #expect(evidence.isPossiblySoft)
         #expect(evidence.text.contains("Possibly soft") && evidence.text.contains("on the subject"))
+
+        check.forgetResults()
+        #expect(check.phase == .idle && !check.isChecked(burst) && check.totalBursts == 0)
     }
 
     @Test func `next possibly soft goes forward and starts over`() async throws {

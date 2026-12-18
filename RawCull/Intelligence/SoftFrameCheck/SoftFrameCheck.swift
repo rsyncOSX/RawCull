@@ -315,6 +315,19 @@ final class SoftFrameCheck {
         cancel()
     }
 
+    /// Forgets every result and the last run. The saved records are deleted separately.
+    func forgetResults() {
+        guard !isRunning else { return }
+        results = [:]
+        batch = nil
+        runBursts = []
+        runPhotoIDs = []
+        lastOwnStart = nil
+        completedPhotos = 0
+        totalPhotos = 0
+        phase = .idle
+    }
+
     /// Clears a finished, cancelled or failed status line.
     func dismissStatus() {
         guard !isRunning else { return }

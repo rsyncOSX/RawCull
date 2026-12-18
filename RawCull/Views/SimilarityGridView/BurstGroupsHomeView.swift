@@ -9,6 +9,8 @@ struct BurstGroupsHomeView: View {
     @Environment(BurstBatchAssessment.self) private var burstBatch: BurstBatchAssessment?
     @Environment(SoftFrameCheck.self) private var softFrameCheck: SoftFrameCheck?
     @Environment(AIAssessmentNavigation.self) private var assessmentNavigation: AIAssessmentNavigation?
+    /// Bursts of the present burst list that have AI comments.
+    @State private var burstsWithComments = 0
     let similarityFeature: RawCullSimilarityFeature
     let semanticSearchFeature: RawCullSemanticSearchFeature
     @Binding var analyzeBurstsRequested: Bool
@@ -216,7 +218,7 @@ struct BurstGroupsHomeView: View {
                 resultsAreAvailable: resultsAreAvailable,
                 burstCount: candidates.count,
                 softCheckedBursts: candidates.count { isSoftChecked($0.files) },
-                aiAssessedBursts: ownsAssessment ? assessmentNavigation?.sessionEntries.count ?? 0 : 0,
+                aiAssessedBursts: burstsWithComments,
                 aiCommentCount: assessmentNavigation?.sessionEntries.reduce(0) { $0 + $1.result.assessedCount } ?? 0,
             ),
             openBursts: open.count,
@@ -233,6 +235,31 @@ struct BurstGroupsHomeView: View {
         )
         .task(id: softFrameRestoreID(check)) {
             await check.restore(softFrameCandidates.flatMap(\.files))
+        }
+        .task(id: CommentedBurstsID(
+            generation: burstWorkflow.burstAnalysisGeneration, resultsAreAvailable: resultsAreAvailable,
+            entries: assessmentNavigation?.sessionEntries.map(\.id) ?? [],
+        )) {
+            burstsWithComments = countBurstsWithComments()
+        }
+    }
+
+    private struct CommentedBurstsID: Equatable {
+        let generation: Int
+        let resultsAreAvailable: Bool
+        let entries: [UUID]
+    }
+
+    /// Saved comments can be about bursts that were grouped differently since, or whose photos changed.
+    private func countBurstsWithComments() -> Int {
+        guard let source = catalog.selectedSource, let entries = assessmentNavigation?.sessionEntries, !entries.isEmpty
+        else { return 0 }
+        let entriesByPath = Dictionary(entries.flatMap { entry in
+            entry.frames.map { (source.url.appendingPathComponent($0.source.relativePath).standardizedFileURL, entry) }
+        }, uniquingKeysWith: { first, _ in first })
+        return softFrameCandidates.count { burst in
+            burst.files.first.flatMap { entriesByPath[$0.url.standardizedFileURL] }?
+                .matches(files: burst.files, catalog: source.url) ?? false
         }
     }
 

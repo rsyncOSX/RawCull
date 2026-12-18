@@ -11,15 +11,18 @@ import SwiftUI
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private weak var viewModel: RawCullViewModel?
+    private weak var assessmentNavigation: AIAssessmentNavigation?
     private let mcpAnalysis = MCPAnalysisController()
     private var terminationTask: Task<Void, Never>?
 
     func configure(
         viewModel: RawCullViewModel, runtime: RawCullIntelligenceRuntime,
         burstBatch: BurstBatchAssessment, softFrameCheck: SoftFrameCheck,
+        assessmentNavigation: AIAssessmentNavigation,
     ) {
         Logger.process.debugMessageOnly("AppDelegate.configure()")
         self.viewModel = viewModel
+        self.assessmentNavigation = assessmentNavigation
         mcpAnalysis.start(
             viewModel: viewModel,
             qwen: runtime.modelRuntime.qwenInference as? QwenInferenceRuntime,
@@ -57,6 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             },
             releaseAccess: {
                 await self.mcpAnalysis.stopForQuit()
+                await self.assessmentNavigation?.finishSaving()
                 viewModel.stopActiveSecurityScopedAccess()
             },
             reply: { sender.reply(toApplicationShouldTerminate: $0) },
@@ -135,7 +139,7 @@ struct RawCullApp: App {
 
     @State private var viewModel: RawCullViewModel
     @State private var intelligenceRuntime: RawCullIntelligenceRuntime
-    @State private var assessmentNavigation = AIAssessmentNavigation()
+    @State private var assessmentNavigation = AIAssessmentNavigation(store: AICommentStore())
     @State private var burstBatchAssessment: BurstBatchAssessment
     @State private var softFrameCheck: SoftFrameCheck
 
@@ -187,6 +191,9 @@ struct RawCullApp: App {
             .environment(softFrameCheck)
             .environment(intelligenceRuntime.reviewRecordNavigation)
             .task { await assessmentNavigation.observeResults() }
+            .task(id: viewModel.catalog.selectedSource?.url) {
+                await assessmentNavigation.openCatalog(viewModel.catalog.selectedSource?.url)
+            }
             .task {
                 await viewModel.ratings.cullingModel.ensureLoaded()
             }
@@ -200,6 +207,7 @@ struct RawCullApp: App {
                 appDelegate.configure(
                     viewModel: viewModel, runtime: intelligenceRuntime,
                     burstBatch: burstBatchAssessment, softFrameCheck: softFrameCheck,
+                    assessmentNavigation: assessmentNavigation,
                 )
             }
         }
@@ -215,6 +223,9 @@ struct RawCullApp: App {
         Settings {
             SettingsView(aiSettingsModel: intelligenceRuntime.settingsModel, combinedReviewFeature: intelligenceRuntime.combinedReviewFeature)
                 .workspaceEnvironment(viewModel)
+                .environment(assessmentNavigation)
+                .environment(burstBatchAssessment)
+                .environment(softFrameCheck)
         }
 
         Window("Review Record", id: CombinedReviewRecordWindow.id) {

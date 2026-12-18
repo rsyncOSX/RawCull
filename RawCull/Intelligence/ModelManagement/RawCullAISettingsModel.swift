@@ -132,6 +132,15 @@ final class RawCullAISettingsModel: RawCullAIManagedModelLocationsApplying {
         self.modelDownloadsModel.bindLocationsConsumer(self)
     }
 
+    func subjectMaskCacheSize() async -> Int {
+        await modelRuntime.subjectMaskDiskStore?.diskUsage() ?? 0
+    }
+
+    func clearSubjectMasks() async {
+        await modelRuntime.subjectMaskMemoryStore.removeAll()
+        await modelRuntime.subjectMaskDiskStore?.removeAll()
+    }
+
     func sharesModelRuntimeIdentity(_ modelRuntime: RawCullAIModelRuntime) -> Bool {
         self.modelRuntime === modelRuntime
     }
