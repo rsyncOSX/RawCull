@@ -112,7 +112,7 @@ Scoring uses a preview of 1024 px or more; **Scoring Parameters** also offers 15
 2048 px. Build 482 and earlier used 512 px by default, where near-equal frames easily
 changed places, so catalogs scored before build 483 are scored again once.
 
-**Subject Outline (Experimental)** in **Scoring Parameters** measures only inside the bird or
+**Subject Outline** in **Scoring Parameters** measures only inside the bird or
 animal instead, in the full-size embedded preview. It is off by default and needs the SAM 3
 model. It ranks soft frames more reliably when the subject is small or the background is
 sharp, but takes 2–3 seconds per photo on an M4. Frames below half of their burst's sharpest

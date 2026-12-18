@@ -79,7 +79,7 @@ struct ScoringParametersSheetView: View {
     }
 
     private var outlineSection: some View {
-        GroupBox("Subject Outline (Experimental)") {
+        GroupBox("Subject Outline") {
             VStack(alignment: .leading, spacing: 8) {
                 Toggle("Measure only inside the bird or animal", isOn: $usesOutline)
                 Text("Finds the subject's outline with SAM 3 and measures it in the full-size preview. Ranks soft frames in a burst more reliably, especially for small birds and sharp backgrounds, but takes 2–3 seconds per photo. Nothing is rejected automatically. The other settings here then don't change the score. Re-score to apply.")
