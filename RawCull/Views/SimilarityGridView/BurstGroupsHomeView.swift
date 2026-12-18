@@ -2,7 +2,6 @@ import OSLog
 import SwiftUI
 
 struct BurstGroupsHomeView: View {
-    @Environment(SelectionModel.self) private var selection
     @Environment(BurstWorkflowController.self) private var burstWorkflow
     @Environment(CatalogController.self) private var catalogController
     @Environment(SharpnessScoringModel.self) private var sharpnessModel
@@ -56,12 +55,6 @@ struct BurstGroupsHomeView: View {
                         if let burstBatch, let softFrameCheck {
                             burstChecksPanel(burstBatch, softFrameCheck)
                         }
-
-                        Text("Recent groups")
-                            .font(.headline)
-                            .padding(.horizontal, 4)
-
-                        recentGroupsCard
 
                         if !hidesNextStep {
                             reviewDataCard
@@ -156,19 +149,6 @@ struct BurstGroupsHomeView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    @ViewBuilder
-    private var recentGroupsCard: some View {
-        if suggestedPicks.isEmpty {
-            BurstRecentGroupsEmptyState(resultsAreAvailable: resultsAreAvailable)
-        } else {
-            BurstRecentGroupsCard(picks: suggestedPicks) { pick in
-                burstWorkflow.burstReviewQueueFilter = .all
-                similarityFeature.burstModeActive = true
-                selection.selectedFileID = pick.file.id
-            }
-        }
-    }
-
     private var summary: BurstReviewSummary {
         burstWorkflow.burstReviewSummary
     }
@@ -209,24 +189,6 @@ struct BurstGroupsHomeView: View {
             catalogController: catalogController,
             semanticSearchFeature: semanticSearchFeature,
         )
-    }
-
-    private var suggestedPicks: [BurstSuggestedPick] {
-        let filesByID = Dictionary(
-            uniqueKeysWithValues: catalogController.activeCatalogFiles.map { ($0.id, $0) },
-        )
-        return burstWorkflow.burstAnalysisResults.values
-            .sorted { $0.groupID < $1.groupID }
-            .compactMap { result in
-                guard let id = result.recommendedFileID, let file = filesByID[id] else { return nil }
-                return BurstSuggestedPick(
-                    groupID: result.groupID,
-                    file: file,
-                    subject: sharpnessModel.saliencyInfo[id]?.subjectLabel,
-                )
-            }
-            .prefix(3)
-            .map { $0 }
     }
 
     // MARK: Burst checks

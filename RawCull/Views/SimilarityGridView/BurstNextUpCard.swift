@@ -72,7 +72,7 @@ struct BurstNextUpCard: View {
                         .opacity(resultsAreAvailable ? 0 : 1)
                         .accessibilityHidden(resultsAreAvailable)
                     Text(isFinished
-                        ? "No bursts are waiting. Bursts you saved for later are in your queue below."
+                        ? "No bursts are waiting. Bursts you saved for later are in the sidebar."
                         : "Compare each sequence side by side and keep the strongest frames.")
                         .opacity(resultsAreAvailable ? 1 : 0)
                         .accessibilityHidden(!resultsAreAvailable)

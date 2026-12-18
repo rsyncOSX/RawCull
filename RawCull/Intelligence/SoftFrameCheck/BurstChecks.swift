@@ -58,6 +58,28 @@ struct BurstChecks: Equatable {
         }
     }
 
+    /// Whether a check measures only inside the subject's outline.
+    enum Outline: Equatable {
+        case on
+        case off
+        /// The check needs the outline, whatever the scoring setting says.
+        case always
+        case notUsed
+
+        var text: String {
+            switch self {
+            case .on: String(localized: "Subject Outline: on")
+            case .off: String(localized: "Subject Outline: off")
+            case .always: String(localized: "Subject Outline: always")
+            case .notUsed: String(localized: "Subject Outline: not used")
+            }
+        }
+
+        var usesOutline: Bool {
+            self == .on || self == .always
+        }
+    }
+
     enum Run: Equatable {
         case none
         case softFrames(burst: Int?, of: Int)
@@ -92,6 +114,8 @@ struct BurstChecks: Equatable {
     }
 
     let sharpness: Status
+    /// How the present scores were made, or how the run in progress or the next one makes them.
+    let sharpnessOutline: Outline
     let softFrames: Status
     let aiComments: Status
     /// Whether the row offers a toggle.
@@ -109,6 +133,9 @@ struct BurstChecks: Equatable {
 
         sharpness = input.isScoring ? .scoring
             : input.scoredPhotos > 0 ? .donePhotos(input.scoredPhotos, of: input.photoCount) : .notRun
+        let usesOutline = input.isScoring || input.scoredPhotos == 0
+            ? input.scoringIncludesSoftFrames : input.scoresIncludeSoftFrames
+        sharpnessOutline = usesOutline ? .on : .off
         softFrames = Self.softFrames(input, runs: runsSoftFrames)
         aiComments = Self.aiComments(input, runs: runsAIComments)
     }

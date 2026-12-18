@@ -46,9 +46,14 @@ struct BurstChecksPanel: View {
 
             BurstCheckRow(
                 title: "Sharpness ranking", detail: "Puts the sharpest frame first", status: checks.sharpness,
+                outline: checks.sharpnessOutline,
+                help: checks.sharpnessOutline == .on
+                    ? String(localized: "Sharpness is measured only inside the bird or animal.")
+                    : String(localized: "Sharpness is measured without the subject’s outline. Turn on Subject Outline in Scoring Parameters and re-score to change it."),
             )
             BurstCheckRow(
                 title: "Soft frames", detail: "Marks frames where the bird or animal looks soft", status: checks.softFrames,
+                outline: .always,
                 isOn: checks.offersSoftFrames ? $wantsSoftFrames : nil,
                 help: checks.softFrames == .needsSAM3
                     ? String(localized: "Install the SAM 3 model on the AI tab in Settings.")
@@ -56,9 +61,10 @@ struct BurstChecksPanel: View {
             )
             BurstCheckRow(
                 title: "AI comments", detail: "Scores and describes the best two frames in each burst", status: checks.aiComments,
+                outline: .notUsed,
                 isOn: checks.offersAIComments ? $wantsAIComments : nil,
                 help: batch.unavailableReason
-                    ?? String(localized: "Uses the local Qwen model. Comments may be inaccurate."),
+                    ?? String(localized: "The local Qwen model looks at the whole photo. Comments may be inaccurate."),
             )
 
             Divider()
@@ -250,6 +256,7 @@ struct BurstChecksPanel: View {
             }
         }
         .disabled(!checks.runsSoftFrames && !checks.runsAIComments)
+        .fixedSize()
         if (ownsAssessment && batch.canResume) || softResumeScope != nil {
             button.buttonStyle(.bordered)
         } else {
@@ -356,6 +363,7 @@ private struct BurstCheckRow: View {
     let title: LocalizedStringKey
     let detail: LocalizedStringKey
     let status: BurstChecks.Status
+    let outline: BurstChecks.Outline
     var isOn: Binding<Bool>?
     var help = ""
 
@@ -374,13 +382,16 @@ private struct BurstCheckRow: View {
                     label
                 }
                 Spacer(minLength: 8)
-                Text(status.text)
-                    .font(.callout.weight(.medium))
-                    .monospacedDigit()
-                    .foregroundStyle(tagColor)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(tagColor.opacity(0.14), in: .capsule)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 14) {
+                        outlineLabel
+                        statusTag
+                    }
+                    VStack(alignment: .trailing, spacing: 6) {
+                        statusTag
+                        outlineLabel
+                    }
+                }
             }
             .padding(.vertical, 12)
         }
@@ -388,10 +399,30 @@ private struct BurstCheckRow: View {
         .accessibilityElement(children: .contain)
     }
 
+    private var outlineLabel: some View {
+        Label(outline.text, systemImage: outline.usesOutline ? "person.crop.rectangle" : "rectangle")
+            .font(.callout)
+            .foregroundStyle(outline.usesOutline ? .primary : .secondary)
+            .fixedSize()
+    }
+
+    private var statusTag: some View {
+        Text(status.text)
+            .font(.callout.weight(.medium))
+            .monospacedDigit()
+            .foregroundStyle(tagColor)
+            .fixedSize()
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(tagColor.opacity(0.14), in: .capsule)
+    }
+
     private var label: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title).fontWeight(.medium)
+                .fixedSize(horizontal: false, vertical: true)
             Text(detail).font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
