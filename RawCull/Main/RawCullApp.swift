@@ -140,6 +140,7 @@ struct RawCullApp: App {
     @State private var viewModel: RawCullViewModel
     @State private var intelligenceRuntime: RawCullIntelligenceRuntime
     @State private var assessmentNavigation = AIAssessmentNavigation(store: AICommentStore())
+    @State private var helpNavigation = HelpNavigation()
     @State private var burstBatchAssessment: BurstBatchAssessment
     @State private var softFrameCheck: SoftFrameCheck
 
@@ -190,6 +191,7 @@ struct RawCullApp: App {
             .environment(burstBatchAssessment)
             .environment(softFrameCheck)
             .environment(intelligenceRuntime.reviewRecordNavigation)
+            .environment(helpNavigation)
             .task { await assessmentNavigation.observeResults() }
             .task(id: viewModel.catalog.selectedSource?.url) {
                 await assessmentNavigation.openCatalog(viewModel.catalog.selectedSource?.url)
@@ -215,7 +217,7 @@ struct RawCullApp: App {
         .commands {
             SidebarCommands()
 
-            RawCullCommands()
+            RawCullCommands(helpNavigation: helpNavigation)
 
             MenuCommands()
         }
@@ -226,6 +228,7 @@ struct RawCullApp: App {
                 .environment(assessmentNavigation)
                 .environment(burstBatchAssessment)
                 .environment(softFrameCheck)
+                .environment(helpNavigation)
         }
 
         Window("Review Record", id: CombinedReviewRecordWindow.id) {
@@ -243,16 +246,46 @@ struct RawCullApp: App {
                 .workspaceEnvironment(viewModel)
         }
         .defaultSize(width: 840, height: 720)
+
+        Window("RawCull Help", id: HelpNavigation.windowID) {
+            HelpView(
+                navigation: helpNavigation, settings: intelligenceRuntime.settingsModel,
+                semanticSearch: intelligenceRuntime.semanticSearchFeature, assessments: assessmentNavigation,
+            )
+            .workspaceEnvironment(viewModel)
+        }
+        .defaultSize(width: 860, height: 720)
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
     }
 }
 
 private struct RawCullCommands: Commands {
+    let helpNavigation: HelpNavigation
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
             Button("About RawCull") {
                 openWindow(id: "about-window")
+            }
+        }
+
+        CommandGroup(replacing: .help) {
+            // Opens at the topic for the current view.
+            Button("RawCull Help") {
+                helpNavigation.followCurrentView()
+                openWindow(id: HelpNavigation.windowID)
+            }
+            .keyboardShortcut("?", modifiers: .command)
+
+            Divider()
+
+            ForEach(HelpTopic.allCases) { topic in
+                Button(topic.title) {
+                    helpNavigation.choose(topic)
+                    openWindow(id: HelpNavigation.windowID)
+                }
             }
         }
     }

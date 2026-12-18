@@ -37,6 +37,8 @@ See [Test](#test) for the commands and the full breakdown.
 | 🏷️ | **XMP ratings** | Exchange star ratings with other apps through XMP sidecar files, with a preview and conflict choices. |
 | 🔌 | **MCP server** | Query an authorized catalog and retrieve ranked burst recommendations from a compatible desktop AI client. |
 
+**Help → RawCull Help** (⌘?) opens at the topic for the current view. It says which AI model each button and check uses, and which model this Mac uses now. The **?** buttons open the topic for the controls beside them.
+
 RawCull also reads core EXIF data, supports developed RAW previews, caches compatible analysis across sessions, and monitors cache usage and memory pressure.
 
 ## Local AI

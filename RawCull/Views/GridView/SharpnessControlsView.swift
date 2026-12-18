@@ -106,6 +106,8 @@ struct SharpnessControlsView: View {
             similarityFeature.setSimilaritySortingActive(false)
         }
 
+        HelpButton(topic: .sharpness)
+
         // Spinner shown while calibrating is in progress
         if sharpnessModel.isCalibratingSharpnessScoring {
             HStack {

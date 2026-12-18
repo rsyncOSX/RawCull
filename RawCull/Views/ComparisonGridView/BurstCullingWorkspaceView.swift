@@ -173,11 +173,13 @@ struct BurstCullingWorkspaceView: View {
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .accessibilityValue(showCloseUps ? "Shown" : "Hidden")
-                .padding(.trailing, groupID == -1 ? 16 : 12)
+                .padding(.trailing, 12)
                 if groupID != -1 {
                     BurstGroupBrowser(burstWorkflow: burstWorkflow, groupID: groupID)
-                        .padding(.trailing, 16)
+                        .padding(.trailing, 12)
                 }
+                HelpButton(topic: .burstReview)
+                    .padding(.trailing, 16)
             }
             .background(.ultraThinMaterial)
             .onGeometryChange(for: Bool.self) { proxy in

@@ -49,6 +49,8 @@ struct AISettingsTab: View {
                     .buttonStyle(RefinedGlassButtonStyle())
 
                     Spacer()
+
+                    HelpButton(topic: .models)
                 }
             }
         }

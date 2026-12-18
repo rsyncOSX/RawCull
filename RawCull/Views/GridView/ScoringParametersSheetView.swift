@@ -28,6 +28,7 @@ struct ScoringParametersSheetView: View {
             HStack {
                 Label("Scoring Parameters", systemImage: "slider.horizontal.3")
                     .font(.title3.bold())
+                HelpButton(topic: .sharpness)
                 Spacer()
                 Button("Reset") {
                     let defaults = FocusDetectorConfig()

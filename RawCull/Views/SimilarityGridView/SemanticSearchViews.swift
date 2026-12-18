@@ -197,8 +197,11 @@ private struct SemanticSearchQueryEntryView: View {
 
 private struct SemanticSearchTitleRow: View {
     var body: some View {
-        Label("Semantic Search", systemImage: "text.magnifyingglass")
-            .font(.headline)
+        HStack(spacing: 8) {
+            Label("Semantic Search", systemImage: "text.magnifyingglass")
+                .font(.headline)
+            HelpButton(topic: .search)
+        }
     }
 }
 

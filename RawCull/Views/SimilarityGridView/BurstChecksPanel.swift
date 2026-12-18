@@ -41,6 +41,7 @@ struct BurstChecksPanel: View {
                 Text("Never changes your ratings")
                     .font(.callout)
                     .foregroundStyle(.secondary)
+                HelpButton(topic: .burstGroups)
             }
             .padding(.bottom, 12)
 

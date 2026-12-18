@@ -148,13 +148,17 @@ private struct CombinedReviewRunBar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             // Radio buttons read as a choice; the prominent button below is the only action.
-            Picker("Review type", selection: $feature.preset) {
-                ForEach(ReviewPreset.allCases, id: \.rawValue) { preset in
-                    Text(preset.title).tag(preset)
-                        .disabled(feature.qwenUnavailableReason != nil && preset.usedModels.contains("qwen"))
-                }
-            }.pickerStyle(.radioGroup).horizontalRadioGroupLayout()
-                .disabled(feature.isRunning)
+            HStack {
+                Picker("Review type", selection: $feature.preset) {
+                    ForEach(ReviewPreset.allCases, id: \.rawValue) { preset in
+                        Text(preset.title).tag(preset)
+                            .disabled(feature.qwenUnavailableReason != nil && preset.usedModels.contains("qwen"))
+                    }
+                }.pickerStyle(.radioGroup).horizontalRadioGroupLayout()
+                    .disabled(feature.isRunning)
+                Spacer()
+                HelpButton(topic: .aiReview)
+            }
             Text(presetSummary).font(.caption).foregroundStyle(.secondary)
             if let status = feature.presetStatus {
                 Text(status).font(.caption).foregroundStyle(.orange)
