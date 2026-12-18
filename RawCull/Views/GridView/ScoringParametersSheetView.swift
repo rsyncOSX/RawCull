@@ -36,6 +36,7 @@ struct ScoringParametersSheetView: View {
                     scoringQuality = .fast
                     scoringSource = .embeddedPreview
                     usesOutline = false
+                    replacedSettings = nil
                     saveScoringSettings()
                 }
                 .buttonStyle(.borderless)
@@ -62,8 +63,11 @@ struct ScoringParametersSheetView: View {
 
                     VStack(spacing: 16) {
                         subjectDetectionSection
-                        subjectWeightingSection
-                        borderSection
+                        Group {
+                            subjectWeightingSection
+                            borderSection
+                        }
+                        .disabled(outlineGivesScore)
                     }
                     .frame(maxWidth: .infinity, alignment: .top)
                 }
@@ -76,6 +80,11 @@ struct ScoringParametersSheetView: View {
                 thumbnailMaxPixelSize,
             )
         }
+    }
+
+    /// The outline score ignores subject weighting and the border inset.
+    private var outlineGivesScore: Bool {
+        usesOutline && !outlineIsUnavailable
     }
 
     private var outlineSection: some View {
@@ -172,7 +181,7 @@ struct ScoringParametersSheetView: View {
     /// With Subject Outline on, the settings above only cost time, so offer the fastest ones.
     @ViewBuilder
     private var fasterSettingsHint: some View {
-        if usesOutline, !outlineIsUnavailable {
+        if outlineGivesScore {
             if standardSettings == .fastest {
                 if let replacedSettings {
                     hint("These are the fastest settings for the outline score.", icon: "checkmark", action: "Undo") {
@@ -226,7 +235,7 @@ struct ScoringParametersSheetView: View {
                 }
                 Slider(value: $config.borderInsetFraction, in: 0.0 ... 0.10, step: 0.01)
                     .controlSize(.small)
-                Text("Excludes the outer N% of pixels on each edge from scoring, preventing blur-border artifacts from inflating the score")
+                Text("Leaves out this much of the picture along each edge, so artifacts at the border don't inflate the score")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
