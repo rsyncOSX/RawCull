@@ -23,7 +23,8 @@ struct SoftFrameBatchCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Soft-frame check").font(.headline)
                     Text(
-                        "Find possibly soft frames by measuring inside the subject’s outline. "
+                        "Find possibly soft frames by measuring inside the subject’s outline, without the AI assessment. "
+                            + "The AI assessment runs this check too, and scoring with Subject Outline on already counts as checked. "
                             + "Reviewed bursts are skipped. Nothing is rated or moved.",
                     )
                     .font(.callout)
@@ -33,7 +34,9 @@ struct SoftFrameBatchCard: View {
 
                 Spacer(minLength: 8)
 
-                if isRunning {
+                if check.runsInsideAssessment {
+                    EmptyView()
+                } else if isRunning {
                     Button(role: .cancel, action: check.cancel) {
                         Label("Cancel", systemImage: "xmark.circle")
                     }
@@ -63,6 +66,10 @@ struct SoftFrameBatchCard: View {
 
             if isRunning {
                 progress
+            } else if check.runsInsideAssessment {
+                Text("Checking as part of the AI assessment.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
             } else if ownsLastRun, check.phase != .idle {
                 Label {
                     Text(statusText)
@@ -87,8 +94,9 @@ struct SoftFrameBatchCard: View {
         .accessibilityElement(children: .contain)
     }
 
+    /// A run of this card's own. A check inside the AI assessment shows its progress there.
     private var isRunning: Bool {
-        check.isRunning && check.batch != nil
+        check.isRunning && check.batch != nil && !check.runsInsideAssessment
     }
 
     /// True when nothing is left to check, so the buttons give way to a message.

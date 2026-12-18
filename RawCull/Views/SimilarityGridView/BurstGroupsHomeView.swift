@@ -327,9 +327,12 @@ struct BurstGroupsHomeView: View {
             files: catalogController.activeCatalogFiles,
             scope: scope,
         )
+        // The plan's open bursts get the soft-frame check first, in the plan's order.
+        let openBursts = Dictionary(softFrameBursts.open.map { ($0.groupID, $0.files) }, uniquingKeysWith: { first, _ in first })
+        let softCheckBursts = plan.items.compactMap { openBursts[$0.groupID] }
         let workflow = burstWorkflow
         let catalog = catalog
-        burstBatch.start(plan, navigation: assessmentNavigation) {
+        burstBatch.start(plan, softCheckBursts: softCheckBursts, navigation: assessmentNavigation) {
             workflow.burstAnalysisGeneration == generation && workflow.hasCompletedBurstAnalysis
                 && catalog.selectedSource?.url.standardizedFileURL == source.url.standardizedFileURL
         }

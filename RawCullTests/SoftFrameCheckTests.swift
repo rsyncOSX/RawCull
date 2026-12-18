@@ -114,6 +114,58 @@ struct SoftFrameCheckTests {
         #expect(!check.isChecked(burst), "A result on screen goes away when its photo changes")
     }
 
+    @Test func `the AI assessment checks its open bursts for soft frames before Qwen runs`() async throws {
+        let burst = try makeBurst(["sharp", "soft", "sharp"])
+        let lease = CombinedReviewLease()
+        let check = makeCheck(lease: lease)
+        let batch = BurstBatchAssessment(
+            qwen: FakeMCPPhotoAssessor(identity: .init(name: "fake", generation: 1)), prepareModel: {},
+            softFrameCheck: check, lease: lease,
+        )
+        await runAssessment(batch, burst: burst, softCheck: [burst])
+        #expect(batch.phase == .finished)
+        #expect(batch.softCheckNote == nil)
+        #expect(check.phase == .finished)
+        #expect(!check.runsInsideAssessment)
+        #expect(check.isChecked(burst))
+        #expect(check.frames(in: burst)[burst[1].id]?.label == .possiblySoft)
+        #expect(!lease.isHeld)
+    }
+
+    @Test func `the AI assessment goes on without SAM 3 and says the check was skipped`() async throws {
+        let burst = try makeBurst(["sharp", "soft"])
+        let lease = CombinedReviewLease()
+        let missing = SubjectOutlineAccess(isUnavailable: { true }, finder: { nil }, modelIdentity: { nil }, loadImage: { _ in nil })
+        let check = makeCheck(missing, lease: lease)
+        let batch = BurstBatchAssessment(
+            qwen: FakeMCPPhotoAssessor(identity: .init(name: "fake", generation: 1)), prepareModel: {},
+            softFrameCheck: check, lease: lease,
+        )
+        await runAssessment(batch, burst: burst, softCheck: [burst])
+        #expect(batch.phase == .finished)
+        #expect(batch.completedBursts == 1)
+        #expect(batch.softCheckNote?.contains("SAM 3") == true)
+        #expect(batch.statusText.contains("Soft frames were not checked."))
+        #expect(!check.isChecked(burst))
+    }
+
+    private func runAssessment(_ batch: BurstBatchAssessment, burst: [FileItem], softCheck: [[FileItem]]) async {
+        let plan = BurstBatchAssessment.makePlan(
+            catalog: folder, catalogName: "Test", generation: 1,
+            groups: [BurstGroup(id: 1, fileIDs: burst.map(\.id))],
+            results: [1: BurstAnalysisResult(
+                groupID: 1, fileIDs: burst.map(\.id), candidates: [], recommendedFileID: burst[0].id,
+                secondBestFileID: burst[1].id, confidence: .medium, reviewState: .algorithmReviewed,
+                isSafeForOneClickCulling: true, reasons: [], cautions: [],
+            )],
+            files: burst,
+        )
+        batch.start(plan, softCheckBursts: softCheck, navigation: AIAssessmentNavigation()) { true }
+        while batch.isRunning {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+    }
+
     @Test func `old records are pruned`() async throws {
         let burst = try makeBurst(["sharp", "soft"])
         await run(makeCheck(), [burst])

@@ -34,6 +34,7 @@ struct BurstBatchAssessmentCard: View {
                     Text(
                         "Assess the recommended and alternate frame with the local Qwen model: only the close calls, "
                             + "where the analysis is unsure between them, or every burst. "
+                            + "Open bursts are first checked for soft frames with SAM 3, when it is installed. "
                             + "Findings may be inaccurate; ratings are not changed.",
                     )
                     .font(.callout)
@@ -99,7 +100,7 @@ struct BurstBatchAssessmentCard: View {
 
             if batch.isRunning {
                 VStack(alignment: .leading, spacing: 6) {
-                    if batch.phase == .preparing {
+                    if batch.phase == .preparing || (batch.phase == .checkingSoftFrames && batch.fractionCompleted == 0) {
                         ProgressView().progressViewStyle(.linear)
                     } else {
                         ProgressView(value: batch.fractionCompleted)

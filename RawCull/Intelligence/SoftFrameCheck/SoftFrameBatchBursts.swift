@@ -19,6 +19,8 @@ struct SoftFrameBatchBursts {
         let closeCallConfidence: BurstDecisionConfidence?
     }
 
+    /// Open, unchecked bursts in group order.
+    let open: [Candidate]
     let all: [[FileItem]]
     let closestCalls: [[FileItem]]
 
@@ -31,6 +33,7 @@ struct SoftFrameBatchBursts {
 
     init(candidates: [Candidate], isReviewed: (Int) -> Bool, isChecked: ([FileItem]) -> Bool) {
         let open = candidates.filter { !isReviewed($0.groupID) && !isChecked($0.files) }
+        self.open = open
         all = open.map(\.files)
         closestCalls = (open.filter { $0.closeCallConfidence == .low } + open.filter { $0.closeCallConfidence == .medium })
             .map(\.files)

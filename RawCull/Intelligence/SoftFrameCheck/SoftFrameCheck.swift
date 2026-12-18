@@ -60,6 +60,9 @@ final class SoftFrameCheck {
 
     /// Set when the current or last run covers many bursts.
     private(set) var batch: Batch?
+    /// True while an AI assessment runs the check for its bursts. That run owns the lease,
+    /// and only it can stop the check.
+    private(set) var runsInsideAssessment = false
     /// The bursts of the current or last run.
     private var runBursts: [[FileItem]] = []
     private var runPhotoIDs: Set<FileItem.ID> = []
@@ -220,6 +223,35 @@ final class SoftFrameCheck {
             lease.release(runID)
             phase = outcome
         }
+    }
+
+    /// Checks `bursts` as the first step of the AI assessment `owner`, which already holds the
+    /// lease. Runs in the caller's task, so cancelling the assessment stops the check.
+    /// Returns the phase the check ended in.
+    func checkForAssessment(
+        _ bursts: [[FileItem]], batch: Batch, owner: UUID,
+        isStillCurrent: @escaping @MainActor () -> Bool,
+    ) async -> Phase {
+        guard !isRunning else { return .failed(String(localized: "Another burst is being checked.")) }
+        let files = bursts.flatMap(\.self)
+        guard !files.isEmpty else { return .finished }
+        self.batch = batch
+        runBursts = bursts
+        runPhotoIDs = Set(files.map(\.id))
+        guard !access.isUnavailable() else {
+            phase = .failed(Self.missingModelMessage)
+            return phase
+        }
+        runsInsideAssessment = true
+        phase = .preparing
+        completedPhotos = 0
+        totalPhotos = files.count
+        let catalogAccess = RawCullCatalogAccess.shared.retainAccess(for: files.map(\.url))
+        let outcome = await run(files, runID: owner, isStillCurrent: isStillCurrent)
+        withExtendedLifetime(catalogAccess) {}
+        runsInsideAssessment = false
+        phase = outcome
+        return outcome
     }
 
     /// Stops after the current photo. Photos already measured stay saved.

@@ -7,6 +7,8 @@
 //  Scripts/AssessBursts.py. The closest-calls scope assesses only bursts
 //  whose two top frames are hard to choose between. Results are session-only
 //  `AIAssessmentEntry` values shown in the existing AI Assessment workspace.
+//  Before Qwen runs, the open bursts of the plan get the soft-frame check, so
+//  the assessment's Sharpest mark and the possibly soft frames agree.
 //
 
 import CoreGraphics
@@ -32,6 +34,8 @@ final class BurstBatchAssessment {
     enum Phase: Equatable {
         case idle
         case preparing
+        /// Measuring the frames of the open bursts inside the subject's outline.
+        case checkingSoftFrames
         case running
         case cancelling
         case finished
@@ -82,11 +86,16 @@ final class BurstBatchAssessment {
     private(set) var resumablePlan: Plan?
     /// Bursts of `resumablePlan` already assessed, or tried and failed.
     @ObservationIgnored private var finishedGroupIDs: Set<Int> = []
+    /// Open bursts of the current or resumable run still waiting for the soft-frame check.
+    @ObservationIgnored private var softCheckBursts: [[FileItem]] = []
+    /// Why the soft-frame check of the last run didn't finish, or nil.
+    private(set) var softCheckNote: String?
 
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private let qwen: (any MCPPhotoAssessing)?
     @ObservationIgnored private let prepareModel: @MainActor () async -> Void
     @ObservationIgnored private let lease: CombinedReviewLease
+    let softFrameCheck: SoftFrameCheck?
     /// Why Qwen can't run on this Mac, or nil.
     let unavailableReason: String?
 
@@ -94,10 +103,12 @@ final class BurstBatchAssessment {
         qwen: (any MCPPhotoAssessing)?,
         prepareModel: @escaping @MainActor () async -> Void,
         unavailableReason: String? = nil,
+        softFrameCheck: SoftFrameCheck? = nil,
         lease: CombinedReviewLease = .shared,
     ) {
         self.qwen = qwen
         self.prepareModel = prepareModel
+        self.softFrameCheck = softFrameCheck
         self.lease = lease
         self.unavailableReason = qwen == nil
             ? String(localized: "The Qwen assessment model is unavailable.") : unavailableReason
@@ -110,7 +121,7 @@ final class BurstBatchAssessment {
 
     var isRunning: Bool {
         switch phase {
-        case .preparing, .running, .cancelling: true
+        case .preparing, .checkingSoftFrames, .running, .cancelling: true
         default: false
         }
     }
@@ -127,7 +138,11 @@ final class BurstBatchAssessment {
     }
 
     var fractionCompleted: Double {
-        totalBursts == 0 ? 0 : Double(completedBursts) / Double(totalBursts)
+        if phase == .checkingSoftFrames, let softFrameCheck {
+            return softFrameCheck.totalPhotos == 0
+                ? 0 : Double(softFrameCheck.completedPhotos) / Double(softFrameCheck.totalPhotos)
+        }
+        return totalBursts == 0 ? 0 : Double(completedBursts) / Double(totalBursts)
     }
 
     var statusText: String {
@@ -138,6 +153,11 @@ final class BurstBatchAssessment {
         case .preparing:
             String(localized: "Loading the Qwen model…")
 
+        case .checkingSoftFrames:
+            softFrameCheck.map {
+                String(localized: "Checking for soft frames: photo \(min($0.completedPhotos + 1, $0.totalPhotos)) of \($0.totalPhotos)")
+            } ?? String(localized: "Checking for soft frames…")
+
         case .running:
             scope == .closestCalls
                 ? String(localized: "Assessing close call \(min(completedBursts + 1, totalBursts)) of \(totalBursts)")
@@ -147,7 +167,8 @@ final class BurstBatchAssessment {
             String(localized: "Cancelling after the current photo…")
 
         case .finished:
-            Self.completionMessage(scope: scope, bursts: completedBursts, assessed: assessedPhotos, failed: failedPhotos)
+            [Self.completionMessage(scope: scope, bursts: completedBursts, assessed: assessedPhotos, failed: failedPhotos),
+             softCheckNote].compactMap(\.self).joined(separator: " ")
 
         case .cancelled:
             String(localized: "Cancelled after \(completedBursts) of \(totalBursts) bursts.")
@@ -252,8 +273,10 @@ final class BurstBatchAssessment {
     /// Starts assessing the bursts in `plan`, clearing the present results.
     /// `isStillCurrent` is checked between bursts so a re-analysis or catalog
     /// change stops the run.
+    /// `softCheckBursts` are the open bursts of the plan not yet checked for soft frames;
+    /// they are checked before Qwen assesses anything.
     func start(
-        _ plan: Plan, navigation: AIAssessmentNavigation,
+        _ plan: Plan, softCheckBursts: [[FileItem]] = [], navigation: AIAssessmentNavigation,
         isStillCurrent: @escaping @MainActor () -> Bool,
     ) {
         guard !isRunning else { return }
@@ -272,6 +295,8 @@ final class BurstBatchAssessment {
         guard acquireLease() else { return }
         resumablePlan = nil
         finishedGroupIDs = []
+        self.softCheckBursts = softFrameCheck == nil ? [] : softCheckBursts
+        softCheckNote = nil
         completedBursts = 0
         totalBursts = plan.items.count
         assessedPhotos = 0
@@ -304,6 +329,7 @@ final class BurstBatchAssessment {
         guard !isRunning else { return }
         resumablePlan = nil
         finishedGroupIDs = []
+        softCheckBursts = []
     }
 
     private var leaseRunID: UUID?
@@ -352,15 +378,17 @@ final class BurstBatchAssessment {
 
     private func run(
         _ plan: Plan, runID: UUID, qwen: any MCPPhotoAssessing, navigation: AIAssessmentNavigation,
-        isStillCurrent: @MainActor () -> Bool,
+        isStillCurrent: @escaping @MainActor () -> Bool,
     ) async {
         defer {
             currentGroupID = nil
             if phase == .finished {
                 resumablePlan = nil
                 finishedGroupIDs = []
+                softCheckBursts = []
             }
         }
+        guard await checkSoftFrames(plan, runID: runID, isStillCurrent: isStillCurrent) else { return }
         if await qwen.assessmentIdentity() == nil {
             await lease.refreshModels(for: runID, prepareModel)
         }
@@ -376,6 +404,7 @@ final class BurstBatchAssessment {
             guard isStillCurrent() else {
                 resumablePlan = nil
                 finishedGroupIDs = []
+                softCheckBursts = []
                 phase = .failed(String(localized: "The bursts changed during the run. Results so far are kept."))
                 return
             }
@@ -398,6 +427,50 @@ final class BurstBatchAssessment {
             completedBursts += 1
         }
         phase = Task.isCancelled || phase == .cancelling ? .cancelled : .finished
+    }
+
+    /// Runs the soft-frame check on the bursts waiting for it. Returns false when the run
+    /// should stop: it was cancelled or the bursts changed. A missing or failing SAM 3 model
+    /// doesn't stop the assessment; the completion message says the check was skipped.
+    private func checkSoftFrames(_ plan: Plan, runID: UUID, isStillCurrent: @escaping @MainActor () -> Bool) async -> Bool {
+        // With nothing to check, the Qwen loop handles a cancel as before.
+        guard let softFrameCheck, !softCheckBursts.isEmpty else { return true }
+        guard !Task.isCancelled else {
+            phase = .cancelled
+            return false
+        }
+        phase = .checkingSoftFrames
+        let batch = SoftFrameCheck.Batch(
+            scope: plan.scope == .closestCalls ? .closestCalls : .all,
+            catalog: plan.catalog, generation: plan.generation,
+        )
+        let outcome = await softFrameCheck.checkForAssessment(
+            softCheckBursts, batch: batch, owner: runID, isStillCurrent: isStillCurrent,
+        )
+        switch outcome {
+        case .finished:
+            softCheckBursts = []
+            phase = .preparing
+            return true
+
+        case let .failed(message) where isStillCurrent():
+            Logger.process.warning("Burst AI assessment: soft-frame check skipped: \(message, privacy: .public)")
+            softCheckBursts = []
+            softCheckNote = String(localized: "Soft frames were not checked.") + " " + message
+            phase = .preparing
+            return true
+
+        case .failed:
+            resumablePlan = nil
+            finishedGroupIDs = []
+            softCheckBursts = []
+            phase = .failed(String(localized: "The bursts changed during the run. Results so far are kept."))
+            return false
+
+        default:
+            phase = .cancelled
+            return false
+        }
     }
 
     /// Mirrors `MCPAnalysisController.assessFollowUp` for one burst.
