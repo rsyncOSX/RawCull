@@ -320,6 +320,7 @@ struct AIAssessmentFilmstrip: View {
     let leftID: String?
     let rightID: String?
     var suggestedID: String?
+    var isDeferred = false
     var marks: [String: BurstFrameMarks] = [:]
     let access: RawCullCatalogGrant?
     let liveFile: (AIAssessmentEntry.Frame) -> FileItem?
@@ -351,7 +352,7 @@ struct AIAssessmentFilmstrip: View {
                     ForEach(orderedFrames) { frame in
                         AIAssessmentFilmstripItem(
                             frame: frame, access: access, file: liveFile(frame), isLeft: frame.id == leftID, isRight: frame.id == rightID,
-                            isSuggested: frame.id == suggestedID, marks: marks[frame.id] ?? BurstFrameMarks(),
+                            isSuggested: frame.id == suggestedID, isDeferred: isDeferred, marks: marks[frame.id] ?? BurstFrameMarks(),
                             select: select,
                         )
                     }
@@ -383,6 +384,7 @@ private struct AIAssessmentFilmstripItem: View {
     let isLeft: Bool
     let isRight: Bool
     var isSuggested = false
+    var isDeferred = false
     var marks = BurstFrameMarks()
     let select: (String, AIAssessmentSide) -> Void
 
@@ -393,7 +395,7 @@ private struct AIAssessmentFilmstripItem: View {
             if let file {
                 BurstFilmstripThumbnail(
                     file: file, isSelected: isLeft || isRight,
-                    isSuggested: isSuggested, isDeferred: false, marks: marks,
+                    isSuggested: isSuggested, isDeferred: isDeferred, marks: marks,
                     action: { showsPaneChoices = true },
                 )
             } else {

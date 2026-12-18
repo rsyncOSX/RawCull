@@ -29,6 +29,8 @@ struct AIAssessmentComparison: View {
     @FocusState private var hasKeyboardFocus: Bool
 
     var body: some View {
+        let softFrames = softFrames
+        let sharpestID = sharpestFrameID(softFrames: softFrames)
         GeometryReader { geometry in
             VStack(spacing: 0) {
                 ScrollView {
@@ -47,9 +49,15 @@ struct AIAssessmentComparison: View {
                             }
                         } header: {
                             HStack(alignment: .top, spacing: 12) {
-                                AIAssessmentFrameHeader(frame: leftFrame, role: role(for: leftFrame?.id))
+                                AIAssessmentFrameHeader(
+                                    frame: leftFrame, role: role(for: leftFrame?.id),
+                                    softFrame: evidence(for: leftFrame, in: softFrames),
+                                )
                                 if let rightFrame {
-                                    AIAssessmentFrameHeader(frame: rightFrame, role: role(for: rightFrame.id))
+                                    AIAssessmentFrameHeader(
+                                        frame: rightFrame, role: role(for: rightFrame.id),
+                                        softFrame: evidence(for: rightFrame, in: softFrames),
+                                    )
                                 }
                             }
                             .padding(.vertical, 6)
@@ -74,7 +82,7 @@ struct AIAssessmentComparison: View {
                 Divider()
 
                 let currentGroupID = verifiedGroupID
-                BurstFramePicksBar(picks: framePicks, showsTrailing: showsBurstMap && currentGroupID != nil) {
+                BurstFramePicksBar(picks: framePicks(sharpestID: sharpestID), showsTrailing: showsBurstMap && currentGroupID != nil) {
                     BurstMapBar(
                         items: burstMapItems, currentID: currentGroupID, mode: .assessments,
                         select: openAssessment, showsOverview: $showsBurstOverview,
@@ -82,7 +90,9 @@ struct AIAssessmentComparison: View {
                 }
                 AIAssessmentFilmstrip(
                     frames: entry.frames, leftID: leftFrame?.id, rightID: rightFrame?.id,
-                    suggestedID: entry.recommendation, marks: frameMarks,
+                    suggestedID: entry.recommendation,
+                    isDeferred: currentGroupID.map { burstWorkflow.burstGroupReviewState(groupID: $0) == .deferred } ?? false,
+                    marks: frameMarks(sharpestID: sharpestID, softFrames: softFrames),
                     access: access, liveFile: liveFile, select: select, reset: resetPair, canReset: leftID != nil || rightID != nil || activeInitialPair != nil,
                 )
             }
@@ -92,6 +102,10 @@ struct AIAssessmentComparison: View {
         .focused($hasKeyboardFocus)
         .defaultFocus($hasKeyboardFocus, true)
         .onAppear { hasKeyboardFocus = true }
+        .task(id: SoftFrameRestoreID(files: liveBurst?.map(\.url) ?? [], model: softFrameCheck?.modelIdentity)) {
+            guard let liveBurst else { return }
+            await softFrameCheck?.restore(liveBurst)
+        }
         .onKeyPress(characters: CharacterSet(charactersIn: "+-012345xXtT")) { press in
             guard !ReviewKeyboardScope.controlOwnsKeys(NSApp.keyWindow?.firstResponder), access != nil,
                   press.modifiers.intersection([.command, .control, .option]).isEmpty else { return .ignored }
@@ -112,29 +126,48 @@ struct AIAssessmentComparison: View {
         }
     }
 
-    /// Measured sharpness leader among the live frames, else the saved comparison pair's.
-    private var sharpestFrameID: String? {
-        let files = entry.frames.compactMap { frame in liveFile(frame).map { (frame.id, $0) } }
-        if files.count == entry.frames.count {
-            let burst = files.map(\.1)
-            let softFrames = BurstSoftFrames(burst: burst, check: softFrameCheck, sharpness: sharpnessModel)
-            let id = BurstFrameMarks.sharpestID(in: burst, scores: softFrames.sharpnessScores(standard: sharpnessModel.scores))
-            return files.first { $0.1.id == id }?.0
-        }
-        return initialPair?.sharpest
+    private struct SoftFrameRestoreID: Equatable {
+        let files: [URL]
+        let model: String?
     }
 
-    private var frameMarks: [String: BurstFrameMarks] {
-        let sharpest = sharpestFrameID
+    /// The burst's files in the order of `entry.frames`, when every frame is in the open catalog.
+    private var liveBurst: [FileItem]? {
+        let files = entry.frames.compactMap(liveFile)
+        return files.count == entry.frames.count ? files : nil
+    }
+
+    /// The same soft-frame result Burst review shows.
+    private var softFrames: BurstSoftFrames {
+        liveBurst.map { BurstSoftFrames(burst: $0, check: softFrameCheck, sharpness: sharpnessModel) } ?? BurstSoftFrames()
+    }
+
+    private func evidence(for frame: AIAssessmentEntry.Frame?, in softFrames: BurstSoftFrames) -> BurstSoftFrameEvidence? {
+        frame.flatMap(liveFile).flatMap { softFrames.evidence(for: $0.id) }
+    }
+
+    /// Measured sharpness leader among the live frames, else the saved comparison pair's.
+    private func sharpestFrameID(softFrames: BurstSoftFrames) -> String? {
+        guard let liveBurst else { return initialPair?.sharpest }
+        let id = BurstFrameMarks.sharpestID(in: liveBurst, scores: softFrames.sharpnessScores(standard: sharpnessModel.scores))
+        return zip(entry.frames, liveBurst).first { $0.1.id == id }?.0.id
+    }
+
+    private func frameMarks(sharpestID: String?, softFrames: BurstSoftFrames) -> [String: BurstFrameMarks] {
         let top = entry.aiTopFrameID
         return Dictionary(uniqueKeysWithValues: entry.frames.map { frame in
-            (frame.id, BurstFrameMarks(isSharpest: frame.id == sharpest, aiScore: frame.aiScore, isAITop: frame.id == top))
+            (frame.id, BurstFrameMarks(
+                isSharpest: frame.id == sharpestID,
+                aiScore: frame.aiScore,
+                isAITop: frame.id == top,
+                isPossiblySoft: liveFile(frame).map { softFrames.isPossiblySoft($0.id) } ?? false,
+            ))
         })
     }
 
-    private var framePicks: [BurstFramePick] {
+    private func framePicks(sharpestID: String?) -> [BurstFramePick] {
         let candidates: [(BurstFramePick.Kind, String?)] = [
-            (.aiTop, entry.aiTopFrameID), (.suggested, entry.recommendation), (.sharpest, sharpestFrameID)
+            (.aiTop, entry.aiTopFrameID), (.suggested, entry.recommendation), (.sharpest, sharpestID)
         ]
         return candidates.compactMap { kind, id in
             guard let id, let frame = frame(id) else { return nil }
@@ -410,6 +443,7 @@ private struct AIAssessmentDetails: View {
 private struct AIAssessmentFrameHeader: View {
     let frame: AIAssessmentEntry.Frame?
     let role: LocalizedStringResource
+    var softFrame: BurstSoftFrameEvidence?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -423,9 +457,20 @@ private struct AIAssessmentFrameHeader: View {
                     if let rank = frame.rank {
                         Text("Ranked #\(rank)")
                     }
+                    if let softFrame {
+                        Label {
+                            Text(verbatim: softFrame.text)
+                        } icon: {
+                            Image(systemName: softFrame.isPossiblySoft ? "circle.dotted" : "checkmark.circle")
+                        }
+                        .fontWeight(softFrame.isPossiblySoft ? .semibold : nil)
+                        .foregroundStyle(softFrame.isPossiblySoft ? .primary : .secondary)
+                        .help(softFrame.help)
+                    }
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
             }
         }
         .padding(.horizontal, 12)
