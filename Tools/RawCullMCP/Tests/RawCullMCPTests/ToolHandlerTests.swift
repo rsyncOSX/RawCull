@@ -246,6 +246,19 @@ struct ToolHandlerTests {
         #expect(replay["state"] == .string("queued"))
         #expect(replay["requestId"] == .string(requestID.uuidString))
         #expect(try await submit(photos)["errorCode"] == .string("conflictingReplay"))
+        // The soft-frame check is on by default, so asking for it replays the same request.
+        let softCheckOn = burst.merging(["checkSoftFrames": .bool(true)]) { first, _ in first }
+        #expect(try await submit(softCheckOn)["state"] == .string("queued"))
+        let softCheckOff = burst.merging(["checkSoftFrames": .bool(false)]) { first, _ in first }
+        #expect(try await submit(softCheckOff)["errorCode"] == .string("conflictingReplay"))
+        let notBool = burst.merging(["checkSoftFrames": .string("no")]) { first, _ in first }
+        #expect(try await submit(notBool)["errorCode"] == .string("invalidRequest"))
+        #expect(request.checksSoftFrames)
+        #expect(!AnalysisJobStore.FollowUpRequest(id: requestID, catalogID: catalogID, sourceJobID: jobID,
+                                                  target: .burst(burstID), rubric: ["exposure"],
+                                                  checkSoftFrames: false).checksSoftFrames)
+        #expect(!AnalysisJobStore.FollowUpRequest(id: requestID, catalogID: catalogID, sourceJobID: jobID,
+                                                  target: .photos(["photo"]), rubric: ["exposure"]).checksSoftFrames)
 
         do {
             // The worker's lease ends with this scope.

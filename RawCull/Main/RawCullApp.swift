@@ -28,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 await runtime.settingsModel.refresh()
             },
             preparePhotoAssessment: { await runtime.settingsModel.refresh() },
+            softFrameCheck: softFrameCheck,
             canStart: { [weak burstBatch, weak softFrameCheck] in
                 !runtime.combinedReviewFeature.isRunning && burstBatch?.isRunning != true
                     && softFrameCheck?.isRunning != true

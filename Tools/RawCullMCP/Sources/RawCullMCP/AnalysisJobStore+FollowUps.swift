@@ -21,13 +21,22 @@ nonisolated extension AnalysisJobStore {
         let sourceJobID: UUID
         let target: Target
         let rubric: [String]
+        /// False when the client turned off the soft-frame check of a burst; nil means on.
+        /// Only `false` is stored, so a request without the argument replays as before.
+        let checkSoftFrames: Bool?
 
-        init(id: UUID, catalogID: UUID, sourceJobID: UUID, target: Target, rubric: [String]) {
+        init(id: UUID, catalogID: UUID, sourceJobID: UUID, target: Target, rubric: [String], checkSoftFrames: Bool? = nil) {
             self.id = id
             self.catalogID = catalogID
             self.sourceJobID = sourceJobID
             self.target = target
             self.rubric = rubric.sorted()
+            self.checkSoftFrames = checkSoftFrames == false ? false : nil
+        }
+
+        /// Whether the burst's frames are checked for soft frames before Qwen runs.
+        var checksSoftFrames: Bool {
+            target.burstID != nil && checkSoftFrames != false
         }
     }
 

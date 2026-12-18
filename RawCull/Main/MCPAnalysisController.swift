@@ -131,7 +131,8 @@ final class MCPAnalysisController {
         let token: ActivityToken
         var task: Task<Void, Never>?
         let id: UUID
-        let deadline: ContinuousClock.Instant
+        /// Moved later while the soft-frame check measures frames that weren't measured before.
+        var deadline: ContinuousClock.Instant
         /// Set when the controller stops the assessment for a known reason.
         var stopReason: MCPAssessmentStopReason?
     }
@@ -291,6 +292,13 @@ final class MCPAnalysisController {
         followUp.task?.cancel()
     }
 
+    /// Gives the running assessment `seconds` more before it times out.
+    func extendFollowUpDeadline(_ token: ActivityToken, by seconds: Double) {
+        guard seconds > 0, case var .assessing(followUp) = activity, followUp.token == token else { return }
+        followUp.deadline = followUp.deadline.advanced(by: .milliseconds(Int((seconds * 1000).rounded())))
+        activity = .assessing(followUp)
+    }
+
     func followUpStopReason(_ token: ActivityToken) -> MCPAssessmentStopReason? {
         if case let .assessing(followUp) = activity, followUp.token == token {
             followUp.stopReason
@@ -306,6 +314,8 @@ final class MCPAnalysisController {
         let prepare: @MainActor () async -> Void
         let preparePhotoAssessment: @MainActor () async -> Void
         let canStart: @MainActor () -> Bool
+        /// Checks the frames of an assessed burst for soft frames; nil turns the check off.
+        weak var softFrameCheck: SoftFrameCheck?
     }
 
     var context: MonitorContext?
@@ -321,11 +331,12 @@ final class MCPAnalysisController {
         qwen: (any MCPPhotoAssessing)? = nil,
         prepare: @escaping @MainActor () async -> Void,
         preparePhotoAssessment: @escaping @MainActor () async -> Void = {},
+        softFrameCheck: SoftFrameCheck? = nil,
         canStart: @escaping @MainActor () -> Bool,
     ) {
         guard monitor == nil, grants.directory != nil else { return }
         attach(viewModel: viewModel, qwen: qwen, prepare: prepare,
-               preparePhotoAssessment: preparePhotoAssessment, canStart: canStart)
+               preparePhotoAssessment: preparePhotoAssessment, softFrameCheck: softFrameCheck, canStart: canStart)
         monitor = Task { [weak self] in
             while !Task.isCancelled, let self, self.context?.viewModel != nil {
                 await tick()
@@ -341,10 +352,12 @@ final class MCPAnalysisController {
         qwen: (any MCPPhotoAssessing)? = nil,
         prepare: @escaping @MainActor () async -> Void,
         preparePhotoAssessment: @escaping @MainActor () async -> Void = {},
+        softFrameCheck: SoftFrameCheck? = nil,
         canStart: @escaping @MainActor () -> Bool,
     ) {
         context = MonitorContext(viewModel: viewModel, qwen: qwen, prepare: prepare,
-                                 preparePhotoAssessment: preparePhotoAssessment, canStart: canStart)
+                                 preparePhotoAssessment: preparePhotoAssessment, canStart: canStart,
+                                 softFrameCheck: softFrameCheck)
     }
 
     /// One iteration of the polling loop.

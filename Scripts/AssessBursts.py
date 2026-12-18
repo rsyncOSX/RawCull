@@ -3,6 +3,8 @@
 
 Python 3.9+, standard library only. No cloud model or AI subscription is used.
 Run only when another client is no longer using RawCull's analysis worker.
+Each burst's frames are first checked for soft frames with SAM 3 when it is installed;
+use --no-soft-check to skip that.
 """
 
 import argparse
@@ -216,6 +218,9 @@ def run(client, path, state, limit):
         print(f'Burst {index}/{len(state["bursts"])}: {burst["id"]}', flush=True)
         arguments = dict(catalogId=state['catalogId'], sourceJobId=state['sourceJobId'],
                          burstId=burst['id'], rubric=state['rubric'], requestId=entry['requestId'])
+        # Sent only when off, so files from before the check replay their requests unchanged.
+        if state.get('checkSoftFrames', True) is False:
+            arguments['checkSoftFrames'] = False
         # Identical replay recovers admission if the prior process lost its response.
         # RawCull holds the worker lease briefly after publishing the previous result,
         # and a foreign pending request blocks admission for up to 120 seconds, so
@@ -237,9 +242,25 @@ def run(client, path, state, limit):
         result = entry.get('result', {})
         print(f'  {status["state"]}: {result.get("assessedCount", 0)} assessed, '
               f'{result.get("failedCount", 0)} failed', flush=True)
+        soft = soft_frame_summary(result)
+        if soft:
+            print(f'  {soft}', flush=True)
         if status['state'] != 'completed':
             raise RuntimeError('Assessment stopped. Its status was saved; inspect it before continuing.')
     print('All selected bursts have been processed.', flush=True)
+
+
+def soft_frame_summary(result):
+    """One line on the burst's soft-frame check, or None when it wasn't asked for."""
+    check = result.get('softFrameCheck')
+    if not isinstance(check, dict):
+        return None
+    if check.get('status') != 'checked':
+        return f'Soft frames not checked: {check.get("reason") or "unknown reason"}'
+    soft, frames = check.get('possiblySoftCount', 0), check.get('checkedFrames', 0)
+    if not soft:
+        return f'Soft-frame check: none of {frames} frames looks soft.'
+    return f'Soft-frame check: {soft} of {frames} frames may be soft.'
 
 
 def main():
@@ -250,6 +271,8 @@ def main():
                         help='Resume an existing progress file without interactive prompts')
     parser.add_argument('--max-bursts', type=int, help='Additional bursts this invocation; 0 = all')
     parser.add_argument('--minutes', type=float, help='Runtime limit this invocation; 0 = unlimited')
+    parser.add_argument('--no-soft-check', dest='soft_check', action='store_false',
+                        help='Assess with Qwen only, without checking every frame for soft frames first')
     args = parser.parse_args()
     if args.max_bursts is not None and args.max_bursts < 0:
         parser.error('--max-bursts must be nonnegative')
@@ -277,6 +300,9 @@ def main():
             if state.get('formatVersion') != 1:
                 raise RuntimeError('Unsupported progress file format. Choose a new file.')
             print(f'Resuming catalog: {state["catalogPath"]}')
+            if not args.soft_check and state.get('checkSoftFrames', True):
+                raise RuntimeError('--no-soft-check applies only to a new progress file; '
+                                   'this file checks for soft frames.')
         else:
             catalog = Path(input('Absolute catalog folder path: ').strip()).expanduser()
             if not catalog.is_absolute() or not catalog.is_dir():
@@ -292,7 +318,8 @@ def main():
             state = {'formatVersion': 1, 'catalogPath': str(catalog.resolve()),
                      'catalogId': catalog_id or None, 'sourceJobId': job_id or None,
                      'setupRequestId': str(uuid.uuid4()), 'bursts': None, 'assessments': {},
-                     'rubric': ['composition', 'exposure', 'subjectVisibility']}
+                     'rubric': ['composition', 'exposure', 'subjectVisibility'],
+                     'checkSoftFrames': args.soft_check}
             save(path, state)
         limit = args.max_bursts
         if limit is None:

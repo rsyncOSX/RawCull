@@ -149,6 +149,51 @@ struct SoftFrameCheckTests {
         #expect(!check.isChecked(burst))
     }
 
+    @Test func `the MCP report lists the possibly soft frames, softest first, and stays small`() throws {
+        let files = (0 ..< 60).map { makeFile(folder.appendingPathComponent("frame\($0).arw")) }
+        let frames = files.enumerated().map { (photoID: "p\($0.offset)", file: $0.element) }
+        // Frame 0 is the sharpest; frames 10 and up are possibly soft, the last one softest.
+        var relative: [UUID: Float] = [:]
+        for (index, file) in files.enumerated() {
+            relative[file.id] = index == 0 ? 1 : index < 10 ? 0.8 : 0.45 - Float(index) / 1000
+        }
+        let report = MCPAnalysisController.report(frames: frames, burstRelative: relative)
+        let summary = report.summary
+        #expect(summary.status == .checked)
+        #expect(summary.checkedFrames == 60)
+        #expect(summary.sharpestPhotoId == "p0")
+        #expect(summary.possiblySoftCount == 50)
+        #expect(summary.possiblySoft?.count == MCPPhotoAssessmentResult.SoftFrameCheck.listedFrameLimit)
+        #expect(summary.possiblySoft?.first == .init(photoId: "p59", burstRelativeSharpness: 0.391))
+        #expect(report.burstRelative["p0"] == 1)
+        #expect(report.burstRelative["p5"] == 0.8)
+
+        let result = MCPPhotoAssessmentResult(
+            requestId: UUID(), sourceJobId: UUID(), model: "fake", assessedCount: 0, failedCount: 0,
+            photos: [], burstId: "b", burstFrameCount: 60, softFrameCheck: summary,
+        )
+        let data = try JSONEncoder().encode(result)
+        #expect(data.count < 8 * 1024, "Well inside the 16 KiB result limit")
+        let json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let check = try #require(json["softFrameCheck"] as? [String: Any])
+        #expect(check["status"] as? String == "checked")
+        #expect(check["reason"] == nil)
+    }
+
+    @Test func `a result without the soft-frame check keeps its old shape`() throws {
+        let result = MCPPhotoAssessmentResult(
+            requestId: UUID(), sourceJobId: UUID(), model: "fake", assessedCount: 1, failedCount: 0,
+            photos: [.init(photoId: "p", sourceRank: 1)],
+        )
+        let json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(result)) as? [String: Any])
+        #expect(json["softFrameCheck"] == nil)
+        let photo = try #require((json["photos"] as? [[String: Any]])?.first)
+        #expect(photo["burstRelativeSharpness"] == nil)
+        let skipped = try JSONEncoder().encode(MCPPhotoAssessmentResult.SoftFrameCheck.skipped("No SAM 3."))
+        #expect(String(decoding: skipped, as: UTF8.self) == #"{"reason":"No SAM 3.","status":"skipped"}"#
+            || String(decoding: skipped, as: UTF8.self) == #"{"status":"skipped","reason":"No SAM 3."}"#)
+    }
+
     private func runAssessment(_ batch: BurstBatchAssessment, burst: [FileItem], softCheck: [[FileItem]]) async {
         let plan = BurstBatchAssessment.makePlan(
             catalog: folder, catalogName: "Test", generation: 1,

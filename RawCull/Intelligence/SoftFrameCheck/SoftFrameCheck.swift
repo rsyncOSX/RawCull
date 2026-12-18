@@ -229,7 +229,7 @@ final class SoftFrameCheck {
     /// lease. Runs in the caller's task, so cancelling the assessment stops the check.
     /// Returns the phase the check ended in.
     func checkForAssessment(
-        _ bursts: [[FileItem]], batch: Batch, owner: UUID,
+        _ bursts: [[FileItem]], batch: Batch?, owner: UUID,
         isStillCurrent: @escaping @MainActor () -> Bool,
     ) async -> Phase {
         guard !isRunning else { return .failed(String(localized: "Another burst is being checked.")) }

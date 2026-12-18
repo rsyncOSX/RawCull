@@ -113,6 +113,33 @@ nonisolated struct MCPPhotoAssessmentResult: Codable, Equatable, Sendable {
         var findings: [String: Finding]?
         var errorCode: String?
         var sourceRank: Int?
+        /// Outline sharpness as a share of the burst's sharpest frame, when the burst was checked.
+        var burstRelativeSharpness: Float?
+    }
+
+    /// What the soft-frame check found in the whole burst. Only the possibly soft frames are
+    /// listed, so a large burst still fits the result's size limit.
+    struct SoftFrameCheck: Codable, Equatable, Sendable {
+        struct Frame: Codable, Equatable, Sendable {
+            let photoId: String
+            let burstRelativeSharpness: Float
+        }
+
+        enum Status: String, Codable, Sendable { case checked, skipped }
+
+        static let listedFrameLimit = 40
+
+        let status: Status
+        var reason: String?
+        var checkedFrames: Int?
+        var sharpestPhotoId: String?
+        var possiblySoftCount: Int?
+        /// The softest first, at most `listedFrameLimit`.
+        var possiblySoft: [Frame]?
+
+        static func skipped(_ reason: String) -> Self {
+            .init(status: .skipped, reason: reason)
+        }
     }
 
     let requestId: UUID
@@ -126,6 +153,7 @@ nonisolated struct MCPPhotoAssessmentResult: Codable, Equatable, Sendable {
     let photos: [Photo]
     var burstId: String?
     var burstFrameCount: Int?
+    var softFrameCheck: SoftFrameCheck?
 }
 
 nonisolated extension QwenPhotoAssessment {

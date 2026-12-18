@@ -98,11 +98,30 @@ enum AnalysisTools {
                                                      "assessedImage": .object(["type": .string("object")]),
                                                      "findings": .object(["type": .string("object")]),
                                                      "errorCode": .object(["type": .string("string")]),
-                                                     "sourceRank": .object(["type": .string("integer"), "minimum": .int(1)])
+                                                     "sourceRank": .object(["type": .string("integer"), "minimum": .int(1)]),
+                                                     "burstRelativeSharpness": burstRelative
                                                  ])])
     ], optional: [
         "burstId": .object(["type": .string("string")]),
-        "burstFrameCount": .object(["type": .string("integer"), "minimum": .int(1)])
+        "burstFrameCount": .object(["type": .string("integer"), "minimum": .int(1)]),
+        "softFrameCheck": softFrameCheckSchema
+    ])
+
+    private static let burstRelative = Value.object([
+        "type": .string("number"), "minimum": .int(0), "maximum": .int(1)
+    ])
+
+    /// Outline sharpness of every frame of the burst, as a share of its sharpest frame.
+    private static let softFrameCheckSchema = objectSchema(required: [
+        "status": .object(["type": .string("string"), "enum": .array(["checked", "skipped"].map(Value.string))])
+    ], optional: [
+        "reason": .object(["type": .string("string")]),
+        "checkedFrames": .object(["type": .string("integer"), "minimum": .int(0)]),
+        "sharpestPhotoId": .object(["type": .string("string")]),
+        "possiblySoftCount": .object(["type": .string("integer"), "minimum": .int(0)]),
+        "possiblySoft": .object(["type": .string("array"), "items": objectSchema(required: [
+            "photoId": .object(["type": .string("string")]), "burstRelativeSharpness": burstRelative
+        ])])
     ])
 
     private static func objectSchema(required: [String: Value], optional: [String: Value] = [:]) -> Value {
@@ -111,11 +130,12 @@ enum AnalysisTools {
     }
 
     static let startFollowUp = tool(
-        "start_photo_assessment", "Queue local Qwen assessment from a completed burst job. Supply exactly one of photoIds (up to four IDs) or burstId (the saved recommendation and alternate, at most two frames). Use one request per burst and wait for it to finish before starting another. Use a fresh requestId UUID for changed arguments and reuse it for identical retries.",
+        "start_photo_assessment", "Queue local Qwen assessment from a completed burst job. Supply exactly one of photoIds (up to four IDs) or burstId (the saved recommendation and alternate, at most two frames). Use one request per burst and wait for it to finish before starting another. Use a fresh requestId UUID for changed arguments and reuse it for identical retries. For a burst, every frame is first checked for soft frames with SAM 3 when it is installed; the result's softFrameCheck lists the possibly soft frames. Set checkSoftFrames to false to skip that check.",
         required: ["catalogId": uuid, "sourceJobId": uuid, "requestId": uuid,
                    "rubric": stringList(maximum: 3, values: ["composition", "exposure", "subjectVisibility"])],
         optional: ["photoIds": stringList(maximum: 4),
-                   "burstId": .object(["type": .string("string"), "minLength": .int(1), "maxLength": .int(128)])],
+                   "burstId": .object(["type": .string("string"), "minLength": .int(1), "maxLength": .int(128)]),
+                   "checkSoftFrames": .object(["type": .string("boolean")])],
         outputSchema: followUpStateSchema,
         exactlyOneOf: ["photoIds", "burstId"],
     )
@@ -156,7 +176,13 @@ enum AnalysisTools {
         }
         do {
             if params.name == startFollowUp.name {
-                let selectors = Set(args.keys).subtracting(["requestId", "catalogId", "sourceJobId", "rubric"])
+                let selectors = Set(args.keys).subtracting(["requestId", "catalogId", "sourceJobId", "rubric", "checkSoftFrames"])
+                let checkSoftFrames: Bool?
+                switch args["checkSoftFrames"] {
+                case nil: checkSoftFrames = nil
+                case let .bool(value)?: checkSoftFrames = value
+                default: return failure("invalidRequest", "checkSoftFrames must be true or false.")
+                }
                 guard selectors == ["photoIds"] || selectors == ["burstId"],
                       let catalog = args["catalogId"]?.stringValue.flatMap(UUID.init(uuidString:)),
                       let source = args["sourceJobId"]?.stringValue.flatMap(UUID.init(uuidString:)),
@@ -181,7 +207,7 @@ enum AnalysisTools {
                 }
                 let request = AnalysisJobStore.FollowUpRequest(
                     id: id, catalogID: catalog, sourceJobID: source,
-                    target: target, rubric: fields.compactMap(\.stringValue),
+                    target: target, rubric: fields.compactMap(\.stringValue), checkSoftFrames: checkSoftFrames,
                 )
                 if let existing = try store.replayFollowUp(request) {
                     return try reply(existing)

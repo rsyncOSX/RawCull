@@ -5,7 +5,8 @@ import OSLog
 import RawCullCore
 
 /// Photo-assessment follow-ups: admitting a queued assessment, running Qwen
-/// on its photos and publishing the result or stop reason.
+/// on its photos and publishing the result or stop reason. A burst is first checked
+/// for soft frames (see `MCPAnalysisController+SoftFrames.swift`).
 extension MCPAnalysisController {
     /// The follow-up source or the follow-up feature went away; the running
     /// assessment should stop. Kept as one `switch` rather than a multi-pattern
@@ -79,7 +80,7 @@ extension MCPAnalysisController {
                     await lease.refreshModels(for: id, prepare)
                 }
                 try Task.checkCancellation()
-                let output = try await assessFollowUp(worker, qwen: qwen)
+                let output = try await assessFollowUp(worker, qwen: qwen, token: token)
                 try await retryStorage {
                     try Task.checkCancellation()
                     try jobs.finishFollowUp(worker, result: JSONEncoder().encode(output),
@@ -123,11 +124,13 @@ extension MCPAnalysisController {
     }
 
     func assessFollowUp(
-        _ worker: AnalysisJobStore.FollowUpWorker, qwen: any MCPPhotoAssessing,
+        _ worker: AnalysisJobStore.FollowUpWorker, qwen: any MCPPhotoAssessing, token: ActivityToken? = nil,
     ) async throws -> MCPPhotoAssessmentResult {
         guard let identity = await qwen.assessmentIdentity() else { throw QwenModelError.modelUnavailable }
         let access = try await retryStorage { try followUpCatalogAccess(for: worker.request) }
         defer { withExtendedLifetime(access) {} }
+        let softFrames = await checkSoftFrames(worker, catalog: access.url, token: token)
+        try Task.checkCancellation()
         let ids = try worker.request.target.photoIDs(in: worker.source)
         let burstID = worker.request.target.burstID
         let burst = try burstID.map { try worker.source.burst(id: $0) }
@@ -146,6 +149,7 @@ extension MCPAnalysisController {
                 outcomes.append(.init(
                     photoId: id, assessedImage: .init(width: image.width, height: image.height),
                     findings: assessment.mcpFindings(for: worker.request.rubric), sourceRank: sourceRank,
+                    burstRelativeSharpness: softFrames?.burstRelative[id],
                 ))
             } catch QwenModelError.invalidStructuredResponse {
                 outcomes.append(.init(photoId: id, errorCode: "invalidAssessment", sourceRank: sourceRank))
@@ -166,7 +170,7 @@ extension MCPAnalysisController {
         return .init(
             requestId: worker.request.id, sourceJobId: worker.request.sourceJobID, model: identity.name,
             assessedCount: assessed, failedCount: outcomes.count - assessed, photos: outcomes,
-            burstId: burstID, burstFrameCount: burst?.photoIDs.count,
+            burstId: burstID, burstFrameCount: burst?.photoIDs.count, softFrameCheck: softFrames?.summary,
         )
     }
 
