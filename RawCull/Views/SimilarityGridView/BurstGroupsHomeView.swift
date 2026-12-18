@@ -217,6 +217,7 @@ struct BurstGroupsHomeView: View {
                 burstCount: candidates.count,
                 softCheckedBursts: candidates.count { isSoftChecked($0.files) },
                 aiAssessedBursts: ownsAssessment ? assessmentNavigation?.sessionEntries.count ?? 0 : 0,
+                aiCommentCount: assessmentNavigation?.sessionEntries.reduce(0) { $0 + $1.result.assessedCount } ?? 0,
             ),
             openBursts: open.count,
             openCloseCalls: open.count { $0.closeCallConfidence != nil },

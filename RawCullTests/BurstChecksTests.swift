@@ -79,7 +79,14 @@ struct BurstChecksTests {
         #expect(softOnly.aiComments == .doneBursts(20, of: 20))
     }
 
-    @Test func `running AI comments again says so`() {
-        #expect(checks { $0.aiAssessedBursts = 20 }.aiComments == .willRunAgain)
+    @Test func `running AI comments again says how many it deletes`() {
+        let again = checks { $0.aiAssessedBursts = 20; $0.aiCommentCount = 40 }
+        #expect(again.aiComments == .willReplace(40))
+        #expect(again.aiComments.text == "Replaces 40 comments")
+        #expect(again.aiCommentsEffect.contains("Deletes all present AI comments"))
+        let kept = checks { $0.aiAssessedBursts = 20; $0.aiCommentCount = 40; $0.wantsAIComments = false }
+        #expect(kept.aiComments == .doneBursts(20, of: 20))
+        #expect(!kept.aiCommentsEffect.contains("Deletes"))
+        #expect(kept.aiCommentsEffect.contains("until you quit"))
     }
 }

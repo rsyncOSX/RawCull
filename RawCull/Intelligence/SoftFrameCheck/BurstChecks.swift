@@ -11,8 +11,8 @@ struct BurstChecks: Equatable {
         /// Being scored now, as part of catalog scoring.
         case scoring
         case willRun
-        /// Results exist, and the next run replaces them.
-        case willRunAgain
+        /// The next run deletes this many AI comments before it writes new ones.
+        case willReplace(Int)
         case runsNext
         /// The current burst, or nil while the model loads.
         case running(burst: Int?, of: Int)
@@ -29,7 +29,8 @@ struct BurstChecks: Equatable {
             case .notIncludedInScoring: String(localized: "Not included in scoring")
             case .scoring: String(localized: "Scoring now")
             case .willRun: String(localized: "Will run")
-            case .willRunAgain: String(localized: "Will run again")
+            case .willReplace(1): String(localized: "Replaces 1 comment")
+            case let .willReplace(count): String(localized: "Replaces \(count) comments")
             case .runsNext: String(localized: "Runs next")
             case .running(nil, _): String(localized: "Starting…")
             case let .running(burst?, total): String(localized: "Running · burst \(burst) of \(total)")
@@ -108,6 +109,8 @@ struct BurstChecks: Equatable {
         /// Photos Qwen would assess in the chosen scope.
         var aiPhotos = 0
         var aiAssessedBursts = 0
+        /// Comments a new AI run deletes, also those about earlier burst lists.
+        var aiCommentCount = 0
         var wantsSoftFrames = true
         var wantsAIComments = true
         var run = Run.none
@@ -164,8 +167,21 @@ struct BurstChecks: Equatable {
         }
         if input.isAIUnavailable { return .unavailable }
         if input.isScoring || !input.resultsAreAvailable { return .notIncludedInScoring }
-        if runs { return input.aiAssessedBursts > 0 ? .willRunAgain : .willRun }
+        if runs { return input.aiCommentCount > 0 ? .willReplace(input.aiCommentCount) : .willRun }
         return input.aiAssessedBursts > 0 ? .doneBursts(input.aiAssessedBursts, of: input.burstCount) : .notRun
+    }
+
+    // MARK: Consequences
+
+    /// What each check changes, shown before the user chooses it.
+    static let sharpnessEffect = String(localized: "Affects the suggested frame in each burst.")
+    static let softFramesEffect = String(localized: "Only adds marks. The suggested frame stays the same.")
+
+    var aiCommentsEffect: String {
+        if case .willReplace = aiComments {
+            return String(localized: "Deletes all present AI comments first. New ones are kept until you quit RawCull.")
+        }
+        return String(localized: "The suggested frame stays the same. Comments are kept until you quit RawCull.")
     }
 
     /// Names exactly what the button starts.

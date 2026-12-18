@@ -45,14 +45,15 @@ struct BurstChecksPanel: View {
             .padding(.bottom, 12)
 
             BurstCheckRow(
-                title: "Sharpness ranking", detail: "Puts the sharpest frame first", status: checks.sharpness,
+                title: "Sharpness ranking", detail: "Puts the sharpest frame first", effect: BurstChecks.sharpnessEffect, status: checks.sharpness,
                 outline: checks.sharpnessOutline,
                 help: checks.sharpnessOutline == .on
                     ? String(localized: "Sharpness is measured only inside the bird or animal.")
                     : String(localized: "Sharpness is measured without the subject’s outline. Turn on Subject Outline in Scoring Parameters and re-score to change it."),
             )
             BurstCheckRow(
-                title: "Soft frames", detail: "Marks frames where the bird or animal looks soft", status: checks.softFrames,
+                title: "Soft frames", detail: "Marks frames where the bird or animal looks soft",
+                effect: BurstChecks.softFramesEffect, status: checks.softFrames,
                 outline: .always,
                 isOn: checks.offersSoftFrames ? $wantsSoftFrames : nil,
                 help: checks.softFrames == .needsSAM3
@@ -60,7 +61,8 @@ struct BurstChecksPanel: View {
                     : String(localized: "Measures sharpness inside the subject’s outline with SAM 3."),
             )
             BurstCheckRow(
-                title: "AI comments", detail: "Scores and describes the best two frames in each burst", status: checks.aiComments,
+                title: "AI comments", detail: "Scores and describes the best two frames in each burst",
+                effect: checks.aiCommentsEffect, status: checks.aiComments,
                 outline: .notUsed,
                 isOn: checks.offersAIComments ? $wantsAIComments : nil,
                 help: batch.unavailableReason
@@ -78,11 +80,13 @@ struct BurstChecksPanel: View {
                 .stroke(.separator.opacity(0.65), lineWidth: 1)
         }
         .accessibilityElement(children: .contain)
-        .confirmationDialog("Clear the current AI comments and run again?", isPresented: $confirmsClearing) {
-            Button("Clear and Start Over", role: .destructive) { run(self.checks) }
+        .confirmationDialog("Delete all present AI comments and run again?", isPresented: $confirmsClearing) {
+            Button("Delete and Run Again", role: .destructive) { run(self.checks) }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("The present AI comments are removed and written again with the local Qwen model.")
+            Text(usesCloseCalls
+                ? "Only the \(openCloseCalls) close calls get new comments. The other bursts are left without."
+                : "Every open burst gets new comments. Reviewed bursts are left without.")
         }
     }
 
@@ -209,19 +213,29 @@ struct BurstChecksPanel: View {
                 .pickerStyle(.radioGroup)
                 .horizontalRadioGroupLayout()
                 .labelsHidden()
-                .help("Close calls are bursts where the ranking is unsure between two frames. Reviewed bursts are skipped.")
+                note(String(localized: "Close calls are bursts where the ranking is unsure between two frames. Reviewed bursts are skipped."))
             }
-            HStack(spacing: 12) {
-                resumeButton
-                if checks.offersSoftFrames || checks.offersAIComments, openBursts > 0 {
-                    runButton(checks)
-                }
-                if hasResults {
-                    Button("View Results", systemImage: "rectangle.on.rectangle", action: viewResults)
-                }
-                note(cost(checks))
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { runButtons(checks) }
+                VStack(alignment: .leading, spacing: 8) { runButtons(checks) }
             }
             .controlSize(.large)
+            let cost = cost(checks)
+            if !cost.isEmpty {
+                note(cost)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func runButtons(_ checks: BurstChecks) -> some View {
+        resumeButton
+        if checks.offersSoftFrames || checks.offersAIComments, openBursts > 0 {
+            runButton(checks)
+        }
+        if hasResults {
+            Button("View Results", systemImage: "rectangle.on.rectangle", action: viewResults)
+                .fixedSize()
         }
     }
 
@@ -273,7 +287,12 @@ struct BurstChecksPanel: View {
             parts.append(String(localized: "Soft frames: \(photos) photos, \(time)"))
         }
         if checks.runsAIComments {
-            parts.append(String(localized: "AI comments: \(aiPhotosInScope) photos"))
+            if let seconds = batch.secondsPerPhoto {
+                let time = ScoringTime.text(seconds: Double(aiPhotosInScope) * seconds)
+                parts.append(String(localized: "AI comments: \(aiPhotosInScope) photos, \(time)"))
+            } else {
+                parts.append(String(localized: "AI comments: \(aiPhotosInScope) photos, time known after the first one"))
+            }
         }
         if parts.isEmpty, openBursts > 0, checks.offersSoftFrames || checks.offersAIComments {
             let isAnyOn = (checks.offersSoftFrames && wantsSoftFrames) || (checks.offersAIComments && wantsAIComments)
@@ -309,12 +328,20 @@ struct BurstChecksPanel: View {
                         let left = Double(check.totalPhotos - check.completedPhotos) * check.secondsPerPhoto
                         Text("\(check.completedPhotos) of \(check.totalPhotos) photos · \(ScoringTime.text(seconds: left)) left")
                     } else if !soft, batch.assessedPhotos + batch.failedPhotos > 0 {
-                        Text("\(batch.assessedPhotos) assessed · \(batch.failedPhotos) failed")
+                        let counts = String(localized: "\(batch.assessedPhotos) assessed · \(batch.failedPhotos) failed")
+                        if let seconds = batch.secondsPerPhoto {
+                            Text("\(counts) · \(ScoringTime.text(seconds: Double(batch.photosLeft) * seconds)) left")
+                        } else {
+                            Text(counts)
+                        }
                     }
                 }
                 .monospacedDigit()
                 .font(.callout)
                 .foregroundStyle(.secondary)
+                Text("If you cancel, finished bursts are kept and you can continue later.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
             Button(role: .cancel) {
                 if soft {
@@ -327,7 +354,7 @@ struct BurstChecksPanel: View {
             }
             .controlSize(.large)
             .disabled(soft ? check.phase == .cancelling : batch.phase == .cancelling)
-            .help("Stop after the current photo. Finished bursts are kept.")
+            .help("Stop after the current photo.")
         }
     }
 
@@ -362,6 +389,8 @@ struct BurstChecksPanel: View {
 private struct BurstCheckRow: View {
     let title: LocalizedStringKey
     let detail: LocalizedStringKey
+    /// What the check changes, or what it deletes.
+    let effect: String
     let status: BurstChecks.Status
     let outline: BurstChecks.Outline
     var isOn: Binding<Bool>?
@@ -423,10 +452,19 @@ private struct BurstCheckRow: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text(detail).font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            Label(effect, systemImage: deletesComments ? "exclamationmark.triangle" : "info.circle")
+                .font(.caption)
+                .foregroundStyle(deletesComments ? Color.orange : .secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
+    private var deletesComments: Bool {
+        if case .willReplace = status { true } else { false }
+    }
+
     private var tagColor: Color {
+        if deletesComments { return .orange }
         if status.isDone { return .green }
         if status.isRunning || status == .includedInScoring { return .accentColor }
         return status == .needsSAM3 || status == .unavailable ? .orange : .secondary

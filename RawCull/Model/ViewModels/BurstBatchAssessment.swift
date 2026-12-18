@@ -94,6 +94,11 @@ final class BurstBatchAssessment {
     /// Why the soft-frame check of the last run didn't finish, or nil.
     private(set) var softCheckNote: String?
 
+    /// Measured while assessing, and remembered for the next launch. Nil until a photo was assessed.
+    private(set) var secondsPerPhoto: Double?
+    private nonisolated static let secondsPerPhotoKey = "burstAssessmentSecondsPerPhoto"
+    @ObservationIgnored private let timeStore: UserDefaults?
+
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private let qwen: (any MCPPhotoAssessing)?
     @ObservationIgnored private let prepareModel: @MainActor () async -> Void
@@ -108,7 +113,12 @@ final class BurstBatchAssessment {
         unavailableReason: String? = nil,
         softFrameCheck: SoftFrameCheck? = nil,
         lease: CombinedReviewLease = .shared,
+        timeStore: UserDefaults? = nil,
     ) {
+        self.timeStore = timeStore
+        if let seconds = timeStore?.double(forKey: Self.secondsPerPhotoKey), seconds > 0 {
+            secondsPerPhoto = seconds
+        }
         self.qwen = qwen
         self.prepareModel = prepareModel
         self.softFrameCheck = softFrameCheck
@@ -133,6 +143,18 @@ final class BurstBatchAssessment {
     var remainingBursts: Int {
         guard let resumablePlan else { return 0 }
         return resumablePlan.items.count { !finishedGroupIDs.contains($0.groupID) }
+    }
+
+    /// Photos the current run has left to assess.
+    var photosLeft: Int {
+        resumablePlan?.items.filter { !finishedGroupIDs.contains($0.groupID) }.reduce(0) { $0 + $1.targets.count } ?? 0
+    }
+
+    private func recordTime(since start: ContinuousClock.Instant) {
+        let seconds = start.duration(to: .now) / .seconds(1)
+        // Follows a slower or faster Mac within a few photos without jumping.
+        secondsPerPhoto = secondsPerPhoto.map { $0 + (seconds - $0) * 0.2 } ?? seconds
+        timeStore?.set(secondsPerPhoto, forKey: Self.secondsPerPhotoKey)
     }
 
     /// True when a cancelled or interrupted run has bursts left to assess.
@@ -492,6 +514,7 @@ final class BurstBatchAssessment {
         for id in item.targets {
             try Task.checkCancellation()
             let rank = byID[id]?.rank
+            let started = ContinuousClock.now
             guard let frame = byID[id],
                   let image = await RawParserKitImageLoader.shared.thumbnailCGImage(for: frame.url, maxPixelSize: 2048)
             else {
@@ -504,6 +527,7 @@ final class BurstBatchAssessment {
                     photoId: id, assessedImage: .init(width: image.width, height: image.height),
                     findings: assessment.mcpFindings(for: Self.rubric), sourceRank: rank,
                 ))
+                recordTime(since: started)
             } catch QwenModelError.invalidStructuredResponse {
                 outcomes.append(.init(photoId: id, errorCode: "invalidAssessment", sourceRank: rank))
             } catch is CancellationError {

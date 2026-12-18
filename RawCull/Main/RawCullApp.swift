@@ -156,6 +156,7 @@ struct RawCullApp: App {
             unavailableReason: runtime.settingsModel.canRunQwenReview
                 ? nil : String(localized: "AI assessment needs at least 16 GB of unified memory."),
             softFrameCheck: applicationState.softFrameCheck,
+            timeStore: .standard,
         ))
     }
 
