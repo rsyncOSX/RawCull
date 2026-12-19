@@ -123,7 +123,7 @@ private extension HelpPage {
                     ),
                     HelpEntry(
                         title: String(localized: "Finds the subject’s outline"),
-                        text: String(localized: "Creates a mask of the subject. The soft-frame check measures sharpness inside it, so sharp detail in the background doesn’t count."),
+                        text: String(localized: "Creates a mask of the subject. The soft-frame check measures sharpness inside it, so sharp detail in the background doesn’t count. It also finds the animal’s head."),
                         models: [.sam3],
                         fallback: String(localized: "Soft frames and Focus check are not available. Bursts are ranked with the sharpness score."),
                     ),
@@ -193,7 +193,7 @@ private extension HelpPage {
                     ),
                     HelpEntry(
                         title: String(localized: "Soft frames"),
-                        text: String(localized: "Measures inside the outline of the bird or animal and marks frames that are much softer than their burst’s sharpest. Then ranks the burst again with these measurements, so the suggested frame can change. A frame you picked yourself stays. Takes about 2–3 seconds per photo."),
+                        text: String(localized: "Measures sharpness inside the bird or animal and in its head. A frame with little fine detail in the head is marked Possibly soft, also when the whole burst is soft. Without a clear head, frames below half of their burst’s sharpest are marked. No subject means that no animal was found. The burst is then ranked again, so the suggested frame can change. A frame you picked yourself stays. Takes about 4 seconds per photo on an M3 Pro."),
                         models: [.sam3],
                         fallback: String(localized: "The check shows “Needs SAM 3” and can’t run."),
                     ),
@@ -240,7 +240,7 @@ private extension HelpPage {
                 HelpSection(title: String(localized: "Checks"), entries: [
                     HelpEntry(
                         title: String(localized: "Check for Soft Frames (C)"),
-                        text: String(localized: "Checks this burst inside the outline of the bird or animal. The burst is then ranked again, so the suggested frame can change. Press V for the next possibly soft frame. It can miss soft frames and mark a sharp one, so look before you decide."),
+                        text: String(localized: "Checks the bird or animal and its head in every frame of this burst. Frames can be marked Possibly soft or No subject. The burst is then ranked again, so the suggested frame can change. In a burst that is soft throughout, the suggested frame can be possibly soft too. Press V for the next possibly soft frame. It can miss soft frames and mark a sharp one, so look before you decide."),
                         models: [.sam3],
                         fallback: String(localized: "The button explains how to install SAM 3."),
                     ),
