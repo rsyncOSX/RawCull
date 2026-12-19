@@ -139,8 +139,8 @@ struct BurstChecks: Equatable {
     // MARK: Consequences
 
     /// What each check changes, shown before the user chooses it.
-    static let sharpnessEffect = String(localized: "Sets the suggested frame in bursts not checked for soft frames.")
-    static let softFramesEffect = String(localized: "Marks soft frames and ranks each checked burst again, so the suggested frame can change.")
+    static let sharpnessEffect = String(localized: "Used until a burst is checked for soft frames.")
+    static let softFramesEffect = String(localized: "Ranks the burst again, so the suggested frame can change.")
 
     var aiCommentsEffect: String {
         if case .willReplace = aiComments {

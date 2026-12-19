@@ -46,14 +46,13 @@ struct BurstChecksPanel: View {
             .padding(.bottom, 12)
 
             BurstCheckRow(
-                title: "Sharpness ranking", detail: "Puts the sharpest frame first", effect: BurstChecks.sharpnessEffect, status: checks.sharpness,
-                usesOutline: false,
+                title: "Sharpness ranking", detail: "A quick first ranking of each burst",
+                effect: BurstChecks.sharpnessEffect, status: checks.sharpness,
                 help: String(localized: "A quick measurement around the focus point or the detected subject."),
             )
             BurstCheckRow(
-                title: "Soft frames", detail: "Marks frames where the bird or animal looks soft",
+                title: "Soft frames", detail: "Measures sharpness inside the bird or animal, and marks soft frames",
                 effect: BurstChecks.softFramesEffect, status: checks.softFrames,
-                usesOutline: true,
                 isOn: checks.offersSoftFrames ? $wantsSoftFrames : nil,
                 help: checks.softFrames == .needsSAM3
                     ? String(localized: "Install the SAM 3 model on the AI tab in Settings.")
@@ -62,7 +61,6 @@ struct BurstChecksPanel: View {
             BurstCheckRow(
                 title: "AI comments", detail: "Scores and describes the best two frames in each burst",
                 effect: checks.aiCommentsEffect, status: checks.aiComments,
-                usesOutline: false,
                 isOn: checks.offersAIComments ? $wantsAIComments : nil,
                 help: batch.unavailableReason
                     ?? String(localized: "The local Qwen model looks at the whole photo. Comments may be inaccurate."),
@@ -404,7 +402,6 @@ private struct BurstCheckRow: View {
     /// What the check changes, or what it deletes.
     let effect: String
     let status: BurstChecks.Status
-    let usesOutline: Bool
     var isOn: Binding<Bool>?
     var help = ""
 
@@ -423,28 +420,12 @@ private struct BurstCheckRow: View {
                     label
                 }
                 Spacer(minLength: 8)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 14) {
-                        outlineLabel
-                        statusTag
-                    }
-                    VStack(alignment: .trailing, spacing: 6) {
-                        statusTag
-                        outlineLabel
-                    }
-                }
+                statusTag
             }
             .padding(.vertical, 12)
         }
         .help(help)
         .accessibilityElement(children: .contain)
-    }
-
-    private var outlineLabel: some View {
-        Label(usesOutline ? "Subject Outline: used" : "Subject Outline: not used", systemImage: usesOutline ? "person.crop.rectangle" : "rectangle")
-            .font(.callout)
-            .foregroundStyle(usesOutline ? .primary : .secondary)
-            .fixedSize()
     }
 
     private var statusTag: some View {
