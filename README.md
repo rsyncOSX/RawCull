@@ -322,6 +322,22 @@ find "$(getconf DARWIN_USER_CACHE_DIR)no.blogspot.RawCull" -path '*com.apple.met
 
 The message comes back once the database fills again. Nothing in RawCull's code controls its size. To hide the lines meanwhile, type `-MDB_MAP_FULL` in the Xcode console's filter field.
 
+### Troubleshooting: `Cannot convert operand` in the console
+
+While RawCull builds the CLIP index, the Xcode console may show many lines like this:
+
+```text
+Cannot convert operand of type computeStream(CoreAIRuntime.ComputeStreamType()) to ValueDescriptor
+```
+
+The text comes from macOS's system libraries, not RawCull, and names Core AI, which runs the CLIP model. RawCull passes Core AI only the image and, for some models, text tokens, so the compute stream is internal to Core AI. The lines are most likely harmless. To check a run, look for the line that ends each batch:
+
+```text
+RawCullCLIPSimilarityService.index(): produced 64 artifacts with 0 failures
+```
+
+With 0 failures, every photo in the batch was indexed. RawCull retries a CLIP result with invalid values, and leaves the photo out of burst grouping if it still fails. To hide the lines, type `-Cannot convert operand` in the Xcode console's filter field.
+
 ## Performance tools and scripts
 
 The real-catalog performance benchmark, the RAW and grid preview benchmarks, and their
