@@ -36,7 +36,6 @@ struct SoftFrameCheckTests {
         let burst = try makeBurst(["sharp", "soft"])
         let model = SharpnessScoringModel()
         let access = makeAccess()
-        model.outlineAccess = access
         model.restoreScores([burst[0].id: 0.4, burst[1].id: 0.6], saliency: [:], signature: model.scoringSignature)
         let scores = model.scores, signature = model.scoresSignature, revision = model.scoreRevision
         let check = makeCheck(access)
@@ -331,14 +330,14 @@ struct SoftFrameCheckTests {
         // The standard score prefers a soft frame, as it can on a small subject.
         model.restoreScores([burst[0].id: 0.9, burst[1].id: 0.5, burst[2].id: 0.4], saliency: [:], signature: model.scoringSignature)
         let check = makeCheck()
-        let unchecked = BurstSoftFrames(burst: burst, check: check, sharpness: model)
+        let unchecked = BurstSoftFrames(burst: burst, check: check)
         #expect(!unchecked.isChecked)
         #expect(unchecked.sharpnessScores(standard: model.scores) == model.scores)
         #expect(unchecked.evidence(for: burst[0].id) == nil)
         #expect(unchecked.nextPossiblySoft(after: nil, in: burst) == nil)
 
         await run(check, [burst])
-        let checked = BurstSoftFrames(burst: burst, check: check, sharpness: model)
+        let checked = BurstSoftFrames(burst: burst, check: check)
         #expect(checked.possiblySoftCount == 2)
         #expect(burst.map { checked.isPossiblySoft($0.id) } == [true, false, true])
         let scores = checked.sharpnessScores(standard: model.scores)
@@ -356,26 +355,10 @@ struct SoftFrameCheckTests {
         let burst = try makeBurst(["soft", "sharp", "soft", "sharp"])
         let check = makeCheck()
         await run(check, [burst])
-        let softFrames = BurstSoftFrames(burst: burst, check: check, sharpness: SharpnessScoringModel())
+        let softFrames = BurstSoftFrames(burst: burst, check: check)
         #expect(softFrames.nextPossiblySoft(after: nil, in: burst)?.id == burst[0].id)
         #expect(softFrames.nextPossiblySoft(after: burst[0].id, in: burst)?.id == burst[2].id)
         #expect(softFrames.nextPossiblySoft(after: burst[3].id, in: burst)?.id == burst[0].id)
-    }
-
-    @Test func `catalog outline scores count as a check`() throws {
-        let burst = try makeBurst(["sharp", "soft", "sharp"])
-        let model = SharpnessScoringModel()
-        model.outlineAccess = makeAccess()
-        let scores = [burst[0].id: Float(1.2), burst[1].id: 0.3, burst[2].id: 0.9]
-        model.restoreScores(scores, saliency: [:], signature: model.scoringSignature)
-        #expect(!BurstSoftFrames(burst: burst, check: nil, sharpness: model).isChecked, "Standard scores are not a check")
-        model.usesOutline = true
-        model.restoreScores(scores, saliency: [:], signature: model.scoringSignature)
-        let softFrames = BurstSoftFrames(burst: burst, check: nil, sharpness: model)
-        #expect(softFrames.isChecked)
-        #expect(burst.map { softFrames.isPossiblySoft($0.id) } == [false, true, false])
-        model.restoreScores([burst[0].id: 1.2, burst[1].id: 0.3], saliency: [:], signature: model.scoringSignature)
-        #expect(!BurstSoftFrames(burst: burst, check: nil, sharpness: model).isChecked, "One frame has no score")
     }
 
     @Test func `the button follows the check`() async throws {
@@ -389,7 +372,7 @@ struct SoftFrameCheckTests {
             return makeOutline()
         }, lease: lease)
         func state(_ files: [FileItem], _ check: SoftFrameCheck, isBusy: Bool = false) -> SoftFrameButtonState? {
-            let softFrames = BurstSoftFrames(burst: files, check: check, sharpness: SharpnessScoringModel())
+            let softFrames = BurstSoftFrames(burst: files, check: check)
             return SoftFrameButtonState(burst: files, softFrames: softFrames, check: check, isCatalogBusy: isBusy)
         }
         func isBlocked(_ state: SoftFrameButtonState?) -> Bool {
@@ -419,6 +402,106 @@ struct SoftFrameCheckTests {
         await run(check, [burst])
         #expect(state(burst, check) == .checked(possiblySoft: 1))
         #expect(state(other, check) == .ready)
+    }
+
+    // MARK: Ranking
+
+    @Test func `a checked burst is ranked by the check, and only until its results go away`() async throws {
+        let first = try makeBurst(["soft", "sharp", "soft"]), second = try makeBurst(["soft", "sharp"])
+        let repository = CoordinatorCacheRepository()
+        let viewModel = makeAnalysedCatalog([first, second], repository: repository)
+        let workflow = viewModel.burstWorkflow
+        let standard = workflow.burstAnalysisResults
+        #expect(standard[1]?.recommendedFileID == first[0].id, "The standard score prefers a soft frame")
+
+        let check = makeCheck()
+        workflow.bind(softFrameCheck: check)
+        await run(check, [first])
+        #expect(workflow.burstAnalysisResults[1]?.recommendedFileID == first[1].id)
+        #expect(workflow.burstAnalysisResults[1]?.reviewState == .deferred, "Review marks stay")
+        #expect(workflow.outlineBurstRelative(for: first[1].id, groupID: 1) == 1)
+        #expect(workflow.burstAnalysisResults[2] == standard[2], "The unchecked burst keeps its ranking")
+        #expect(!workflow.isRankedByOutline(groupID: 2))
+
+        // New standard scores don't undo the check, and the saved analysis holds only standard rankings.
+        await workflow.refreshBurstRankings(scoredFileIDs: Set((first + second).map(\.id)))
+        #expect(workflow.burstAnalysisResults[1]?.recommendedFileID == first[1].id)
+        let saved = try #require(repository.savedSnapshots.last)
+        #expect(saved.results.first { $0.groupID == 1 }?.recommendedFileID == first[0].id)
+
+        check.forgetResults()
+        #expect(workflow.burstAnalysisResults == standard)
+        #expect(!workflow.isRankedByOutline(groupID: 1))
+    }
+
+    @Test func `a winner the user picked stays after the check`() async throws {
+        let burst = try makeBurst(["soft", "sharp", "soft"])
+        let viewModel = makeAnalysedCatalog([burst], repository: CoordinatorCacheRepository())
+        let workflow = viewModel.burstWorkflow
+        viewModel.ratings.cullingModel.upsertBurstWinnerOverride(
+            BurstWinnerOverride(winnerFileName: burst[2].name, memberFileNames: burst.map(\.name)), in: folder,
+        )
+        let check = makeCheck()
+        workflow.bind(softFrameCheck: check)
+        await run(check, [burst])
+        let result = try #require(workflow.burstAnalysisResults[1])
+        #expect(result.candidates.first?.fileID == burst[1].id)
+        #expect(result.recommendedFileID == burst[2].id)
+        #expect(result.reviewState == .manualWinnerOverride)
+    }
+
+    @Test func `AI comments cover the best two frames after the check`() async throws {
+        let burst = try makeBurst(["soft", "sharp", "sharp"])
+        let viewModel = makeAnalysedCatalog([burst], repository: CoordinatorCacheRepository())
+        let workflow = viewModel.burstWorkflow
+        let lease = CombinedReviewLease()
+        let check = makeCheck(lease: lease)
+        workflow.bind(softFrameCheck: check)
+        func plan() -> BurstBatchAssessment.Plan {
+            BurstBatchAssessment.makePlan(
+                catalog: folder, catalogName: "Test", generation: 1, groups: viewModel.similarityModel.burstGrouping.burstGroups,
+                results: workflow.burstAnalysisResults, files: burst,
+            )
+        }
+        let before = plan()
+        #expect(before.items.first?.targets.contains(burst[0].id.uuidString) == true)
+        // Without a model the run stops after the check and keeps its plan.
+        let batch = BurstBatchAssessment(
+            qwen: FakeMCPPhotoAssessor(), prepareModel: {}, softFrameCheck: check, lease: lease,
+        )
+        let navigation = AIAssessmentNavigation()
+        batch.start(before, softCheckBursts: [burst], currentItems: { plan().items }, navigation: navigation) { true }
+        while batch.isRunning {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        let targets = try #require(batch.resumablePlan?.items.first?.targets)
+        #expect(Set(targets) == Set(burst.suffix(2).map(\.id.uuidString)))
+    }
+
+    /// Analysed bursts whose standard scores fall from the first frame to the last. The first is deferred.
+    private func makeAnalysedCatalog(_ bursts: [[FileItem]], repository: CoordinatorCacheRepository) -> RawCullViewModel {
+        let viewModel = makeRawCullViewModel(burstAnalysisCacheRepository: repository)
+        let files = bursts.flatMap(\.self)
+        viewModel.catalog.selectedSource = ARWSourceCatalog(name: "Catalog", url: folder)
+        viewModel.catalog.files = files
+        viewModel.catalog.filteredFiles = files
+        viewModel.ratings.cullingModel = CullingModel(saveDelayNanoseconds: 0, saveHandler: { _ in })
+        let groups = bursts.enumerated().map { BurstGroup(id: $0.offset + 1, fileIDs: $0.element.map(\.id)) }
+        viewModel.similarityModel.burstGrouping.burstGroups = groups
+        let scores = Dictionary(uniqueKeysWithValues: bursts.flatMap { burst in
+            burst.enumerated().map { ($0.element.id, 0.9 - Float($0.offset) * 0.3) }
+        })
+        viewModel.sharpnessModel.restoreScores(scores, saliency: [:], signature: viewModel.sharpnessModel.scoringSignature)
+        let workflow = viewModel.burstWorkflow
+        workflow.completedBurstAnalysisContext = CompletedBurstAnalysisContext(
+            catalog: folder, orderedFileIDs: files.map(\.id), orderedFilePaths: files.map(\.url.path),
+            similaritySignature: viewModel.currentBurstSimilaritySignature, generation: viewModel.burstAnalysisGeneration,
+        )
+        workflow.burstReviewSession.applyAnalysis(rankings: SharpnessScoringModel.rankBursts(
+            groups: groups, filesByID: Dictionary(uniqueKeysWithValues: files.map { ($0.id, $0) }),
+            scores: scores, saliencyInfo: [:], boundaryEvidence: [], reviewStates: [1: .deferred],
+        ), restoredReviewStates: [1: .deferred])
+        return viewModel
     }
 
     // MARK: Many bursts
@@ -463,7 +546,7 @@ struct SoftFrameCheckTests {
         #expect(check.completedBursts == 1 && check.totalBursts == 2)
         func state(_ burst: [FileItem]) -> SoftFrameButtonState? {
             SoftFrameButtonState(
-                burst: burst, softFrames: BurstSoftFrames(burst: burst, check: check, sharpness: SharpnessScoringModel()),
+                burst: burst, softFrames: BurstSoftFrames(burst: burst, check: check),
                 check: check, isCatalogBusy: false,
             )
         }

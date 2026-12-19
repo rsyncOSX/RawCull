@@ -28,6 +28,7 @@ final class BurstWorkflowController {
     @ObservationIgnored let similarityFeature: RawCullSimilarityFeature
     @ObservationIgnored let similarityModel: SimilarityScoringModel
     @ObservationIgnored private weak var weakHost: (any BurstWorkflowHost)?
+    @ObservationIgnored private(set) weak var softFrameCheck: SoftFrameCheck?
 
     /// Stable worker boundary for burst cache and compute orchestration.
     @ObservationIgnored let burstAnalysisCoordinator: BurstAnalysisCoordinator
@@ -74,6 +75,12 @@ final class BurstWorkflowController {
         weakHost = host
     }
 
+    /// Lets the soft-frame check's results decide the ranking of the bursts it has checked.
+    func bind(softFrameCheck: SoftFrameCheck) {
+        self.softFrameCheck = softFrameCheck
+        softFrameCheck.resultsDidChange = { [weak self] in self?.applySoftFrameResults() }
+    }
+
     /// The host for callbacks that may run after the workspace is gone.
     var weakHostForCallbacks: (any BurstWorkflowHost)? {
         weakHost
@@ -89,6 +96,16 @@ final class BurstWorkflowController {
 
     var burstAnalysisResults: [Int: BurstAnalysisResult] {
         burstReviewSession.results
+    }
+
+    /// Whether the soft-frame check ranks this burst, instead of the standard scores.
+    func isRankedByOutline(groupID: Int) -> Bool {
+        burstReviewSession.outlineScores[groupID] != nil
+    }
+
+    /// A frame's share of its burst's sharpest inside the subject's outline. Nil when the burst isn't checked.
+    func outlineBurstRelative(for fileID: UUID, groupID: Int) -> Float? {
+        burstReviewSession.outlineScores[groupID]?[fileID]
     }
 
     var burstAnalysisProgress: BurstAnalysisProgress {

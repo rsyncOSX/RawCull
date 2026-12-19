@@ -40,7 +40,7 @@ struct ComparisonPane: View {
                 startReloadImage(for: file)
             },
             outlineBurstRelative: burstAnalysis.flatMap {
-                sharpnessModel.outlineBurstRelative(for: file.id, in: $0.candidates)
+                burstWorkflow.outlineBurstRelative(for: file.id, groupID: $0.groupID)
             },
         )
     }
@@ -104,7 +104,9 @@ struct ComparisonPane: View {
         SharpnessComparisonSummary.context(
             for: file.id,
             fileIDs: files.map(\.id),
-            scores: sharpnessModel.scores,
+            // The soft-frame check's results when it ranks this burst, so the badges agree.
+            scores: presentation.burstComparisonResult
+                .flatMap { burstWorkflow.burstReviewSession.outlineScores[$0.groupID] } ?? sharpnessModel.scores,
             breakdowns: comparisonBreakdowns(),
             winnerID: comparisonWinnerFile()?.id,
         )

@@ -8,14 +8,3 @@ enum ScoringTime {
         return String(localized: "about \(minutes.formatted(.units(allowed: [.hours, .minutes], width: .abbreviated)))")
     }
 }
-
-/// The scoring settings that cost time but don't change the score while Subject Outline gives it.
-struct StandardScoringSettings: Equatable {
-    var quality: SharpnessScoringQuality
-    var pixelSize: Int
-    var source: SharpnessScoringSource
-
-    static let fastest = StandardScoringSettings(
-        quality: .fast, pixelSize: SharpnessScoringSizeOption.minimumPixelSize, source: .embeddedPreview,
-    )
-}

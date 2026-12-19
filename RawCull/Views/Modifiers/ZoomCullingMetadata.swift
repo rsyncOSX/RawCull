@@ -4,7 +4,7 @@ import RawCullCore
 
 struct ZoomCullingMetadata: Equatable {
     struct Sharpness: Equatable {
-        /// Focus ratio, the ranking key (0…1).
+        /// Focus ratio (0…1), or the soft-frame check's share of the burst's sharpest.
         let score: Float?
         /// `score` as a fraction of the sharpest frame in the same burst; nil
         /// outside a burst, where there is nothing to compare against.
@@ -44,6 +44,7 @@ struct ZoomCullingMetadata: Equatable {
         similarityFeature: RawCullSimilarityFeature,
         semanticSearchFeature: RawCullSemanticSearchFeature,
         burstAnalysis: BurstAnalysisResult? = nil,
+        outlineBurstRelative: Float? = nil,
     ) -> Self {
         let sharpnessScore = sharpnessModel.scores[file.id]
         let breakdown = sharpnessModel.breakdowns[file.id]
@@ -51,15 +52,15 @@ struct ZoomCullingMetadata: Equatable {
         let candidate = candidateIndex.flatMap { burstAnalysis?.candidates[$0] }
 
         return Self(
-            sharpness: sharpnessScore == nil && breakdown == nil ? nil : Sharpness(
-                score: sharpnessScore,
-                burstRelative: SharpnessScoringModel.burstRelativeScore(
+            sharpness: sharpnessScore == nil && breakdown == nil && outlineBurstRelative == nil ? nil : Sharpness(
+                score: outlineBurstRelative ?? sharpnessScore,
+                burstRelative: outlineBurstRelative ?? SharpnessScoringModel.burstRelativeScore(
                     for: file.id,
                     scores: sharpnessModel.scores,
                     burstGroupLookup: similarityFeature.burstGroupLookup,
                 ),
                 breakdown: breakdown,
-                usesOutline: sharpnessModel.currentScoresUseOutline,
+                usesOutline: outlineBurstRelative != nil,
             ),
             normalizedAFPoint: file.afFocusNormalized,
             burstDecision: candidateIndex.map {
@@ -128,7 +129,7 @@ extension ZoomCullingMetadata {
             return MetadataRow(
                 id: "sharpness",
                 label: "Sharpness",
-                value: "\(sharpness.usesOutline ? "Outline" : "Focus") \(decimal(score)) · no burst to compare",
+                value: "Focus \(decimal(score)) · no burst to compare",
             )
         }
         return MetadataRow(

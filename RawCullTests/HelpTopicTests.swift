@@ -48,9 +48,6 @@ struct HelpTopicTests {
 
     @Test func `burst checks name their models`() {
         #expect(entry("Sharpness ranking", in: .burstGroups, installed)?.models == [.vision])
-        var outline = installed
-        outline.scoresInsideOutline = true
-        #expect(entry("Sharpness ranking", in: .burstGroups, outline)?.models == [.sam3])
         #expect(entry("Soft frames", in: .burstGroups, installed)?.models == [.sam3])
         #expect(entry("AI comments", in: .burstGroups, installed)?.models == [.qwen])
     }

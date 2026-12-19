@@ -213,8 +213,6 @@ struct BurstGroupsHomeView: View {
                 photoCount: catalogController.activeCatalogFiles.count,
                 scoredPhotos: catalogController.activeCatalogFiles.count { sharpnessModel.scores[$0.id] != nil },
                 isScoring: sharpnessModel.isScoring || sharpnessModel.isCalibratingSharpnessScoring,
-                scoringIncludesSoftFrames: sharpnessModel.scoresInsideOutline,
-                scoresIncludeSoftFrames: sharpnessModel.currentScoresUseOutline,
                 resultsAreAvailable: resultsAreAvailable,
                 burstCount: candidates.count,
                 softCheckedBursts: candidates.count { isSoftChecked($0.files) },
@@ -292,7 +290,7 @@ struct BurstGroupsHomeView: View {
     }
 
     private func isSoftChecked(_ burst: [FileItem]) -> Bool {
-        BurstSoftFrames(burst: burst, check: softFrameCheck, sharpness: sharpnessModel).isChecked
+        softFrameCheck?.isChecked(burst) == true
     }
 
     private func startBatchAssessment(_ scope: BurstBatchAssessment.Scope, includesSoftFrames: Bool) {
@@ -314,7 +312,17 @@ struct BurstGroupsHomeView: View {
         let softCheckBursts = plan.items.compactMap { openBursts[$0.groupID] }
         let workflow = burstWorkflow
         let catalog = catalog
-        burstBatch.start(plan, softCheckBursts: softCheckBursts, navigation: assessmentNavigation) {
+        let controller = catalogController
+        let currentItems: @MainActor () -> [BurstBatchAssessment.Item] = {
+            BurstBatchAssessment.makePlan(
+                catalog: source.url, catalogName: source.name, generation: generation,
+                groups: workflow.burstGroupsInActiveCatalogScope, results: workflow.burstAnalysisResults,
+                files: controller.activeCatalogFiles,
+            ).items
+        }
+        burstBatch.start(
+            plan, softCheckBursts: softCheckBursts, currentItems: currentItems, navigation: assessmentNavigation,
+        ) {
             workflow.burstAnalysisGeneration == generation && workflow.hasCompletedBurstAnalysis
                 && catalog.selectedSource?.url.standardizedFileURL == source.url.standardizedFileURL
         }

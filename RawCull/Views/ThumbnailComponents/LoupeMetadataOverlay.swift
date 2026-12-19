@@ -2,6 +2,7 @@ import SwiftUI
 
 struct LoupeMetadataOverlay: View {
     @Environment(RatingsModel.self) private var ratings
+    @Environment(BurstWorkflowController.self) private var burstWorkflow
     @Environment(WorkspacePresentationModel.self) private var presentation
     @Environment(WorkspaceNavigationModel.self) private var navigation
     @Environment(SharpnessScoringModel.self) private var sharpnessModel
@@ -27,6 +28,9 @@ struct LoupeMetadataOverlay: View {
                         sharpnessModel: sharpnessModel,
                         similarityFeature: similarityFeature,
                         semanticSearchFeature: semanticSearchFeature,
+                        outlineBurstRelative: similarityFeature.burstGroupLookup[file.id].flatMap {
+                            burstWorkflow.outlineBurstRelative(for: file.id, groupID: $0)
+                        },
                     ),
                     onHide: {
                         withAnimation(.snappy) {

@@ -7,7 +7,7 @@ import CoreGraphics
 import Foundation
 import OSLog
 
-/// The model behind outline scoring (SAM 3), as the scoring model sees it.
+/// The model that finds the subject's outline (SAM 3), as the soft-frame check sees it.
 struct SubjectOutlineAccess {
     /// True when the model is known to be missing or unusable. False while RawCull is still checking.
     let isUnavailable: @MainActor () -> Bool
@@ -40,26 +40,7 @@ nonisolated enum SubjectOutlineScoring {
         case unreadable
     }
 
-    /// Scores the files one at a time, because the model handles one image at a time.
-    /// A file whose preview can't be read gets no score, as in the standard scoring.
-    @concurrent
-    static func scores(
-        for requests: [SubjectOutlineRequest],
-        finder: any SubjectOutlineFinding,
-        loadImage: @Sendable (URL) async -> CGImage?,
-        progress: @Sendable (Int) async -> Void,
-    ) async throws -> [UUID: Float] {
-        var scores: [UUID: Float] = [:]
-        try await measure(requests, finder: finder, loadImage: loadImage) { index, outcome in
-            if case let .measured(measurement, _) = outcome {
-                scores[requests[index].id] = measurement.score
-            }
-            await progress(index + 1)
-        }
-        return scores
-    }
-
-    /// Measures the files one at a time and reports each with its index in `requests`.
+    /// Measures the files one at a time, because the model handles one image at a time, and reports each with its index in `requests`.
     /// `completed` can throw to stop the run.
     @concurrent
     static func measure(

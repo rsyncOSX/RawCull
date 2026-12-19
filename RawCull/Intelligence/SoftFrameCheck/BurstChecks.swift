@@ -6,7 +6,6 @@ struct BurstChecks: Equatable {
     /// The state a check's tag shows.
     enum Status: Equatable {
         case notRun
-        case includedInScoring
         case notIncludedInScoring
         /// Being scored now, as part of catalog scoring.
         case scoring
@@ -16,7 +15,6 @@ struct BurstChecks: Equatable {
         case runsNext
         /// The current burst, or nil while the model loads.
         case running(burst: Int?, of: Int)
-        case doneWithScoring
         case donePhotos(Int, of: Int)
         case doneBursts(Int, of: Int)
         case needsSAM3
@@ -25,7 +23,6 @@ struct BurstChecks: Equatable {
         var text: String {
             switch self {
             case .notRun: String(localized: "Not run")
-            case .includedInScoring: String(localized: "Included in scoring")
             case .notIncludedInScoring: String(localized: "Not included in scoring")
             case .scoring: String(localized: "Scoring now")
             case .willRun: String(localized: "Will run")
@@ -34,7 +31,6 @@ struct BurstChecks: Equatable {
             case .runsNext: String(localized: "Runs next")
             case .running(nil, _): String(localized: "Starting…")
             case let .running(burst?, total): String(localized: "Running · burst \(burst) of \(total)")
-            case .doneWithScoring: String(localized: "Done with scoring")
             case let .donePhotos(done, total):
                 done == total ? String(localized: "Done · \(done) photos") : String(localized: "\(done) of \(total) photos")
             case let .doneBursts(done, total): String(localized: "Done · \(done) of \(total) bursts")
@@ -45,7 +41,7 @@ struct BurstChecks: Equatable {
 
         var isDone: Bool {
             switch self {
-            case .doneWithScoring, .doneBursts: true
+            case .doneBursts: true
             case let .donePhotos(done, total): done == total
             default: false
             }
@@ -56,28 +52,6 @@ struct BurstChecks: Equatable {
             case .scoring, .running: true
             default: false
             }
-        }
-    }
-
-    /// Whether a check measures only inside the subject's outline.
-    enum Outline: Equatable {
-        case on
-        case off
-        /// The check needs the outline, whatever the scoring setting says.
-        case always
-        case notUsed
-
-        var text: String {
-            switch self {
-            case .on: String(localized: "Subject Outline: on")
-            case .off: String(localized: "Subject Outline: off")
-            case .always: String(localized: "Subject Outline: always")
-            case .notUsed: String(localized: "Subject Outline: not used")
-            }
-        }
-
-        var usesOutline: Bool {
-            self == .on || self == .always
         }
     }
 
@@ -94,9 +68,6 @@ struct BurstChecks: Equatable {
         var photoCount = 0
         var scoredPhotos = 0
         var isScoring = false
-        /// Subject Outline is on and SAM 3 can be used.
-        var scoringIncludesSoftFrames = false
-        var scoresIncludeSoftFrames = false
         var resultsAreAvailable = false
         var isSAM3Missing = false
         var isAIUnavailable = false
@@ -117,8 +88,6 @@ struct BurstChecks: Equatable {
     }
 
     let sharpness: Status
-    /// How the present scores were made, or how the run in progress or the next one makes them.
-    let sharpnessOutline: Outline
     let softFrames: Status
     let aiComments: Status
     /// Whether the row offers a toggle.
@@ -136,9 +105,6 @@ struct BurstChecks: Equatable {
 
         sharpness = input.isScoring ? .scoring
             : input.scoredPhotos > 0 ? .donePhotos(input.scoredPhotos, of: input.photoCount) : .notRun
-        let usesOutline = input.isScoring || input.scoredPhotos == 0
-            ? input.scoringIncludesSoftFrames : input.scoresIncludeSoftFrames
-        sharpnessOutline = usesOutline ? .on : .off
         softFrames = Self.softFrames(input, runs: runsSoftFrames)
         aiComments = Self.aiComments(input, runs: runsAIComments)
     }
@@ -149,12 +115,11 @@ struct BurstChecks: Equatable {
         case .none, .aiComments: break
         }
         if input.isScoring || !input.resultsAreAvailable {
-            return input.scoringIncludesSoftFrames ? .includedInScoring : .notIncludedInScoring
+            return .notIncludedInScoring
         }
         if runs { return .willRun }
         if input.softCheckedBursts > 0 {
-            return input.scoresIncludeSoftFrames && input.softCheckedBursts == input.burstCount
-                ? .doneWithScoring : .doneBursts(input.softCheckedBursts, of: input.burstCount)
+            return .doneBursts(input.softCheckedBursts, of: input.burstCount)
         }
         return input.isSAM3Missing ? .needsSAM3 : .notRun
     }
@@ -174,8 +139,8 @@ struct BurstChecks: Equatable {
     // MARK: Consequences
 
     /// What each check changes, shown before the user chooses it.
-    static let sharpnessEffect = String(localized: "Affects the suggested frame in each burst.")
-    static let softFramesEffect = String(localized: "Only adds marks. The suggested frame stays the same.")
+    static let sharpnessEffect = String(localized: "Sets the suggested frame in bursts not checked for soft frames.")
+    static let softFramesEffect = String(localized: "Marks soft frames and ranks each checked burst again, so the suggested frame can change.")
 
     var aiCommentsEffect: String {
         if case .willReplace = aiComments {

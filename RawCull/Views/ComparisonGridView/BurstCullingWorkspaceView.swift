@@ -434,7 +434,7 @@ struct BurstCullingWorkspaceView: View {
 
     private var softFrames: BurstSoftFrames {
         groupID == -1 ? BurstSoftFrames()
-            : BurstSoftFrames(burst: bestFrameFiles, check: softFrameCheck, sharpness: sharpnessModel)
+            : BurstSoftFrames(burst: bestFrameFiles, check: softFrameCheck)
     }
 
     private func softFrameButtonState(_ softFrames: BurstSoftFrames) -> SoftFrameButtonState? {
@@ -677,10 +677,13 @@ struct BurstCullingWorkspaceView: View {
             else { return nil }
             let result = results[groupID].flatMap { $0.fileIDs.contains(file.id) ? $0 : nil }
                 ?? results.values.first { $0.fileIDs.contains(file.id) }
+            let usesOutline = result.map { burstWorkflow.isRankedByOutline(groupID: $0.groupID) } ?? false
+            let outlineScore = result.flatMap { burstWorkflow.outlineBurstRelative(for: file.id, groupID: $0.groupID) }
             return BurstCloseUpEvidenceInput(
                 url: url, fileID: file.id, result: result,
-                hasScore: sharpnessModel.scores[file.id] != nil,
+                hasScore: (usesOutline ? outlineScore : sharpnessModel.scores[file.id]) != nil,
                 hasAFPoint: file.afFocusNormalized != nil,
+                usesOutline: usesOutline,
             )
         }
         let context = BurstCloseUpEvidenceContext(

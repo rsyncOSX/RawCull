@@ -181,7 +181,6 @@ struct RawCullApp: App {
                 similarityFeature: intelligenceRuntime.similarityFeature,
                 semanticSearchFeature: intelligenceRuntime.semanticSearchFeature,
                 combinedReviewFeature: intelligenceRuntime.combinedReviewFeature,
-                aiSettingsModel: intelligenceRuntime.settingsModel,
                 assessmentNavigation: assessmentNavigation,
                 assessmentPhotoAccess: assessmentPhotoAccess,
             )

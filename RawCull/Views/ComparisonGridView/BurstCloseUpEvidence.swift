@@ -9,6 +9,8 @@ nonisolated struct BurstCloseUpEvidenceInput: Equatable, Sendable {
     let result: BurstAnalysisResult?
     let hasScore: Bool
     let hasAFPoint: Bool
+    /// The soft-frame check ranks the frame's burst.
+    var usesOutline = false
 }
 
 /// Everything shared by the Close-up cards of one burst workspace.
@@ -81,10 +83,13 @@ nonisolated enum BurstCloseUpEvidencePresenter {
     static func cards(
         for frames: [BurstCloseUpEvidenceInput], referenceURL: URL?, context: BurstCloseUpEvidenceContext,
     ) -> [URL: CloseUpFrameEvidence] {
+        // The soft-frame check drops stale results itself and doesn't depend on the scoring settings.
+        let outlineSignature = context.currentSignature.measuredInsideOutline
         let built = frames.map { frame in
             BurstFrameEvidenceBuilder.evidence(
                 for: frame.fileID, in: frame.result, hasScore: frame.hasScore, hasAFPoint: frame.hasAFPoint,
-                signature: context.storedSignature, currentSignature: context.currentSignature,
+                signature: frame.usesOutline ? outlineSignature : context.storedSignature,
+                currentSignature: frame.usesOutline ? outlineSignature : context.currentSignature,
                 progress: context.progress, isScoring: context.isScoring,
             )
         }
@@ -97,7 +102,7 @@ nonisolated enum BurstCloseUpEvidencePresenter {
                 : BurstRecommendationExplanation.make(for: evidence, in: frame.result, names: context.names)
             cards[frame.url] = frameEvidence(
                 evidence, confidence: frame.result?.confidence, explanation: explanation,
-                isOtherBurst: isOtherBurst, scoredWith: context.storedSignature ?? context.currentSignature,
+                isOtherBurst: isOtherBurst, scoredWith: frame.usesOutline ? outlineSignature : context.storedSignature ?? context.currentSignature,
                 shownAsRAW: context.shownAsRAW,
             )
         }

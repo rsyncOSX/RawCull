@@ -27,32 +27,11 @@ struct BurstChecksTests {
         #expect(none.softFrames == .notRun && none.aiComments == .notRun)
     }
 
-    @Test func `scoring says whether it includes soft frames`() {
+    @Test func `scoring does not include the other checks`() {
         let standard = checks { $0.isScoring = true }
         #expect(standard.sharpness == .scoring)
         #expect(standard.softFrames == .notIncludedInScoring && standard.aiComments == .notIncludedInScoring)
         #expect(!standard.offersSoftFrames && !standard.offersAIComments)
-        #expect(checks { $0.isScoring = true; $0.scoringIncludesSoftFrames = true }.softFrames == .includedInScoring)
-    }
-
-    @Test func `outline scores leave only AI comments to run`() {
-        let outline = checks {
-            $0.scoresIncludeSoftFrames = true
-            $0.softCheckedBursts = 20
-            $0.softBurstsLeft = 0
-            $0.softBurstsLeftInAll = 0
-        }
-        #expect(outline.softFrames == .doneWithScoring)
-        #expect(!outline.offersSoftFrames)
-        #expect(outline.runTitle == "Run AI Comments")
-    }
-
-    @Test func `sharpness says whether it used the outline`() {
-        #expect(checks().sharpnessOutline == .off)
-        #expect(checks { $0.scoresIncludeSoftFrames = true }.sharpnessOutline == .on)
-        #expect(checks { $0.scoringIncludesSoftFrames = true }.sharpnessOutline == .off, "The setting changed after scoring")
-        #expect(checks { $0.isScoring = true; $0.scoringIncludesSoftFrames = true }.sharpnessOutline == .on)
-        #expect(checks { $0.scoredPhotos = 0; $0.scoringIncludesSoftFrames = true }.sharpnessOutline == .on)
     }
 
     @Test func `checked close calls leave the other bursts`() {

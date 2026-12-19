@@ -6,7 +6,6 @@ struct RawCullDetailContainerView: View {
     @Environment(WorkspacePresentationModel.self) private var presentation
     @Environment(SelectionModel.self) private var selection
     let semanticSearchFeature: RawCullSemanticSearchFeature
-    let aiSettingsModel: RawCullAISettingsModel
     @Binding var cgImage: CGImage?
     @Binding var nsImage: NSImage?
     @Binding var selectedFileID: FileItem.ID?
@@ -14,7 +13,6 @@ struct RawCullDetailContainerView: View {
 
     var body: some View {
         FileDetailView(semanticSearchFeature: semanticSearchFeature,
-                       aiSettingsModel: aiSettingsModel,
                        cgImage: $cgImage,
                        nsImage: $nsImage,
                        selectedFileID: $selectedFileID,

@@ -93,8 +93,11 @@ extension BurstWorkflowController {
     private func finishBurstAnalysis(generation: Int, applied: Bool) async {
         let shouldRegroup = burstAnalysisCoordinator.takePendingRegroup(generation: generation)
         finishBurstAnalysis(generation: generation)
-        guard applied, shouldRegroup, !Task.isCancelled else { return }
-        await reGroupBursts()
+        guard applied, !Task.isCancelled else { return }
+        if shouldRegroup {
+            await reGroupBursts()
+        }
+        await restoreSoftFrameRankings()
     }
 
     /// Refresh similarity artifacts, delete the saved derived burst cache, and
@@ -293,6 +296,7 @@ extension BurstWorkflowController {
             catalog: catalog,
         ))
         recomputeBurstRankings(files: sorted)
+        applySoftFrameResults()
 
         let generation = completedBurstAnalysisContext?.generation ?? burstAnalysisGeneration
         completedBurstAnalysisContext = makeCompletedBurstAnalysisContext(
@@ -321,15 +325,61 @@ extension BurstWorkflowController {
         let refreshed = makeBurstRankings(files: files, reviewStates: burstReviewStates)
             .filter { fullyScored.contains($0.groupID) }
         guard !refreshed.isEmpty else { return }
-        burstReviewSession.replaceRankings(burstAnalysisResults.merging(
+        burstReviewSession.replaceRankings(burstReviewSession.standardResults.merging(
             refreshed.map { ($0.groupID, $0) },
             uniquingKeysWith: { _, new in new },
         ))
         applyManualWinnerOverrides(files: files)
+        applySoftFrameResults()
 
         // The cache holds one set of scores for the whole catalog.
         guard scoredFileIDs.isSuperset(of: context.orderedFileIDs) else { return }
         await saveBurstAnalysisCache(catalog: context.catalog, files: files, generation: context.generation)
+    }
+
+    // MARK: - Ranking with the soft-frame check
+
+    /// Brings saved soft-frame results back for the analysed bursts, then ranks with them.
+    private func restoreSoftFrameRankings() async {
+        guard let softFrameCheck, let context = completedBurstAnalysisContext,
+              let files = filesForCompletedBurstAnalysis(context) else { return }
+        let filesByID = Dictionary(files.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        await softFrameCheck.restore(similarityModel.burstGrouping.burstGroups
+            .filter { $0.fileIDs.count > 1 }
+            .flatMap { $0.fileIDs.compactMap { filesByID[$0] } })
+        applySoftFrameResults()
+    }
+
+    /// Ranks each burst the soft-frame check has finished with what it measured, so the
+    /// suggested frame agrees with the marks. A burst that lost its results gets its standard
+    /// ranking back. Ratings, review marks and winners you picked stay as they are.
+    func applySoftFrameResults() {
+        // An active run replaces the rankings and applies the check when it finishes.
+        guard !burstAnalysisProgress.isRunning, let softFrameCheck,
+              let context = completedBurstAnalysisContext,
+              catalog.selectedSource?.url == context.catalog,
+              let files = filesForCompletedBurstAnalysis(context)
+        else { return }
+        let filesByID = Dictionary(files.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var changed: [Int: [UUID: Float]] = [:]
+        var groups: [BurstGroup] = []
+        for group in similarityModel.burstGrouping.burstGroups where burstAnalysisResults[group.id] != nil {
+            let scores = softFrameCheck.frames(in: group.fileIDs.compactMap { filesByID[$0] }).mapValues(\.burstRelative)
+            guard scores != burstReviewSession.outlineScores[group.id] ?? [:] else { continue }
+            changed[group.id] = scores
+            if !scores.isEmpty {
+                groups.append(group)
+            }
+        }
+        guard !changed.isEmpty else { return }
+        burstReviewSession.applyOutlineRankings(SharpnessScoringModel.rankBursts(
+            groups: groups,
+            filesByID: filesByID,
+            scores: changed.values.reduce(into: [:]) { $0.merge($1) { first, _ in first } },
+            saliencyInfo: sharpnessModel.saliencyInfo,
+            boundaryEvidence: similarityModel.burstGrouping.burstBoundaryEvidence,
+        ), scores: changed)
+        applyManualWinnerOverrides(files: files)
     }
 
     // MARK: - User actions
@@ -868,7 +918,7 @@ extension BurstWorkflowController {
                 saliencyInfo: sharpnessModel.saliencyInfo,
                 groups: similarityModel.burstGrouping.burstGroups,
                 boundaryEvidence: similarityModel.burstGrouping.burstBoundaryEvidence,
-                results: Array(burstAnalysisResults.values),
+                results: Array(burstReviewSession.standardResults.values),
                 reviewStateSnapshots: reviewStateSnapshots(catalog: catalog, files: files),
             ),
         )

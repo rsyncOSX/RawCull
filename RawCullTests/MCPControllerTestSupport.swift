@@ -90,7 +90,6 @@ final class FakeMCPWorkspace: MCPAnalysisWorkspace {
     }
 
     var currentSharpnessScores: [UUID: Float] = [:]
-    var currentSharpnessScoresUseOutline = false
     var currentSimilarityEmbeddings: [UUID: SimilarityArtifact] = [:]
     var sharpnessScoringProgress = 0
     var similarityIndexingProgress = 0

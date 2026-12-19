@@ -12,10 +12,8 @@ import RawCullCore
 final class SharpnessScoringModel {
     /// The single sharpness key, keyed by FileItem.id: PhotoAnalysisKit's
     /// gain-invariant focus ratio (0…1, higher is sharper), measured around the
-    /// AF point, else the salient subject, else the frame. With outline scoring it is
-    /// instead the detail inside the subject's outline (`SubjectOutlineDetail`), which can
-    /// exceed 1. `scoresSignature` tells which. Burst ordering,
-    /// badges and burst winners all use it. It is only meaningful between frames of the
+    /// AF point, else the salient subject, else the frame. Burst ordering,
+    /// badges and burst winners use it until the soft-frame check has measured the burst. It is only meaningful between frames of the
     /// same scene, so consumers compare it within a burst
     /// (`burstRelativeScore`, `sortedBySharpness`, `rankBursts`), never as a
     /// catalog-wide absolute. Wholesale-replaced at the end of a scoring run.
@@ -38,25 +36,6 @@ final class SharpnessScoringModel {
     var photoType: SharpnessPhotoType = .auto
     var scoringQuality: SharpnessScoringQuality = .fast
     var scoringSource: SharpnessScoringSource = .embeddedPreview
-    /// The user's choice to score inside the subject's outline. `scoresInsideOutline` is what applies.
-    var usesOutline = false {
-        didSet {
-            if usesOutline != oldValue {
-                outlineFailed = false
-                outlineNotice = nil
-            }
-        }
-    }
-
-    /// Why the last run used standard scores although outline scoring is on.
-    private(set) var outlineNotice: String?
-    private var outlineFailed = false
-    @ObservationIgnored var outlineAccess: SubjectOutlineAccess?
-    /// Measured while scoring; the first value is typical for an M4.
-    private(set) var outlineSecondsPerPhoto = 2.5
-
-    /// False until the stored scoring settings replace the defaults at launch.
-    var hasAppliedStoredSettings = false
     var focusMaskModel = FocusMaskModel()
     var thumbnailMaxPixelSize: Int = SharpnessScoringSizeOption.minimumPixelSize
     var scoringProgress: Int = 0
@@ -93,47 +72,11 @@ final class SharpnessScoringModel {
     }
 
     var scoringSignature: SharpnessScoringSignature {
-        signature(usesOutline: scoresInsideOutline)
-    }
-
-    private func signature(usesOutline: Bool) -> SharpnessScoringSignature {
         SharpnessScoringSignature(
             scoringSource: scoringSource,
             thumbnailMaxPixelSize: effectiveThumbnailMaxPixelSize,
             config: effectiveFocusConfig,
-            usesOutline: usesOutline,
         )
-    }
-
-    /// Whether the next run will score inside the outline. False when the model is missing or
-    /// failed, so the signature always describes the scores RawCull can actually make.
-    var scoresInsideOutline: Bool {
-        usesOutline && !outlineFailed && outlineAccess.map { !$0.isUnavailable() } ?? false
-    }
-
-    /// How long outline scoring takes for `photoCount` photos. Nil when the next run won't use it.
-    func outlineSeconds(photoCount: Int) -> Double? {
-        scoresInsideOutline ? Double(photoCount) * outlineSecondsPerPhoto : nil
-    }
-
-    /// Whether `scores` were made with the current settings.
-    var hasCurrentScores: Bool {
-        !scores.isEmpty && scoresSignature == scoringSignature
-    }
-
-    /// Whether the current `scores` were measured inside the outline.
-    var currentScoresUseOutline: Bool {
-        scoresSignature?.outlineVersion != nil
-    }
-
-    /// A frame's outline score as a share of the burst's sharpest frame. Nil for standard
-    /// scores and for a frame without a score. Uses the current scores, not the ranking,
-    /// which can be older when only some photos were scored again.
-    func outlineBurstRelative(for fileID: UUID, in candidates: [BurstCandidateScore]) -> Float? {
-        guard currentScoresUseOutline, let score = scores[fileID], score.isFinite,
-              let best = candidates.compactMap({ scores[$0.fileID] }).filter(\.isFinite).max(), best > 0
-        else { return nil }
-        return score / best
     }
 
     /// No Vision-specific cap: PhotoAnalysisKit runs each task's saliency
@@ -262,7 +205,8 @@ final class SharpnessScoringModel {
         )
 
         if let existingTask = _scoringTask,
-           activeScoringRequest == request {
+           activeScoringRequest == request
+        {
             Logger.process.debugMessageOnly(
                 "SharpnessScoringModel.scoreFiles(): coalescing an identical scoring request",
             )
@@ -291,8 +235,6 @@ final class SharpnessScoringModel {
         let thumbSize = effectiveThumbnailMaxPixelSize
         let scoringSource = scoringSource
         let maxConcurrent = effectiveMaxConcurrentScoringTasks
-        let usesOutline = scoresInsideOutline
-        outlineNotice = self.usesOutline && !usesOutline ? Self.outlineUnavailableNotice : nil
         let requests = files.map { file in
             RawCullPhotoAnalysisRequest(
                 id: file.id,
@@ -328,8 +270,7 @@ final class SharpnessScoringModel {
                       maximumConcurrentTasks: maxConcurrent,
                       progress: { completedCount, totalCount in
                           await MainActor.run {
-                              // With outline scoring this pass is the quick part; count the slow one.
-                              guard !usesOutline, self.activeScoringGeneration == generation else { return }
+                              guard self.activeScoringGeneration == generation else { return }
                               self.recordScoringProgress(
                                   completedCount: completedCount,
                                   totalCount: totalCount,
@@ -340,16 +281,12 @@ final class SharpnessScoringModel {
                   self.activeScoringGeneration == generation
             else { return }
 
-            let outlineScores = usesOutline ? await self.outlineScores(for: files, generation: generation) : nil
-            guard !Task.isCancelled, self.activeScoringGeneration == generation else { return }
-
-            self.scores = outlineScores ?? Dictionary(
+            self.scores = Dictionary(
                 uniqueKeysWithValues: results.compactMap { result in
                     result.score.map { (result.id, $0) }
                 },
             )
-            // Standard scores after a failed outline run must not be taken for outline scores.
-            self.scoresSignature = usesOutline && outlineScores == nil ? self.signature(usesOutline: false) : request.signature
+            self.scoresSignature = request.signature
             self.saliencyInfo = Dictionary(
                 uniqueKeysWithValues: results.compactMap { result in
                     result.saliency.map { (result.id, $0) }
@@ -373,45 +310,6 @@ final class SharpnessScoringModel {
             await workTask.value
         } onCancel: {
             workTask.cancel()
-        }
-    }
-
-    private static let outlineUnavailableNotice = String(
-        localized: "Outline scoring needs the SAM 3 model, so these are standard scores. Install it in Settings → AI.",
-    )
-
-    /// Scores inside the outline, or nil when the model can't be used and the whole run
-    /// falls back to standard scores. The two kinds are never mixed.
-    private func outlineScores(for files: [FileItem], generation: UUID) async -> [UUID: Float]? {
-        guard let outlineAccess, let finder = await outlineAccess.finder() else {
-            guard !Task.isCancelled, activeScoringGeneration == generation else { return nil }
-            outlineNotice = Self.outlineUnavailableNotice
-            return nil
-        }
-        var photoStarted = ContinuousClock.now
-        do {
-            return try await SubjectOutlineScoring.scores(
-                for: files.map { SubjectOutlineRequest(id: $0.id, url: $0.url, focusPoint: $0.afFocusNormalized) },
-                finder: finder,
-                loadImage: outlineAccess.loadImage,
-                progress: { @MainActor [total = files.count] completed in
-                    guard self.activeScoringGeneration == generation else { return }
-                    // Follows a slower or faster Mac within a few photos without jumping.
-                    let seconds = photoStarted.duration(to: .now) / .seconds(1)
-                    self.outlineSecondsPerPhoto += (seconds - self.outlineSecondsPerPhoto) * 0.2
-                    photoStarted = .now
-                    self.recordScoringProgress(completedCount: completed, totalCount: total)
-                },
-            )
-        } catch let failure as SubjectOutlineScoring.ModelFailure {
-            guard activeScoringGeneration == generation else { return nil }
-            outlineFailed = true
-            outlineNotice = String(
-                localized: "SAM 3 could not be used, so these are standard scores. To try again, turn outline scoring off and on. \(failure.reason)",
-            )
-            return nil
-        } catch {
-            return nil
         }
     }
 

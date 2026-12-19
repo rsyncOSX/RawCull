@@ -34,8 +34,6 @@ struct HelpModelState: Equatable {
     var qwen = Availability.missing
     /// What image similarity uses now.
     var similarityUsesCLIP = false
-    /// What the next sharpness scoring does.
-    var scoresInsideOutline = false
     var hasMemoryForQwen = true
     var checksEyesWithQwen = true
 
@@ -61,12 +59,6 @@ struct HelpModelState: Equatable {
         case .missing:
             return String(localized: "Similarity uses Apple Vision, because DataComp CLIP is not installed.")
         }
-    }
-
-    var sharpnessText: String {
-        scoresInsideOutline
-            ? String(localized: "The next scoring uses SAM 3, because Subject Outline is on.")
-            : String(localized: "The next scoring uses the standard score, without SAM 3.")
     }
 }
 
@@ -118,7 +110,7 @@ private extension HelpPage {
     static func models(_ state: HelpModelState) -> HelpPage {
         HelpPage(
             summary: String(localized: "RawCull uses AI to group similar shots, find photos from a text description, and help you review a shortlist. The models process photos locally on your Mac. You decide which frames to keep. Install the models with Download AI Models in Settings → AI; all three are optional."),
-            now: [state.similarityText, state.sharpnessText],
+            now: [state.similarityText],
             sections: [
                 HelpSection(title: String(localized: "Models you can install"), entries: [
                     HelpEntry(
@@ -129,9 +121,9 @@ private extension HelpPage {
                     ),
                     HelpEntry(
                         title: String(localized: "Finds the subject’s outline"),
-                        text: String(localized: "Creates a mask of the subject. RawCull measures sharpness inside it, so sharp detail in the background doesn’t count."),
+                        text: String(localized: "Creates a mask of the subject. The soft-frame check measures sharpness inside it, so sharp detail in the background doesn’t count."),
                         models: [.sam3],
-                        fallback: String(localized: "Sharpness uses the standard score. Soft frames and Focus check are not available."),
+                        fallback: String(localized: "Soft frames and Focus check are not available. Bursts are ranked with the sharpness score."),
                     ),
                     HelpEntry(
                         title: String(localized: "Describes a photo in words"),
@@ -154,19 +146,13 @@ private extension HelpPage {
     static func sharpness(_ state: HelpModelState) -> HelpPage {
         HelpPage(
             summary: String(localized: "Grid view has the Score Sharpness and Find Similar buttons. Sharpness helps you decide which frame in a burst to keep. Similarity finds photos that look like the selected one."),
-            now: [state.similarityText, state.sharpnessText],
+            now: [state.similarityText],
             sections: [
                 HelpSection(title: String(localized: "Score Sharpness"), entries: [
                     HelpEntry(
                         title: String(localized: "Standard score"),
-                        text: String(localized: "Measures fine detail around the camera’s autofocus point, or around the subject Apple Vision detects when there is no autofocus point. Vision can also label the subject, such as bird or animal. Compare scores only within the same burst."),
+                        text: String(localized: "Measures fine detail around the camera’s autofocus point, or around the subject Apple Vision detects when there is no autofocus point. Vision can also label the subject, such as bird or animal. It is a quick first measurement. For a more careful one, check a burst for soft frames. Compare scores only within the same burst."),
                         models: [.vision],
-                    ),
-                    HelpEntry(
-                        title: String(localized: "With Subject Outline"),
-                        text: String(localized: "Turn on “Measure only inside the bird or animal” in Scoring Parameters, then choose Re-score. Better for small subjects and sharp backgrounds, but takes about 2–3 seconds per photo."),
-                        models: [.sam3],
-                        fallback: String(localized: "The whole run uses the standard score, and a Standard scores notice says why."),
                     ),
                 ]),
                 HelpSection(title: String(localized: "Find Similar"), entries: [
@@ -188,7 +174,7 @@ private extension HelpPage {
     static func burstGroups(_ state: HelpModelState) -> HelpPage {
         HelpPage(
             summary: String(localized: "Burst Groups groups similar frames and suggests a frame in each burst. Burst checks then shows which checks the bursts have had and runs the ones you choose. No check changes your ratings."),
-            now: [state.similarityText, state.sharpnessText],
+            now: [state.similarityText],
             sections: [
                 HelpSection(title: String(localized: "Find Burst Groups"), entries: [
                     HelpEntry(
@@ -200,12 +186,12 @@ private extension HelpPage {
                 HelpSection(title: String(localized: "Burst checks"), entries: [
                     HelpEntry(
                         title: String(localized: "Sharpness ranking"),
-                        text: String(localized: "Comes from sharpness scoring and affects the suggested frame. With Subject Outline on, scoring measures only inside the bird or animal with SAM 3."),
-                        models: [state.scoresInsideOutline ? .sam3 : .vision],
+                        text: String(localized: "Comes from sharpness scoring and sets the suggested frame, until the burst is checked for soft frames."),
+                        models: [.vision],
                     ),
                     HelpEntry(
                         title: String(localized: "Soft frames"),
-                        text: String(localized: "Measures inside the outline of the bird or animal and marks frames that are much softer than their burst’s sharpest. The suggested frame stays the same. Takes about 2–3 seconds per photo, and is already done when scoring used Subject Outline."),
+                        text: String(localized: "Measures inside the outline of the bird or animal and marks frames that are much softer than their burst’s sharpest. Then ranks the burst again with these measurements, so the suggested frame can change. A frame you picked yourself stays. Takes about 2–3 seconds per photo."),
                         models: [.sam3],
                         fallback: String(localized: "The check shows “Needs SAM 3” and can’t run."),
                     ),
@@ -239,7 +225,7 @@ private extension HelpPage {
                 HelpSection(title: String(localized: "Order"), entries: [
                     HelpEntry(
                         title: String(localized: "Ranking and Sharpness"),
-                        text: String(localized: "Ranking also weighs focus point, subject and exposure. Sharpness uses the sharpness score, or the soft-frame check in a checked burst. Switching between them runs no model."),
+                        text: String(localized: "Ranking also weighs focus point, subject and exposure. Both use the sharpness score, or the soft-frame check in a checked burst. Switching between them runs no model."),
                         models: [.rawCull],
                     ),
                     HelpEntry(
@@ -252,7 +238,7 @@ private extension HelpPage {
                 HelpSection(title: String(localized: "Checks"), entries: [
                     HelpEntry(
                         title: String(localized: "Check for Soft Frames (C)"),
-                        text: String(localized: "Checks this burst inside the outline of the bird or animal. Press V for the next possibly soft frame. It can miss soft frames and mark a sharp one, so look before you decide."),
+                        text: String(localized: "Checks this burst inside the outline of the bird or animal. The burst is then ranked again, so the suggested frame can change. Press V for the next possibly soft frame. It can miss soft frames and mark a sharp one, so look before you decide."),
                         models: [.sam3],
                         fallback: String(localized: "The button explains how to install SAM 3."),
                     ),

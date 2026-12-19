@@ -91,6 +91,8 @@ final class BurstBatchAssessment {
     @ObservationIgnored private var finishedGroupIDs: Set<Int> = []
     /// Open bursts of the current or resumable run still waiting for the soft-frame check.
     @ObservationIgnored private var softCheckBursts: [[FileItem]] = []
+    /// The run's bursts as they are ranked now, because the soft-frame check can change the best two frames.
+    @ObservationIgnored private var currentItems: (@MainActor () -> [Item])?
     /// Why the soft-frame check of the last run didn't finish, or nil.
     private(set) var softCheckNote: String?
 
@@ -304,9 +306,11 @@ final class BurstBatchAssessment {
     /// `isStillCurrent` is checked between bursts so a re-analysis or catalog
     /// change stops the run.
     /// `softCheckBursts` are the open bursts of the plan not yet checked for soft frames;
-    /// they are checked before Qwen assesses anything.
+    /// they are checked before Qwen assesses anything. `currentItems` gives the bursts with
+    /// their ranking after that check; bursts it leaves out keep the plan's ranking.
     func start(
-        _ plan: Plan, softCheckBursts: [[FileItem]] = [], navigation: AIAssessmentNavigation,
+        _ plan: Plan, softCheckBursts: [[FileItem]] = [],
+        currentItems: (@MainActor () -> [Item])? = nil, navigation: AIAssessmentNavigation,
         isStillCurrent: @escaping @MainActor () -> Bool,
     ) {
         guard !isRunning else { return }
@@ -327,6 +331,7 @@ final class BurstBatchAssessment {
         resumablePlan = nil
         finishedGroupIDs = []
         self.softCheckBursts = softFrameCheck == nil ? [] : softCheckBursts
+        self.currentItems = currentItems
         softCheckNote = nil
         completedBursts = 0
         totalBursts = plan.items.count
@@ -362,6 +367,7 @@ final class BurstBatchAssessment {
         resumablePlan = nil
         finishedGroupIDs = []
         softCheckBursts = []
+        currentItems = nil
     }
 
     /// Forgets the last run completely, because its comments are deleted.
@@ -435,6 +441,8 @@ final class BurstBatchAssessment {
             }
         }
         guard await checkSoftFrames(plan, runID: runID, isStillCurrent: isStillCurrent) else { return }
+        let plan = isStillCurrent() ? rankedAgain(plan) : plan
+        resumablePlan = plan
         if await qwen.assessmentIdentity() == nil {
             await lease.refreshModels(for: runID, prepareModel)
         }
@@ -473,6 +481,16 @@ final class BurstBatchAssessment {
             completedBursts += 1
         }
         phase = Task.isCancelled || phase == .cancelling ? .cancelled : .finished
+    }
+
+    /// The same bursts in the same order, with their present ranking.
+    private func rankedAgain(_ plan: Plan) -> Plan {
+        guard let currentItems else { return plan }
+        let items = Dictionary(currentItems().map { ($0.groupID, $0) }, uniquingKeysWith: { first, _ in first })
+        return Plan(
+            catalog: plan.catalog, catalogName: plan.catalogName, generation: plan.generation,
+            items: plan.items.map { items[$0.groupID] ?? $0 }, scope: plan.scope,
+        )
     }
 
     /// Runs the soft-frame check on the bursts waiting for it. Returns false when the run

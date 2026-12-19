@@ -47,15 +47,13 @@ struct BurstChecksPanel: View {
 
             BurstCheckRow(
                 title: "Sharpness ranking", detail: "Puts the sharpest frame first", effect: BurstChecks.sharpnessEffect, status: checks.sharpness,
-                outline: checks.sharpnessOutline,
-                help: checks.sharpnessOutline == .on
-                    ? String(localized: "Sharpness is measured only inside the bird or animal.")
-                    : String(localized: "Sharpness is measured without the subject’s outline. Turn on Subject Outline in Scoring Parameters and re-score to change it."),
+                usesOutline: false,
+                help: String(localized: "A quick measurement around the focus point or the detected subject."),
             )
             BurstCheckRow(
                 title: "Soft frames", detail: "Marks frames where the bird or animal looks soft",
                 effect: BurstChecks.softFramesEffect, status: checks.softFrames,
-                outline: .always,
+                usesOutline: true,
                 isOn: checks.offersSoftFrames ? $wantsSoftFrames : nil,
                 help: checks.softFrames == .needsSAM3
                     ? String(localized: "Install the SAM 3 model on the AI tab in Settings.")
@@ -64,7 +62,7 @@ struct BurstChecksPanel: View {
             BurstCheckRow(
                 title: "AI comments", detail: "Scores and describes the best two frames in each burst",
                 effect: checks.aiCommentsEffect, status: checks.aiComments,
-                outline: .notUsed,
+                usesOutline: false,
                 isOn: checks.offersAIComments ? $wantsAIComments : nil,
                 help: batch.unavailableReason
                     ?? String(localized: "The local Qwen model looks at the whole photo. Comments may be inaccurate."),
@@ -406,7 +404,7 @@ private struct BurstCheckRow: View {
     /// What the check changes, or what it deletes.
     let effect: String
     let status: BurstChecks.Status
-    let outline: BurstChecks.Outline
+    let usesOutline: Bool
     var isOn: Binding<Bool>?
     var help = ""
 
@@ -443,9 +441,9 @@ private struct BurstCheckRow: View {
     }
 
     private var outlineLabel: some View {
-        Label(outline.text, systemImage: outline.usesOutline ? "person.crop.rectangle" : "rectangle")
+        Label(usesOutline ? "Subject Outline: used" : "Subject Outline: not used", systemImage: usesOutline ? "person.crop.rectangle" : "rectangle")
             .font(.callout)
-            .foregroundStyle(outline.usesOutline ? .primary : .secondary)
+            .foregroundStyle(usesOutline ? .primary : .secondary)
             .fixedSize()
     }
 
@@ -480,7 +478,7 @@ private struct BurstCheckRow: View {
     private var tagColor: Color {
         if deletesComments { return .orange }
         if status.isDone { return .green }
-        if status.isRunning || status == .includedInScoring { return .accentColor }
+        if status.isRunning { return .accentColor }
         return status == .needsSAM3 || status == .unavailable ? .orange : .secondary
     }
 }

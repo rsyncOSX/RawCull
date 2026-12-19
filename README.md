@@ -114,22 +114,24 @@ Scoring uses a preview of 1024 px or more; **Scoring Parameters** also offers 15
 2048 px. Build 482 and earlier used 512 px by default, where near-equal frames easily
 changed places, so catalogs scored before build 483 are scored again once.
 
-**Subject Outline** in **Scoring Parameters** measures only inside the bird or
-animal instead, in the full-size embedded preview. It is off by default and needs the SAM 3
-model. It ranks soft frames more reliably when the subject is small or the background is
-sharp, but takes 2–3 seconds per photo on an M4. Frames below half of their burst's sharpest
-are marked **Possibly soft**; that is a hint to look, and nothing is rejected. Without an
-outline a photo is measured around the focus point, or over most of the frame. If SAM 3 is
-missing or fails, the whole run uses the standard score and says so. Press **Re-score** after
-changing the setting; the two kinds of score are never mixed.
+The sharpness score is a quick first measurement. For a more careful one, check bursts for
+**soft frames**: press **C** in an open burst, or turn on **Soft frames** under **Burst
+checks** in Burst Groups. The check needs the SAM 3 model and takes 2–3 seconds per photo on
+an M4. It measures only inside the bird or animal, in the full-size embedded preview, which
+is more reliable when the subject is small or the background is sharp. Frames below half of
+their burst's sharpest are marked **Possibly soft**; that is a hint to look, and nothing is
+rejected. Without an outline a photo is measured around the focus point, or over most of the
+frame.
 
-With Subject Outline off, turn on **Soft frames** under **Burst checks** in Burst Groups to
-mark possibly soft frames without scoring again. **Burst checks** tags each check as included
-in scoring, waiting to run, running or done. Choose all bursts or only the close calls;
-bursts you have reviewed are skipped, and ratings never change. AI comments
-are saved on this Mac for each catalog and come back when you open it again. Running them
-again deletes the catalog's earlier comments first. **Delete Cache** in Settings deletes
-the comments of every catalog.
+A checked burst is ranked again with these measurements, so the suggested frame can change.
+Frames you picked yourself, review marks and ratings stay. Catalogs scored with the earlier
+Subject Outline setting in Scoring Parameters are scored again once.
+
+**Burst checks** tags each check as waiting to run, running or done. Choose all bursts or
+only the close calls; bursts you have reviewed are skipped, and ratings never change. AI
+comments are saved on this Mac for each catalog and come back when you open it again.
+Running them again deletes the catalog's earlier comments first. **Delete Cache** in
+Settings deletes the comments of every catalog.
 
 A burst with a featureless subject area (fog, plain sky) has no measurable focus and its
 frames score 0. The histogram in the info panel describes exposure only and plays no

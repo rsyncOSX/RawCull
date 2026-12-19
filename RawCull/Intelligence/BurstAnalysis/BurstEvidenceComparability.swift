@@ -31,7 +31,13 @@ nonisolated enum BurstEvidenceComparability {
         let homeBurst: Int? = selectedBursts.count == 1 ? selectedBursts.first.flatMap(\.self) : nil
         let spansBursts = selectedBursts.count > 1
 
-        let signatures = frames.compactMap(\.scoredSignature)
+        // A reference from another burst is withheld anyway, so how it was measured doesn't
+        // matter: the soft-frame check ranks some bursts and not others.
+        func isOutsideReference(_ frame: BurstFrameEvidence) -> Bool {
+            !spansBursts && frame.fileID == referenceFileID && frames.count > 1
+                && (frame.burstID == nil || frame.burstID != homeBurst)
+        }
+        let signatures = frames.filter { !isOutsideReference($0) }.compactMap(\.scoredSignature)
         let mixedSignatureFields = signatures.dropFirst().reduce(into: [String]()) { fields, signature in
             guard let first = signatures.first else { return }
             for field in differingFields(first, signature) where !fields.contains(field) {
@@ -45,13 +51,12 @@ nonisolated enum BurstEvidenceComparability {
                 updated.withholdAll(reason: fileChanged)
                 return updated
             }
-            if !mixedSignatureFields.isEmpty {
+            if !mixedSignatureFields.isEmpty, !isOutsideReference(frame) {
                 updated.withholdScores(reason: differentSettings(mixedSignatureFields))
             }
             if spansBursts {
                 updated.withholdScores(reason: differentBursts)
-            } else if frame.fileID == referenceFileID, frames.count > 1,
-                      frame.burstID == nil || frame.burstID != homeBurst {
+            } else if isOutsideReference(frame) {
                 updated.withholdScores(reason: referenceOutsideBurst)
             }
             return updated

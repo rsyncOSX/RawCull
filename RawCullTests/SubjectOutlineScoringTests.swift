@@ -40,24 +40,12 @@ struct SubjectOutlineScoringTests {
 
     @Test(.tags(.smoke))
     @MainActor
-    func `outline scores have their own signature and need an available model`() throws {
-        let model = SharpnessScoringModel()
-        let standard = model.scoringSignature
+    func `scores saved with the earlier outline setting are stale`() throws {
+        let standard = SharpnessScoringModel().scoringSignature
         #expect(standard.outlineVersion == nil)
-
-        model.usesOutline = true
-        #expect(model.scoringSignature == standard, "Without a model the standard score applies")
-        model.outlineAccess = access(unavailable: true)
-        #expect(model.outlineSeconds(photoCount: 10) == nil)
-        #expect(model.scoringSignature == standard)
-        model.outlineAccess = access(unavailable: false)
-        #expect(model.scoresInsideOutline)
-        #expect(model.outlineSeconds(photoCount: 10) == 25)
-        #expect(model.scoringSignature != standard)
-
-        let data = try JSONEncoder().encode(model.scoringSignature)
-        #expect(try JSONDecoder().decode(SharpnessScoringSignature.self, from: data) == model.scoringSignature)
-        // Scores saved before outline scoring existed stay valid.
+        let earlier = try JSONEncoder().encode(standard.measuredInsideOutline)
+        #expect(try JSONDecoder().decode(SharpnessScoringSignature.self, from: earlier) != standard)
+        // Standard scores saved by earlier builds stay valid.
         let old = try JSONEncoder().encode(standard)
         #expect(!String(decoding: old, as: UTF8.self).contains("outlineVersion"))
         #expect(try JSONDecoder().decode(SharpnessScoringSignature.self, from: old) == standard)
@@ -65,108 +53,12 @@ struct SubjectOutlineScoringTests {
 
     @Test(.tags(.smoke))
     @MainActor
-    func `scoring uses the outline for every file and keeps a score without one`() async throws {
-        let image = try #require(makeImage(subjectStripe: 2, backgroundStripe: 2))
-        let files = (0 ..< 3).map { _ in makeFile() }
-        let model = makeModel(image: image, finder: FakeOutlineFinder { url in
-            if url == files[1].url { throw CocoaError(.fileReadUnknown) }
-            return url == files[2].url ? nil : makeOutline()
-        })
-        model.usesOutline = true
-        await model.scoreFiles(files)
-        #expect(model.scores.count == 3)
-        #expect(model.currentScoresUseOutline)
-        #expect(model.hasCurrentScores)
-        #expect(model.outlineSecondsPerPhoto < 2.5, "the fake finder is faster than SAM 3")
-        #expect(model.scoresSignature == model.scoringSignature)
-        #expect(model.outlineNotice == nil)
-        #expect(!model.isScoring)
-    }
-
-    @Test(.tags(.smoke))
-    @MainActor
-    func `a failing model falls back to standard scores for the whole run`() async throws {
-        let image = try #require(makeImage(subjectStripe: 2, backgroundStripe: 2))
-        let files = (0 ..< 4).map { _ in makeFile() }
-        let failing = makeModel(image: image, finder: FakeOutlineFinder { _ in throw CocoaError(.featureUnsupported) })
-        failing.usesOutline = true
-        await failing.scoreFiles(files)
-
-        let standard = makeModel(image: image, finder: nil)
-        await standard.scoreFiles(files)
-        #expect(!standard.scores.isEmpty)
-        #expect(failing.scores == standard.scores)
-        #expect(failing.scoresSignature == standard.scoresSignature)
-        #expect(failing.scoringSignature == standard.scoringSignature)
-        #expect(failing.outlineNotice != nil)
-        #expect(standard.outlineNotice == nil)
-
-        // Turning the setting off and on tries the model again.
-        failing.usesOutline = false
-        failing.usesOutline = true
-        #expect(failing.scoresInsideOutline)
-        #expect(failing.outlineNotice == nil)
-    }
-
-    @Test(.tags(.smoke))
-    @MainActor
-    func `possibly soft is below half of the burst's sharpest and only for outline scores`() {
+    func `possibly soft is below half of the burst's sharpest`() {
         #expect(OutlineSharpnessLabel(burstRelative: 1) == .sharp)
         #expect(OutlineSharpnessLabel(burstRelative: 0.75) == .sharp)
         #expect(OutlineSharpnessLabel(burstRelative: 0.5) == .good)
         #expect(OutlineSharpnessLabel(burstRelative: 0.499) == .possiblySoft)
-
-        let files = [makeFile(), makeFile()]
-        let scores = [files[0].id: Float(1.2), files[1].id: Float(0.3)]
-        let candidates = SharpnessScoringModel.rankBursts(
-            groups: [BurstGroup(id: 1, fileIDs: files.map(\.id))],
-            filesByID: Dictionary(uniqueKeysWithValues: files.map { ($0.id, $0) }),
-            scores: scores, saliencyInfo: [:], boundaryEvidence: [],
-        )[0].candidates
-        let model = SharpnessScoringModel()
-        model.outlineAccess = access(unavailable: false)
-        model.restoreScores(scores, saliency: [:], signature: model.scoringSignature)
-        #expect(candidates.allSatisfy { model.outlineBurstRelative(for: $0.fileID, in: candidates) == nil })
-        model.usesOutline = true
-        model.restoreScores(scores, saliency: [:], signature: model.scoringSignature)
-        #expect(candidates.compactMap { model.outlineBurstRelative(for: $0.fileID, in: candidates) } == [1, 0.25])
-        // New scores count at once, also when the ranking is older.
-        model.restoreScores([files[0].id: 0.3, files[1].id: 1.2], saliency: [:], signature: model.scoringSignature)
-        #expect(candidates.compactMap { model.outlineBurstRelative(for: $0.fileID, in: candidates) } == [0.25, 1])
     }
-}
-
-private struct FakeOutlineFinder: SubjectOutlineFinding {
-    let result: @Sendable (URL) throws -> CGImage?
-
-    func outline(in _: CGImage, fileID _: UUID, url: URL) async throws -> CGImage? {
-        try result(url)
-    }
-}
-
-@MainActor
-private func access(unavailable: Bool) -> SubjectOutlineAccess {
-    SubjectOutlineAccess(isUnavailable: { unavailable }, finder: { nil })
-}
-
-@MainActor
-private func makeModel(image: CGImage, finder: FakeOutlineFinder?) -> SharpnessScoringModel {
-    let adapter = RawCullPhotoAnalysisAdapter(inputLoaderOverride: { file, _, _ in
-        PhotoAnalysisInput(image: image, iso: file.iso, normalizedAFPoint: file.normalizedAFPoint)
-    })
-    let model = SharpnessScoringModel(analysisAdapterOverride: adapter)
-    if let finder {
-        model.outlineAccess = SubjectOutlineAccess(isUnavailable: { false }, finder: { finder }, loadImage: { _ in image })
-    }
-    return model
-}
-
-private func makeFile() -> FileItem {
-    let url = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("outline-\(UUID().uuidString).arw")
-    return FileItem(
-        url: url, name: url.lastPathComponent, size: 1, dateModified: Date(), exifData: nil,
-        afFocusNormalized: CGPoint(x: 0.4, y: 0.4),
-    )
 }
 
 private nonisolated let imageSize = CGSize(width: 600, height: 450)

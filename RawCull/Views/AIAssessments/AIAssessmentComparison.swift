@@ -139,7 +139,7 @@ struct AIAssessmentComparison: View {
 
     /// The same soft-frame result Burst review shows.
     private var softFrames: BurstSoftFrames {
-        liveBurst.map { BurstSoftFrames(burst: $0, check: softFrameCheck, sharpness: sharpnessModel) } ?? BurstSoftFrames()
+        liveBurst.map { BurstSoftFrames(burst: $0, check: softFrameCheck) } ?? BurstSoftFrames()
     }
 
     private func evidence(for frame: AIAssessmentEntry.Frame?, in softFrames: BurstSoftFrames) -> BurstSoftFrameEvidence? {

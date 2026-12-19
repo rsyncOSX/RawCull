@@ -67,8 +67,9 @@ nonisolated struct SharpnessScoringSignature: Codable, Equatable, Sendable {
     /// 0 (absent): sensor-space AF points and an untagged linear RAW render.
     /// 1: AF points rotated into the upright image; RAW renders encoded to sRGB.
     var inputPipelineVersion: Int
-    /// `SubjectOutlineDetail.version` when the scores were measured inside the subject's
-    /// outline; nil for standard scores, including every score saved before it existed.
+    /// Set for the soft-frame check's measurements inside the subject's outline, and in scores
+    /// saved when catalog scoring could use the outline (builds up to 491), which are now
+    /// stale. Nil for standard scores.
     var outlineVersion: Int?
 
     nonisolated static let currentInputPipelineVersion = 1
@@ -78,13 +79,18 @@ nonisolated struct SharpnessScoringSignature: Codable, Equatable, Sendable {
         scoringSource: SharpnessScoringSource = .embeddedPreview,
         thumbnailMaxPixelSize: Int,
         config: FocusDetectorConfig,
-        usesOutline: Bool = false,
     ) {
-        outlineVersion = usesOutline ? SubjectOutlineDetail.version : nil
         analysisDescriptor = PhotoAnalyzer.sharpnessDescriptor(for: config)
         self.scoringSource = scoringSource
         self.thumbnailMaxPixelSize = thumbnailMaxPixelSize
         inputPipelineVersion = Self.currentInputPipelineVersion
+    }
+
+    /// The signature of the soft-frame check's measurements, for the evidence text.
+    var measuredInsideOutline: Self {
+        var copy = self
+        copy.outlineVersion = SubjectOutlineDetail.version
+        return copy
     }
 
     private enum CodingKeys: String, CodingKey {

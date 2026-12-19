@@ -203,13 +203,11 @@ extension CatalogController {
         sharpnessModel.photoType = s.scoringPhotoType
         sharpnessModel.scoringQuality = s.scoringQuality
         sharpnessModel.scoringSource = s.scoringSource
-        sharpnessModel.usesOutline = s.scoringUsesOutline
         sharpnessModel.focusMaskModel.config.threshold = s.focusMaskThreshold
         sharpnessModel.focusMaskModel.config.energyMultiplier = s.focusMaskEnergyMultiplier
         sharpnessModel.focusMaskModel.config.erosionRadius = s.focusMaskErosionRadius
         sharpnessModel.focusMaskModel.config.dilationRadius = s.focusMaskDilationRadius
         sharpnessModel.focusMaskModel.config.featherRadius = s.focusMaskFeatherRadius
-        sharpnessModel.hasAppliedStoredSettings = true
     }
 
     func abort() {

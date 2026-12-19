@@ -40,10 +40,6 @@ extension MCPAnalysisController {
             return SoftFrameReport(summary: .skipped(String(localized: "A frame of the burst changed or can't be read.")))
         }
 
-        // Outline scores from preparing the bursts answer the same question.
-        if let scores = context?.viewModel.flatMap({ outlineScores(for: frames.map(\.file), in: $0) }) {
-            return Self.report(frames: frames, burstRelative: scores)
-        }
         if check.isModelMissing {
             return SoftFrameReport(summary: .skipped(String(localized: "The SAM 3 model isn't installed.")))
         }
@@ -94,16 +90,6 @@ extension MCPAnalysisController {
             frames.append((id, file))
         }
         return frames
-    }
-
-    /// Each frame's outline score as a share of the sharpest, when the loaded catalog's scores
-    /// were measured inside the outline and cover the whole burst.
-    private func outlineScores(for files: [FileItem], in workspace: any MCPAnalysisWorkspace) -> [UUID: Float]? {
-        guard workspace.currentSharpnessScoresUseOutline, files.count > 1 else { return nil }
-        let scores = workspace.currentSharpnessScores
-        let values = files.compactMap { scores[$0.id] }.filter(\.isFinite)
-        guard values.count == files.count, let best = values.max(), best > 0 else { return nil }
-        return Dictionary(files.map { ($0.id, scores[$0.id]! / best) }, uniquingKeysWith: { first, _ in first })
     }
 
     static func report(

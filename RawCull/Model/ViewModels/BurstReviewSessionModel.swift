@@ -11,6 +11,11 @@ final class BurstReviewSessionModel {
     }
 
     private(set) var contentRevision: UInt64 = 0
+    /// What the soft-frame check measured in the bursts it ranks: each frame's share of the
+    /// burst's sharpest, by group. Other bursts are ranked with the standard scores.
+    private(set) var outlineScores: [Int: [UUID: Float]] = [:]
+    /// The standard rankings the check replaced, put back when its results go away.
+    @ObservationIgnored private var replacedRankings: [Int: BurstAnalysisResult] = [:]
     private(set) var reviewStates: [Int: BurstReviewState] = [:]
     var queueFilter: BurstReviewQueueFilter = .all
     var activeComparisonGroupID: Int?
@@ -21,8 +26,44 @@ final class BurstReviewSessionModel {
         replaceRankings(Dictionary(uniqueKeysWithValues: rankings.map { ($0.groupID, $0) }))
     }
 
+    /// Takes standard rankings. The soft-frame check's rankings must be applied again afterwards.
     func replaceRankings(_ rankings: [Int: BurstAnalysisResult]) {
+        outlineScores = [:]
+        replacedRankings = [:]
         results = rankings
+    }
+
+    /// Every burst ranked with the standard scores. These are saved; the soft-frame check
+    /// saves its own measurements, and its rankings are made from them.
+    var standardResults: [Int: BurstAnalysisResult] {
+        results.merging(replacedRankings.map { groupID, ranking in
+            var ranking = ranking
+            ranking.reviewState = results[groupID]?.reviewState ?? ranking.reviewState
+            return (groupID, ranking)
+        }, uniquingKeysWith: { _, standard in standard })
+    }
+
+    /// Ranks bursts with the soft-frame check's `rankings`, made from `scores`, and puts the
+    /// standard ranking back for bursts with empty scores.
+    func applyOutlineRankings(_ rankings: [BurstAnalysisResult], scores: [Int: [UUID: Float]]) {
+        var updated = results
+        for (groupID, groupScores) in scores where groupScores.isEmpty {
+            outlineScores[groupID] = nil
+            if var standard = replacedRankings.removeValue(forKey: groupID) {
+                standard.reviewState = results[groupID]?.reviewState ?? standard.reviewState
+                updated[groupID] = standard
+            }
+        }
+        for var ranking in rankings {
+            guard let present = results[ranking.groupID], let groupScores = scores[ranking.groupID] else { continue }
+            if replacedRankings[ranking.groupID] == nil {
+                replacedRankings[ranking.groupID] = present
+            }
+            ranking.reviewState = present.reviewState
+            updated[ranking.groupID] = ranking
+            outlineScores[ranking.groupID] = groupScores
+        }
+        results = updated
     }
 
     /// Regrouping restores explicit workflow states before recomputing rankings.
@@ -108,7 +149,7 @@ final class BurstReviewSessionModel {
     }
 
     func reset() {
-        results = [:]
+        replaceRankings([:])
         reviewStates = [:]
         queueFilter = .all
         activeComparisonGroupID = nil

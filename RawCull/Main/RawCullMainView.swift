@@ -13,7 +13,6 @@ struct RawCullMainView: View {
     let similarityFeature: RawCullSimilarityFeature
     let semanticSearchFeature: RawCullSemanticSearchFeature
     let combinedReviewFeature: CombinedReviewFeature
-    let aiSettingsModel: RawCullAISettingsModel
     let assessmentNavigation: AIAssessmentNavigation
     let assessmentPhotoAccess: (AnalysisJobStore.FollowUpRequest) throws -> RawCullCatalogGrant
 
@@ -61,11 +60,6 @@ struct RawCullMainView: View {
                     thumbnailMaxPixelSize: Bindable(viewModel.sharpnessModel).thumbnailMaxPixelSize,
                     scoringQuality: Bindable(viewModel.sharpnessModel).scoringQuality,
                     scoringSource: Bindable(viewModel.sharpnessModel).scoringSource,
-                    usesOutline: Bindable(viewModel.sharpnessModel).usesOutline,
-                    outlineIsUnavailable: viewModel.sharpnessModel.outlineAccess?.isUnavailable() ?? true,
-                    photoCount: viewModel.catalog.files.count,
-                    outlineSecondsPerPhoto: viewModel.sharpnessModel.outlineSecondsPerPhoto,
-                    hasCurrentScores: viewModel.sharpnessModel.hasCurrentScores,
                 )
 
             case .extractJPGs:
@@ -156,10 +150,10 @@ struct RawCullMainView: View {
             }
         } message: {
             if findsBurstsFirstTime {
-                Text("RawCull scores sharpness and compares all \(viewModel.catalog.files.count) photos on this Mac. Photos it has already compared are reused. \(burstPreparationTime)")
+                Text("RawCull scores sharpness and compares all \(viewModel.catalog.files.count) photos on this Mac. Photos it has already compared are reused. It may take several minutes.")
             } else {
                 Text(
-                    "This will rescore sharpness and recompute similarity for all \(viewModel.catalog.files.count) catalog files. \(burstPreparationTime) Clear Search never performs this operation.",
+                    "This will rescore sharpness and recompute similarity for all \(viewModel.catalog.files.count) catalog files. It may take several minutes. Clear Search never performs this operation.",
                 )
             }
         }
@@ -317,14 +311,6 @@ struct RawCullMainView: View {
             && !viewModel.burstWorkflow.hasExistingBurstGroupIndex
     }
 
-    /// Only Subject Outline has a known speed, so the estimate names it.
-    private var burstPreparationTime: String {
-        guard let seconds = viewModel.sharpnessModel.outlineSeconds(photoCount: viewModel.catalog.files.count) else {
-            return String(localized: "It may take several minutes.")
-        }
-        return String(localized: "Subject Outline takes \(ScoringTime.text(seconds: seconds)).")
-    }
-
     private var burstFullReindexIsPresented: Binding<Bool> {
         Binding(
             get: { viewModel.burstWorkflow.burstFullReindexRequest != nil },
@@ -380,7 +366,6 @@ struct RawCullMainView: View {
             }
         } detail: {
             RawCullDetailContainerView(semanticSearchFeature: semanticSearchFeature,
-                                       aiSettingsModel: aiSettingsModel,
                                        cgImage: $cgImage,
                                        nsImage: $nsImage,
                                        selectedFileID: Bindable(viewModel.selection).selectedFileID,
@@ -533,8 +518,8 @@ struct RawCullMainView: View {
             result: viewModel.burstWorkflow.burstAnalysisResult(for: groupID),
             files: viewModel.catalog.files,
             saliencyInfo: viewModel.sharpnessModel.saliencyInfo,
-            // An outline score isn't a percentage; its share of the burst is shown instead.
-            sharpnessScores: viewModel.sharpnessModel.currentScoresUseOutline ? [:] : viewModel.sharpnessModel.scores,
+            // The soft-frame check ranked this burst, so its share of the burst is shown instead.
+            sharpnessScores: viewModel.burstWorkflow.isRankedByOutline(groupID: groupID) ? [:] : viewModel.sharpnessModel.scores,
             sharpnessBreakdowns: viewModel.sharpnessModel.breakdowns,
             focusPoints: viewModel.catalog.focusPoints,
             rating: viewModel.selectedFile.map { viewModel.ratings.getRating(for: $0) } ?? 0,

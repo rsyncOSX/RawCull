@@ -24,15 +24,6 @@ struct NextStepTests {
     }
 
     @Test
-    func `finding bursts names the time Subject Outline takes`() {
-        let state = NextStepState(photoCount: 640, outlineSeconds: 1600)
-        let detail = NextStepPresentation(step: NextStep.next(for: state)).detail
-        #expect(detail.contains("Subject Outline takes \(ScoringTime.text(seconds: 1600))"))
-        let plain = NextStepPresentation(step: NextStep.next(for: NextStepState(photoCount: 640))).detail
-        #expect(!plain.contains("Subject Outline"))
-    }
-
-    @Test
     func `preparation leads from a catalog to its burst groups`() {
         #expect(NextStep.next(for: NextStepState(hasCatalog: false)) == .addCatalog)
         #expect(NextStep.next(for: NextStepState(isLoading: true)) == .loading)

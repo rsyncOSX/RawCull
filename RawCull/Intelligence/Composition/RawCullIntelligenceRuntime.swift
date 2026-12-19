@@ -248,7 +248,8 @@ struct RawCullApplicationState {
             },
         )
 
-        viewModel.sharpnessModel.outlineAccess = outlineAccess
+        let softFrameCheck = SoftFrameCheck(access: outlineAccess)
+        viewModel.burstWorkflow.bind(softFrameCheck: softFrameCheck)
 
         assert(viewModel.similarityFeature === intelligenceRuntime.similarityFeature)
         assert(semanticSearchFeature.sharesSimilarityFeatureIdentity(with: similarityFeature))
@@ -261,7 +262,7 @@ struct RawCullApplicationState {
         return RawCullApplicationState(
             intelligenceRuntime: intelligenceRuntime,
             viewModel: viewModel,
-            softFrameCheck: SoftFrameCheck(access: outlineAccess),
+            softFrameCheck: softFrameCheck,
         )
     }
 }

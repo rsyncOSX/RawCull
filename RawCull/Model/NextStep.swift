@@ -14,8 +14,6 @@ struct NextStepState: Equatable {
     var hasCatalog = true
     var isLoading = false
     var photoCount = 0
-    /// Estimated time for Subject Outline, when finding bursts will use it.
-    var outlineSeconds: Double?
     /// Burst groups from an earlier session can be loaded instead of computed.
     var wasAnalyzedBefore = false
     var hasBurstResults = false
@@ -45,7 +43,7 @@ enum NextStep: Equatable {
     case addCatalog
     case loading
     case chooseAnotherFolder
-    case findBursts(photos: Int, savedGroups: Bool, keepers: Int, outlineSeconds: Double? = nil)
+    case findBursts(photos: Int, savedGroups: Bool, keepers: Int)
     case preparing(canCancel: Bool)
     case reviewBursts(open: Int, completed: Int, deferred: Int)
     case decideBurst(number: Int, othersOpen: Int, isDeferred: Bool)
@@ -68,7 +66,6 @@ enum NextStep: Equatable {
                 ? .finished(count: state.keeperCount)
                 : .findBursts(
                     photos: state.photoCount, savedGroups: state.wasAnalyzedBefore, keepers: state.keeperCount,
-                    outlineSeconds: state.outlineSeconds,
                 )
         }
 
@@ -160,16 +157,14 @@ struct NextStepPresentation: Equatable {
             detail = "Choose a folder with Sony or Nikon RAW files."
             primary = Button(title: "Add Catalog…", action: .addCatalog)
 
-        case let .findBursts(photos, savedGroups, keepers, outlineSeconds):
+        case let .findBursts(photos, savedGroups, keepers):
             if savedGroups {
                 title = "Pick up where you left off"
                 detail = "Load the burst groups saved for this catalog."
                 primary = Button(title: "Load Burst Groups", action: .findBursts)
             } else {
                 title = "Find burst groups in \(Self.count(photos, "photo"))"
-                detail = outlineSeconds.map {
-                    "Groups similar frames. Subject Outline takes \(ScoringTime.text(seconds: $0))."
-                } ?? "Similar frames are grouped so you can compare them."
+                detail = "Similar frames are grouped so you can compare them."
                 primary = Button(title: "Find Burst Groups", action: .findBursts)
             }
             if keepers > 0 {

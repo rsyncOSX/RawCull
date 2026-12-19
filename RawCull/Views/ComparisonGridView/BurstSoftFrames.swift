@@ -1,26 +1,17 @@
 import Foundation
 import RawCullCore
 
-/// What the soft-frame check says about one burst. When the catalog was already scored inside
-/// the outline, those scores answer the same question and the burst counts as checked.
+/// What the soft-frame check says about one burst.
 struct BurstSoftFrames: Equatable {
     private(set) var isChecked = false
     private(set) var frames: [FileItem.ID: SoftFrameCheck.Frame] = [:]
 
     init() {}
 
-    init(burst: [FileItem], check: SoftFrameCheck?, sharpness: SharpnessScoringModel) {
-        let scores = burst.compactMap { sharpness.scores[$0.id] }.filter(\.isFinite)
-        if sharpness.currentScoresUseOutline, burst.count > 1, scores.count == burst.count,
-           let best = scores.max(), best > 0 {
-            isChecked = true
-            frames = Dictionary(burst.compactMap { file in
-                sharpness.scores[file.id].map { (file.id, .init(burstRelative: $0 / best, region: nil)) }
-            }, uniquingKeysWith: { first, _ in first })
-        } else if let check, check.isChecked(burst) {
-            isChecked = true
-            frames = check.frames(in: burst)
-        }
+    init(burst: [FileItem], check: SoftFrameCheck?) {
+        guard let check, check.isChecked(burst) else { return }
+        isChecked = true
+        frames = check.frames(in: burst)
     }
 
     var possiblySoftCount: Int {
@@ -75,9 +66,6 @@ struct BurstSoftFrameEvidence: Equatable {
         case .wholeFrame:
             parts.append(String(localized: "measured over the whole frame"))
             help = String(localized: "No usable subject outline or focus point was found in this frame, so it was measured over the whole frame. Compare it with care.")
-
-        case nil:
-            help = String(localized: "From the catalog’s outline scores, compared with the sharpest frame in this burst.")
         }
         text = parts.joined(separator: " · ")
     }

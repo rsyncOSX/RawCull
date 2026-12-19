@@ -16,7 +16,6 @@ extension ConcurrencyTests {
                 viewModel.thumbnailSizeGrid = 200
                 viewModel.scoringPhotoType = .portrait
                 viewModel.scoringQuality = .highPrecision
-                viewModel.scoringUsesOutline = true
             }
 
             await viewModel.saveSettings()
@@ -40,7 +39,6 @@ extension ConcurrencyTests {
             #expect(savedGrid == 200)
             #expect(savedPhotoType == .portrait)
             #expect(savedQuality == .highPrecision)
-            #expect(await MainActor.run { savedSettings.scoringUsesOutline })
         }
 
         @Test
@@ -92,7 +90,6 @@ extension ConcurrencyTests {
 
             #expect(settings.scoringPhotoType == .auto)
             #expect(settings.scoringQuality == .fast)
-            #expect(!settings.scoringUsesOutline)
 
             let packageDefaults = PhotoAnalysisKit.SharpnessConfiguration()
             #expect(settings.focusMaskErosionRadius == packageDefaults.erosionRadius)

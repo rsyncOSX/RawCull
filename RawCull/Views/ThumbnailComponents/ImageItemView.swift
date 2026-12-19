@@ -41,7 +41,7 @@ enum SharpnessLabel {
     }
 }
 
-/// Limits for scores measured inside the subject's outline. They vary more between sharp
+/// Limits for the soft-frame check, measured inside the subject's outline. They vary more between sharp
 /// frames than the standard score, because pose and distance change the visible detail.
 enum OutlineSharpnessLabel {
     case sharp
@@ -68,7 +68,7 @@ struct BurstCandidateBadgeView: View {
     let analysis: BurstAnalysisResult
     let rating: Int
     var saliencyLabel: String?
-    /// This frame's outline score as a share of its burst's sharpest; nil for standard scores.
+    /// The soft-frame check's result for this frame; nil when its burst isn't checked.
     var outlineBurstRelative: Float?
     var isCompact = false
 
@@ -277,8 +277,8 @@ struct ImageItemView: View {
                                 analysis: analysis,
                                 rating: ratingValue,
                                 saliencyLabel: sharpnessModel.saliencyInfo[file.id]?.subjectLabel,
-                                outlineBurstRelative: sharpnessModel.outlineBurstRelative(
-                                    for: file.id, in: analysis.candidates,
+                                outlineBurstRelative: burstWorkflow.outlineBurstRelative(
+                                    for: file.id, groupID: groupID,
                                 ),
                             )
                         }

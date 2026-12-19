@@ -52,7 +52,6 @@ struct HelpView: View {
             sam3: .init(settings.selectedSegmentationModelStatus),
             qwen: .init(settings.qwenModelStatus),
             similarityUsesCLIP: similarityFeature.backend.kind == .clip,
-            scoresInsideOutline: sharpnessModel.scoresInsideOutline,
             hasMemoryForQwen: settings.canRunQwenReview,
             checksEyesWithQwen: checksEyesWithQwen,
         )

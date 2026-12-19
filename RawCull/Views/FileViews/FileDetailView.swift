@@ -5,7 +5,6 @@ struct FileDetailView: View {
     @Environment(CatalogWorkspace.self) private var catalog
     @Environment(WorkspaceNavigationModel.self) private var navigation
     let semanticSearchFeature: RawCullSemanticSearchFeature
-    let aiSettingsModel: RawCullAISettingsModel
 
     @Binding var cgImage: CGImage?
     @Binding var nsImage: NSImage?
@@ -63,11 +62,7 @@ struct FileDetailView: View {
             grainOverlay
                 .ignoresSafeArea()
 
-            // Equal space above and below keeps the opening text centred with or without the summary.
             VStack(spacing: 0) {
-                Color.clear
-                    .frame(maxHeight: .infinity)
-
                 Image(nsImage: NSApp.applicationIconImage)
                     .resizable()
                     .frame(width: 72, height: 72)
@@ -82,17 +77,6 @@ struct FileDetailView: View {
                 Text("Select a catalog of RAW-files to begin culling.")
                     .font(.system(size: 13, weight: .regular))
                     .foregroundStyle(.secondary.opacity(0.7))
-
-                Group {
-                    if catalog.selectedSource == nil {
-                        OpeningSummaryView(aiSettingsModel: aiSettingsModel)
-                            .padding(.top, 32)
-                            .padding([.horizontal, .bottom], 16)
-                    } else {
-                        Color.clear
-                    }
-                }
-                .frame(maxHeight: .infinity, alignment: .top)
             }
         }
     }

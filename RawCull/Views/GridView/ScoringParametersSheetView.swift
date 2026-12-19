@@ -11,17 +11,6 @@ struct ScoringParametersSheetView: View {
     @Binding var thumbnailMaxPixelSize: Int
     @Binding var scoringQuality: SharpnessScoringQuality
     @Binding var scoringSource: SharpnessScoringSource
-    @Binding var usesOutline: Bool
-    /// SAM 3 is missing, so turning outline scoring on would have no effect yet.
-    let outlineIsUnavailable: Bool
-    /// Photos in the open catalog, or 0.
-    let photoCount: Int
-    let outlineSecondsPerPhoto: Double
-    /// The catalog is already scored with these settings, so changing them would cost time.
-    let hasCurrentScores: Bool
-
-    /// What the faster settings replaced, for Undo.
-    @State private var replacedSettings: StandardScoringSettings?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -36,8 +25,6 @@ struct ScoringParametersSheetView: View {
                     thumbnailMaxPixelSize = SharpnessScoringSizeOption.minimumPixelSize
                     scoringQuality = .fast
                     scoringSource = .embeddedPreview
-                    usesOutline = false
-                    replacedSettings = nil
                     saveScoringSettings()
                 }
                 .buttonStyle(.borderless)
@@ -56,19 +43,12 @@ struct ScoringParametersSheetView: View {
 
             ScrollView {
                 HStack(alignment: .top, spacing: 16) {
-                    VStack(spacing: 16) {
-                        outlineSection
-                        scoringResolutionSection
-                    }
-                    .frame(maxWidth: .infinity, alignment: .top)
+                    scoringResolutionSection
 
                     VStack(spacing: 16) {
                         subjectDetectionSection
-                        Group {
-                            subjectWeightingSection
-                            borderSection
-                        }
-                        .disabled(outlineGivesScore)
+                        subjectWeightingSection
+                        borderSection
                     }
                     .frame(maxWidth: .infinity, alignment: .top)
                 }
@@ -81,32 +61,6 @@ struct ScoringParametersSheetView: View {
                 thumbnailMaxPixelSize,
             )
         }
-    }
-
-    /// The outline score ignores subject weighting and the border inset.
-    private var outlineGivesScore: Bool {
-        usesOutline && !outlineIsUnavailable
-    }
-
-    private var outlineSection: some View {
-        GroupBox("Subject Outline") {
-            VStack(alignment: .leading, spacing: 8) {
-                Toggle("Measure only inside the bird or animal", isOn: $usesOutline)
-                Text("Finds the subject's outline with SAM 3 and measures it in the full-size preview. Ranks soft frames in a burst more reliably, especially for small birds and sharp backgrounds, but takes 2–3 seconds per photo. Nothing is rejected automatically. The other settings here then don't change the score. Re-score to apply.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                if outlineIsUnavailable {
-                    Label("Needs the SAM 3 model. Install it in Settings → AI. Until then, RawCull uses the standard score.", systemImage: "exclamationmark.triangle")
-                        .font(.caption)
-                        .foregroundStyle(.orange)
-                } else if photoCount > 0 {
-                    Text("\(photoCount) photos in this catalog: \(ScoringTime.text(seconds: Double(photoCount) * outlineSecondsPerPhoto)).")
-                        .font(.caption)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
     private var scoringResolutionSection: some View {
@@ -147,15 +101,13 @@ struct ScoringParametersSheetView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-
-                fasterSettingsHint
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
-    /// Choosing High Precision also chooses its size. Undo sets both itself.
+    /// Choosing High Precision also chooses its size.
     private var qualityChoice: Binding<SharpnessScoringQuality> {
         Binding(
             get: { scoringQuality },
@@ -166,61 +118,6 @@ struct ScoringParametersSheetView: View {
                 }
             },
         )
-    }
-
-    private var standardSettings: StandardScoringSettings {
-        get {
-            StandardScoringSettings(quality: scoringQuality, pixelSize: thumbnailMaxPixelSize, source: scoringSource)
-        }
-        nonmutating set {
-            scoringQuality = newValue.quality
-            thumbnailMaxPixelSize = newValue.pixelSize
-            scoringSource = newValue.source
-        }
-    }
-
-    /// With Subject Outline on, the settings above only cost time, so offer the fastest ones.
-    @ViewBuilder
-    private var fasterSettingsHint: some View {
-        if outlineGivesScore {
-            if standardSettings == .fastest {
-                if let replacedSettings {
-                    hint("These are the fastest settings for the outline score.", icon: "checkmark", action: "Undo") {
-                        standardSettings = replacedSettings
-                        self.replacedSettings = nil
-                    }
-                }
-            } else if !hasCurrentScores {
-                hint(
-                    "These settings add time but don’t change the outline score.",
-                    icon: "info.circle",
-                    action: "Use the Fastest Settings",
-                ) {
-                    replacedSettings = standardSettings
-                    standardSettings = .fastest
-                }
-            }
-        }
-    }
-
-    private func hint(
-        _ text: LocalizedStringKey, icon: String, action: LocalizedStringKey, perform: @escaping () -> Void,
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Divider()
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Image(systemName: icon)
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(text)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Button(action, action: perform)
-                        .buttonStyle(.link)
-                }
-            }
-            .font(.caption)
-        }
     }
 
     private var borderSection: some View {
@@ -290,7 +187,6 @@ struct ScoringParametersSheetView: View {
         )
         SettingsViewModel.shared.scoringQuality = scoringQuality
         SettingsViewModel.shared.scoringSource = scoringSource
-        SettingsViewModel.shared.scoringUsesOutline = usesOutline
         Task { await SettingsViewModel.shared.saveSettings() }
     }
 }

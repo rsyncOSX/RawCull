@@ -3,8 +3,8 @@
 //  RawCull
 //
 //  Measures the frames of chosen bursts inside the subject's outline and points out the
-//  possibly soft ones. The results live beside the catalog's sharpness scores: scoring,
-//  ranking and the burst cache never see them, and no photo is rated, hidden or moved.
+//  possibly soft ones. The results live beside the catalog's sharpness scores and burst cache,
+//  and rank the checked bursts. No photo is rated, hidden or moved.
 //
 
 import Foundation
@@ -28,8 +28,7 @@ final class SoftFrameCheck {
     struct Frame: Equatable {
         /// Share of the burst's sharpest checked frame, 0…1.
         let burstRelative: Float
-        /// Nil when it comes from the catalog's outline scores, which don't say.
-        let region: SubjectOutlineMeasurement.Region?
+        let region: SubjectOutlineMeasurement.Region
 
         var label: OutlineSharpnessLabel {
             OutlineSharpnessLabel(burstRelative: burstRelative)
@@ -70,7 +69,12 @@ final class SoftFrameCheck {
     private var runPhotoIDs: Set<FileItem.ID> = []
     /// Measured while checking; the first value is typical for an M4.
     private(set) var secondsPerPhoto = 2.5
-    private var results: [FileItem.ID: Result] = [:]
+    private var results: [FileItem.ID: Result] = [:] {
+        didSet { resultsDidChange?() }
+    }
+
+    /// Called after every change to the results.
+    @ObservationIgnored var resultsDidChange: (@MainActor () -> Void)?
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private let access: SubjectOutlineAccess
     @ObservationIgnored private let cache: SoftFrameCache
@@ -203,11 +207,19 @@ final class SoftFrameCheck {
     func restore(_ files: [FileItem]) async {
         guard let model = access.modelIdentity() else { return }
         let saved = await Self.savedResults(for: files, model: model, cache: cache)
+        var updated = results
+        var changed = false
         for file in files {
-            let found = saved[file.id]
-            if found?.measurement != nil || results[file.id]?.signature != found?.signature {
-                results[file.id] = found?.measurement == nil ? nil : found
+            let found = saved[file.id], present = results[file.id]
+            if found?.signature != present?.signature
+                || (found?.measurement != nil && found?.measurement != present?.measurement)
+            {
+                updated[file.id] = found?.measurement == nil ? nil : found
+                changed = changed || present != nil || found?.measurement != nil
             }
+        }
+        if changed {
+            results = updated
         }
     }
 
@@ -391,9 +403,8 @@ final class SoftFrameCheck {
             }
         } catch let failure as SubjectOutlineScoring.ModelFailure {
             // No photo in this run got an answer from the model, so its results mean nothing.
-            for file in pending {
-                results[file.id] = nil
-            }
+            let failed = Set(pending.map(\.id))
+            results = results.filter { !failed.contains($0.key) }
             return .failed(String(localized: "SAM 3 could not be used, so the frames were not checked. \(failure.reason)"))
         } catch is BurstsChanged {
             return .failed(Self.burstsChangedMessage)
