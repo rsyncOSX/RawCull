@@ -27,7 +27,7 @@ struct SidebarARWCatalogFileView: View {
                 Label {
                     Text("No Catalog Selected")
                 } icon: {
-                    Image(systemName: "folder.badge.plus")
+                    addCatalogIcon
                 }
             } description: {
                 Text("Select a folder to start culling your photos.")
@@ -41,7 +41,7 @@ struct SidebarARWCatalogFileView: View {
                 Label {
                     Text("No Files Found")
                 } icon: {
-                    Image(systemName: "folder.badge.plus")
+                    addCatalogIcon
                 }
             } description: {
                 Text("This folder has no RAW images. Try a different folder.")
@@ -109,6 +109,22 @@ struct SidebarARWCatalogFileView: View {
                 }
             }
         }
+    }
+
+    /// The folder icon opens the picker too, like the button below it.
+    private var addCatalogIcon: some View {
+        Button {
+            presentation.isShowingPicker = true
+        } label: {
+            Image(systemName: "folder.badge.plus")
+                .symbolRenderingMode(.monochrome)
+                .foregroundStyle(Color.accentColor)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("Add Catalog…")
+        .accessibilityLabel("Add Catalog")
+        .accessibilityHint("Opens the folder picker to select a catalog.")
     }
 
     private var addCatalogButton: some View {
