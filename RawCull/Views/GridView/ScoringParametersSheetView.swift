@@ -43,7 +43,9 @@ struct ScoringParametersSheetView: View {
 
             ScrollView {
                 HStack(alignment: .top, spacing: 16) {
+                    // Wide enough for the Quality and Source pickers on one line.
                     scoringResolutionSection
+                        .frame(width: 410)
 
                     VStack(spacing: 16) {
                         subjectDetectionSection
@@ -55,7 +57,7 @@ struct ScoringParametersSheetView: View {
                 .padding(20)
             }
         }
-        .frame(minWidth: 680, idealWidth: 720, maxWidth: 780, maxHeight: 620)
+        .frame(minWidth: 800, idealWidth: 800, maxWidth: 860, maxHeight: 620)
         .onAppear {
             thumbnailMaxPixelSize = SharpnessScoringSizeOption.normalizedPixelSize(
                 thumbnailMaxPixelSize,
