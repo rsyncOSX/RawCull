@@ -95,16 +95,14 @@ extension CatalogController {
         Logger.process.debugMessageOnly("CatalogController.startCatalogLoad()")
         if scopedURL == nil, let url = source?.url,
            catalogLifecycle.currentSource == source,
-           hasActiveSecurityScopedAccess(for: url)
-        {
+           hasActiveSecurityScopedAccess(for: url) {
             return
         }
 
         // A view observing the same selection must not replace a queued
         // MCP reload with a transition that lacks its restored bookmark.
         if scopedURL == nil, catalogLifecycle.transitionTask != nil,
-           catalog.pendingCatalogTransitionSource == source
-        {
+           catalog.pendingCatalogTransitionSource == source {
             return
         }
 

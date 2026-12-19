@@ -173,7 +173,7 @@ struct BurstCatalogPreparationPresentation: Equatable {
             BurstCatalogPreparationStagePresentation(
                 stage: .burstGroups,
                 status: burstStatus,
-            ),
+            )
         ]
 
         estimatedSeconds = switch activeStage {

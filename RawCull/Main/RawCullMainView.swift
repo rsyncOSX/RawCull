@@ -463,8 +463,7 @@ struct RawCullMainView: View {
     @ViewBuilder
     private var comparisonGridSplit: some View {
         if let groupID = viewModel.burstWorkflow.activeBurstComparisonGroupID,
-           !viewModel.burstWorkflow.showsDetailedBurstComparison
-        {
+           !viewModel.burstWorkflow.showsDetailedBurstComparison {
             BurstCullingWorkspaceView(
                 groupID: groupID,
                 onCompare: { viewModel.burstWorkflow.showsDetailedBurstComparison = true },

@@ -130,8 +130,7 @@ actor ReviewArtifactStore {
         // An available subject is measured from its stored mask, so it needs one.
         return records.allSatisfy { record in
             guard record.availability == .available else { return true }
-            guard let key = record.maskInputReference else { return false }
-            guard hasInput(key) else { return false }
+            guard let key = record.maskInputReference, hasInput(key) else { return false }
             // The run reads this later, so count it as used now.
             touchInput(key)
             return true

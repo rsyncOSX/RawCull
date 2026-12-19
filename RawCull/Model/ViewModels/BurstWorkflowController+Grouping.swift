@@ -430,8 +430,7 @@ extension BurstWorkflowController {
             host.updateRating(for: first, rating: 3)
         }
         if rankedIDs.count > 1,
-           let second = groupFiles.first(where: { $0.id == rankedIDs[1] })
-        {
+           let second = groupFiles.first(where: { $0.id == rankedIDs[1] }) {
             host.updateRating(for: second, rating: 2)
         }
         markDecisionApplied(groupID: groupID)

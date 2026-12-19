@@ -212,8 +212,7 @@ final class SoftFrameCheck {
         for file in files {
             let found = saved[file.id], present = results[file.id]
             if found?.signature != present?.signature
-                || (found?.measurement != nil && found?.measurement != present?.measurement)
-            {
+                || (found?.measurement != nil && found?.measurement != present?.measurement) {
                 updated[file.id] = found?.measurement == nil ? nil : found
                 changed = changed || present != nil || found?.measurement != nil
             }

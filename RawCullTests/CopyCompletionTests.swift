@@ -11,7 +11,7 @@ struct CopyCompletionTests {
         let errors: [RsyncProcessError] = [
             .processFailed(exitCode: 23, errors: ["Some photographs could not be copied"]),
             .timeout(30),
-            .processCancelled,
+            .processCancelled
         ]
         for error in errors {
             var outcomes: [CopyOutcome] = []

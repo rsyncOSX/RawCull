@@ -249,8 +249,7 @@ final class BurstAnalysisCoordinator {
            let loadedCandidate = await cacheRepository.loadMigrationCandidate(
                catalog: request.catalogIdentity,
            ),
-           BurstAnalysisCache.hasUniqueRestoreKeys(loadedCandidate)
-        {
+           BurstAnalysisCache.hasUniqueRestoreKeys(loadedCandidate) {
             guard isCurrent() else { return nil }
             let remappedCandidate = Self.remap(
                 loadedCandidate,

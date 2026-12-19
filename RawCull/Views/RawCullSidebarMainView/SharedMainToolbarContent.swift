@@ -23,8 +23,7 @@ struct SharedMainToolbarContent: ToolbarContent {
 
     var body: some ToolbarContent {
         if let summary = semanticSearchFeature.resultSummary,
-           summary.resultCount > 0
-        {
+           summary.resultCount > 0 {
             ToolbarItemGroup(placement: .status) {
                 Button {
                     Task {

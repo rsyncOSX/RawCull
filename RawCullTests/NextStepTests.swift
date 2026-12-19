@@ -170,7 +170,7 @@ struct NextStepTests {
         model.similarityModel.burstGrouping.burstGroups = [
             BurstGroup(id: 0, fileIDs: [files[0].id, files[1].id]),
             BurstGroup(id: 1, fileIDs: [files[2].id, files[3].id]),
-            BurstGroup(id: 2, fileIDs: [files[4].id, files[5].id]),
+            BurstGroup(id: 2, fileIDs: [files[4].id, files[5].id])
         ]
         let workflow = model.burstWorkflow
         #expect(workflow.openBurstGroup(groupID: 2))
@@ -191,7 +191,7 @@ struct NextStepTests {
         model.catalog.selectedSource = ARWSourceCatalog(name: "Singles", url: URL(fileURLWithPath: "/tmp/next-singles"))
         model.catalog.files = files
         model.similarityModel.burstGrouping.burstGroups = [
-            BurstGroup(id: 0, fileIDs: [files[0].id]), BurstGroup(id: 1, fileIDs: [files[1].id]),
+            BurstGroup(id: 0, fileIDs: [files[0].id]), BurstGroup(id: 1, fileIDs: [files[1].id])
         ]
         model.burstWorkflow.openSingleImages()
         #expect(model.burstWorkflow.activeBurstComparisonGroupID == -1)

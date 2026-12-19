@@ -204,8 +204,7 @@ final class CullingModel {
 
         for (fileName, rating) in ratingsByFileName {
             if let recordIndex = savedFiles[catalogIndex].filerecords?
-                .firstIndex(where: { $0.fileName == fileName })
-            {
+                .firstIndex(where: { $0.fileName == fileName }) {
                 savedFiles[catalogIndex].filerecords?[recordIndex].rating = rating
                 savedFiles[catalogIndex].filerecords?[recordIndex].dateTagged = rating == nil ? nil : date
             } else if let rating {

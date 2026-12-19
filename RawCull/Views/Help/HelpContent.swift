@@ -54,8 +54,10 @@ struct HelpModelState: Equatable {
         switch clip {
         case .checking:
             return String(localized: "RawCull is checking the CLIP model. Until it is ready, similarity uses Apple Vision.")
+
         case .available:
             return String(localized: "Similarity uses Apple Vision, because “Use selected CLIP model for similarity” is off in Settings → AI.")
+
         case .missing:
             return String(localized: "Similarity uses Apple Vision, because DataComp CLIP is not installed.")
         }
@@ -130,15 +132,15 @@ private extension HelpPage {
                         text: String(localized: "Looks at a photo preview and comments on composition, exposure and how clearly the subject is visible. It can be wrong, so use it alongside your own inspection. Needs at least 16 GB of memory; 32 GB is recommended."),
                         models: [.qwen],
                         fallback: String(localized: "AI comments, Describe and Full are not available."),
-                    ),
+                    )
                 ]),
                 HelpSection(title: String(localized: "Always available"), entries: [
                     HelpEntry(
                         title: String(localized: "Built into macOS"),
                         text: String(localized: "Finds the main subject and labels it during sharpness scoring, finds faces and eyes in close-ups, and compares photos when CLIP is not used. Nothing to install."),
                         models: [.vision],
-                    ),
-                ]),
+                    )
+                ])
             ],
         )
     }
@@ -153,7 +155,7 @@ private extension HelpPage {
                         title: String(localized: "Standard score"),
                         text: String(localized: "Measures fine detail around the camera’s autofocus point, or around the subject Apple Vision detects when there is no autofocus point. Vision can also label the subject, such as bird or animal. It is a quick first measurement. For a more careful one, check a burst for soft frames. Compare scores only within the same burst."),
                         models: [.vision],
-                    ),
+                    )
                 ]),
                 HelpSection(title: String(localized: "Find Similar"), entries: [
                     HelpEntry(
@@ -165,8 +167,8 @@ private extension HelpPage {
                         title: String(localized: "Without CLIP"),
                         text: String(localized: "Works the same way with Apple Vision’s image comparison. Used when CLIP is not installed, or is turned off in Settings → AI."),
                         models: [.vision],
-                    ),
-                ]),
+                    )
+                ])
             ],
         )
     }
@@ -181,7 +183,7 @@ private extension HelpPage {
                         title: String(localized: "Grouping"),
                         text: String(localized: "Scores sharpness, then combines how alike the photos look with the order they were taken. A lower Similarity slider groups only very similar photos."),
                         models: [state.similarityUsesCLIP ? .clip : .vision],
-                    ),
+                    )
                 ]),
                 HelpSection(title: String(localized: "Burst checks"), entries: [
                     HelpEntry(
@@ -200,7 +202,7 @@ private extension HelpPage {
                         text: String(localized: "Qwen looks at the whole photo, and scores and describes the best two frames in each burst. The suggested frame stays the same. Comments are saved on this Mac, and a new run deletes this catalog’s earlier ones first. Choose View Results to read them."),
                         models: [.qwen],
                         fallback: String(localized: "AI comments can’t run."),
-                    ),
+                    )
                 ]),
                 HelpSection(title: String(localized: "Bursts to check"), entries: [
                     HelpEntry(
@@ -210,8 +212,8 @@ private extension HelpPage {
                     HelpEntry(
                         title: String(localized: "Only close calls"),
                         text: String(localized: "Runs them only where the ranking is unsure between two frames. This is faster. It uses the same models."),
-                    ),
-                ]),
+                    )
+                ])
             ],
         )
     }
@@ -233,7 +235,7 @@ private extension HelpPage {
                         text: String(localized: "For bursts with the same people in every frame. Vision finds the faces, RawCull compares their detail, and frames with closed eyes move last. Qwen helps decide whether eyes are closed."),
                         models: [.vision, .qwen],
                         fallback: String(localized: "Without Qwen, the eye contours from Vision decide alone."),
-                    ),
+                    )
                 ]),
                 HelpSection(title: String(localized: "Checks"), entries: [
                     HelpEntry(
@@ -252,8 +254,8 @@ private extension HelpPage {
                         title: String(localized: "View AI Assessment"),
                         text: String(localized: "Opens the saved AI comments for this burst. It appears after you run AI comments in Burst checks."),
                         models: [.qwen],
-                    ),
-                ]),
+                    )
+                ])
             ],
         )
     }
@@ -273,8 +275,8 @@ private extension HelpPage {
                         title: String(localized: "Index Similarity"),
                         text: String(localized: "Prepares photos for search. Turn on “Use selected CLIP model for similarity” in Settings → AI first. The same index groups bursts, so finding burst groups with CLIP also prepares the search."),
                         models: [.clip],
-                    ),
-                ]),
+                    )
+                ])
             ],
         )
     }
@@ -301,8 +303,8 @@ private extension HelpPage {
                         text: String(localized: "Use it for a few hard-to-choose frames. Combines Qwen’s overview with subject masks, focus measurements and close crops, then writes a report. It takes the most time and memory."),
                         models: [.qwen, .sam3, .clip],
                         fallback: String(localized: "Qwen is required. Without SAM 3 or CLIP, the review has less evidence."),
-                    ),
-                ]),
+                    )
+                ])
             ],
         )
     }

@@ -4,7 +4,6 @@ import SwiftUI
 struct HelpView: View {
     @Environment(WorkspaceNavigationModel.self) private var workspace
     @Environment(BurstWorkflowController.self) private var burstWorkflow
-    @Environment(SharpnessScoringModel.self) private var sharpnessModel
     @Environment(RawCullSimilarityFeature.self) private var similarityFeature
     let navigation: HelpNavigation
     let settings: RawCullAISettingsModel

@@ -205,8 +205,7 @@ final class SharpnessScoringModel {
         )
 
         if let existingTask = _scoringTask,
-           activeScoringRequest == request
-        {
+           activeScoringRequest == request {
             Logger.process.debugMessageOnly(
                 "SharpnessScoringModel.scoreFiles(): coalescing an identical scoring request",
             )

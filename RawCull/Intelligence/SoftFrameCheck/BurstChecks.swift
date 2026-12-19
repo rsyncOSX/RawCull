@@ -31,8 +31,10 @@ struct BurstChecks: Equatable {
             case .runsNext: String(localized: "Runs next")
             case .running(nil, _): String(localized: "Starting…")
             case let .running(burst?, total): String(localized: "Running · burst \(burst) of \(total)")
+
             case let .donePhotos(done, total):
                 done == total ? String(localized: "Done · \(done) photos") : String(localized: "\(done) of \(total) photos")
+
             case let .doneBursts(done, total): String(localized: "Done · \(done) of \(total) bursts")
             case .needsSAM3: String(localized: "Needs SAM 3")
             case .unavailable: String(localized: "Not available")

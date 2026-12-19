@@ -99,7 +99,7 @@ struct ExecuteCopyFilesStartupTests {
             "normal.ARW",
             "[bracket]*question?.ARW",
             "#not-a-comment!.ARW",
-            "+not-a-filter-rule.ARW",
+            "+not-a-filter-rule.ARW"
         ]
 
         let includeListURL = try manager.writeIncludeFileForCurrentOperation(fileNames)
