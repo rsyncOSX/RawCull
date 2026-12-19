@@ -120,6 +120,13 @@ struct BurstCullingWorkspaceView: View {
         let configurationRevision: Int
     }
 
+    /// A new filmstrip for each burst. A scrolled lazy stack that is reused for
+    /// a shorter burst can keep its old position and draw no thumbnails.
+    private struct FilmstripID: Hashable {
+        let groupID: Int
+        let sortBySharpness: Bool
+    }
+
     private var focusMaskTaskID: FocusMaskTaskID {
         FocusMaskTaskID(
             imageKey: imageLoadKey,
@@ -276,7 +283,7 @@ struct BurstCullingWorkspaceView: View {
                         )
                     },
                 )
-                .id(sortBySharpness)
+                .id(FilmstripID(groupID: groupID, sortBySharpness: sortBySharpness))
             }
         }
         .background(Color(nsColor: .windowBackgroundColor))
