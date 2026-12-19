@@ -161,6 +161,7 @@ struct AIAssessmentComparison: View {
                 aiScore: frame.aiScore,
                 isAITop: frame.id == top,
                 isPossiblySoft: liveFile(frame).map { softFrames.isPossiblySoft($0.id) } ?? false,
+                hasNoSubject: liveFile(frame).map { softFrames.hasNoSubject($0.id) } ?? false,
             ))
         })
     }

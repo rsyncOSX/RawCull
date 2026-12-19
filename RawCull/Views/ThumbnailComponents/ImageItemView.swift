@@ -41,22 +41,38 @@ enum SharpnessLabel {
     }
 }
 
-/// Limits for the soft-frame check, measured inside the subject's outline. They vary more between sharp
+/// What the soft-frame check says about a frame. It is a hint and must not reject anything.
+///
+/// A clear head decides on its own, because its sharpness has a fixed scale. Otherwise the frame
+/// is compared with its burst, inside the subject's outline. That share varies more between sharp
 /// frames than the standard score, because pose and distance change the visible detail.
 enum OutlineSharpnessLabel {
     case sharp
     case good
     case possiblySoft
+    /// The photo shows no animal.
+    case noSubject
 
-    /// Below this share of the burst's sharpest frame a photo is worth a look. On the tested
-    /// bursts about 1 % of the clearly sharp frames were below it, so it must not reject anything.
+    /// Without a clear head, a photo below this share of the burst's sharpest frame is worth a look.
     nonisolated static let possiblySoftLimit: Float = 0.5
 
-    nonisolated init(burstRelative: Float) {
-        self = switch burstRelative {
-        case 0.75...: .sharp
-        case Self.possiblySoftLimit...: .good
-        default: .possiblySoft
+    nonisolated init(burstRelative: Float, headScore: Float?, subjectIsMissing: Bool) {
+        let isSoft = headScore.map { $0 < SubjectHeadDetail.possiblySoftLimit } ?? (burstRelative < Self.possiblySoftLimit)
+        self = if subjectIsMissing {
+            .noSubject
+        } else if isSoft {
+            .possiblySoft
+        } else {
+            burstRelative >= 0.75 ? .sharp : .good
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .sharp: String(localized: "Sharp")
+        case .good: String(localized: "Good")
+        case .possiblySoft: String(localized: "Possibly soft")
+        case .noSubject: String(localized: "No subject")
         }
     }
 }
@@ -69,7 +85,7 @@ struct BurstCandidateBadgeView: View {
     let rating: Int
     var saliencyLabel: String?
     /// The soft-frame check's result for this frame; nil when its burst isn't checked.
-    var outlineBurstRelative: Float?
+    var softFrameLabel: OutlineSharpnessLabel?
     var isCompact = false
 
     var body: some View {
@@ -112,9 +128,8 @@ struct BurstCandidateBadgeView: View {
             statusBadge("Top 2", color: .green)
         }
 
-        if rating != -1, let outlineBurstRelative,
-           OutlineSharpnessLabel(burstRelative: outlineBurstRelative) == .possiblySoft {
-            statusBadge("Possibly soft", color: .gray)
+        if rating != -1, let softFrameLabel, softFrameLabel == .possiblySoft || softFrameLabel == .noSubject {
+            statusBadge(softFrameLabel.title, color: .gray)
         }
 
         if let saliencyLabel, !saliencyLabel.isEmpty {
@@ -277,7 +292,7 @@ struct ImageItemView: View {
                                 analysis: analysis,
                                 rating: ratingValue,
                                 saliencyLabel: sharpnessModel.saliencyInfo[file.id]?.subjectLabel,
-                                outlineBurstRelative: burstWorkflow.outlineBurstRelative(
+                                softFrameLabel: burstWorkflow.softFrameLabel(
                                     for: file.id, groupID: groupID,
                                 ),
                             )

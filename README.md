@@ -116,12 +116,13 @@ changed places, so catalogs scored before build 483 are scored again once.
 
 The sharpness score is a quick first measurement. For a more careful one, check bursts for
 **soft frames**: press **C** in an open burst, or turn on **Soft frames** under **Burst
-checks** in Burst Groups. The check needs the SAM 3 model and takes 2–3 seconds per photo on
-an M4. It measures only inside the bird or animal, in the full-size embedded preview, which
-is more reliable when the subject is small or the background is sharp. Frames below half of
-their burst's sharpest are marked **Possibly soft**; that is a hint to look, and nothing is
-rejected. Without an outline a photo is measured around the focus point, or over most of the
-frame.
+checks** in Burst Groups. The check needs the SAM 3 model and takes about 4 seconds per photo on
+an M3 Pro. It measures only inside the bird or animal, in the full-size embedded preview, which
+is more reliable when the subject is small or the background is sharp. A frame with little fine
+detail in the head is marked **Possibly soft**, also when the whole burst is soft. Without a
+clear head, frames below half of their burst's sharpest are marked. A frame without any animal
+is marked **No subject**. The marks are hints to look, and nothing is rejected. Without an
+outline a photo is measured around the focus point, or over most of the frame.
 
 A checked burst is ranked again with these measurements, so the suggested frame can change.
 Frames you picked yourself, review marks and ratings stay. Catalogs scored with the earlier

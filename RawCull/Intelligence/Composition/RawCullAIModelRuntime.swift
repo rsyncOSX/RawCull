@@ -8,15 +8,24 @@ import PhotoAIStorage
 import PhotoAIWorkflows
 import VisionFeaturePrintBackend
 
-/// The clearest bird in the photo, or else the clearest animal of any kind.
+/// The clearest bird in the photo, or else the clearest animal of any kind, and the clearest head.
 nonisolated struct SAM3SubjectOutlineFinder: SubjectOutlineFinding {
     let service: ObjectSegmentationService
     /// On the tested photos a clear animal scored 0.5 or more and everything else well below.
     private static let minimumScore: Float = 0.5
 
     func outline(in image: CGImage, fileID: UUID, url: URL) async throws -> CGImage? {
+        try await clearest(of: ["bird", "animal"], in: image, fileID: fileID, url: url)
+    }
+
+    func head(in image: CGImage, fileID: UUID, url: URL) async throws -> CGImage? {
+        try await clearest(of: ["head"], in: image, fileID: fileID, url: url)
+    }
+
+    /// The best match for the first concept that has a clear one.
+    private func clearest(of concepts: [String], in image: CGImage, fileID: UUID, url: URL) async throws -> CGImage? {
         let source = AIImageSource(id: fileID, url: url, displayName: url.lastPathComponent)
-        for concept in ["bird", "animal"] {
+        for concept in concepts {
             let found = try await service.segment(image: image, source: source, concept: SegmentationConcept(concept))
             if let best = found.instances.max(by: { $0.score < $1.score }), best.score >= Self.minimumScore {
                 return best.mask

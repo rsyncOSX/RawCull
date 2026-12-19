@@ -8,11 +8,13 @@ import CoreGraphics
 import Foundation
 import RawParserKit
 
-/// Finds the outline of the animal in a photo.
+/// Finds the outline of the animal, and of its head, in a photo.
 nonisolated protocol SubjectOutlineFinding: Sendable {
     /// A grayscale mask, white on the animal and the same size as `image`, or nil
     /// when there is no clear animal.
     func outline(in image: CGImage, fileID: UUID, url: URL) async throws -> CGImage?
+    /// The same for the animal's head.
+    func head(in image: CGImage, fileID: UUID, url: URL) async throws -> CGImage?
 }
 
 /// Sharpness measured only inside the animal's outline, in the full-size preview.
@@ -71,7 +73,7 @@ nonisolated enum SubjectOutlineDetail {
     @concurrent
     static func score(_ image: CGImage, inside outline: CGImage) async -> Float? {
         guard let mask = grayPixels(outline) else { return nil }
-        return detail(in: image, mask: mask, width: outline.width, height: outline.height)
+        return score(image, mask: mask, width: outline.width, height: outline.height)
     }
 
     /// The same measure without an outline: in a box around the focus point, or over most of
@@ -99,7 +101,7 @@ nonisolated enum SubjectOutlineDetail {
                 mask[y * width + x] = 255
             }
         }
-        return detail(in: image, mask: mask, width: width, height: height)
+        return score(image, mask: mask, width: width, height: height)
     }
 
     /// Sony cameras report the middle of the frame when they have no focus lock.
@@ -149,13 +151,27 @@ nonisolated enum SubjectOutlineDetail {
 
     /// Strength of the finest detail, times the fourth root of the area: an animal that comes
     /// closer shows less detail per pixel, and this evens that out within a burst.
-    private static func detail(in image: CGImage, mask: [UInt8], width maskWidth: Int, height maskHeight: Int) -> Float? {
+    private static func score(_ image: CGImage, mask: [UInt8], width: Int, height: Int) -> Float? {
+        let reach = Double(margin(blurRadius: blurRadius)) * Double(width) / Double(image.width)
+        return detail(
+            in: image, mask: mask, width: width, height: height,
+            blurRadius: blurRadius, edge: max(2, Int(reach.rounded(.up))),
+        ).map { $0.strength * Float($0.pixelCount).squareRoot().squareRoot() }
+    }
+
+    /// How far the blur and the edge filter reach, in full-size pixels.
+    private static func margin(blurRadius: Float) -> Int {
+        Int((3 * blurRadius).rounded(.up)) + 2
+    }
+
+    /// Strength of the finest detail where `mask` is white, leaving out `edge` mask pixels along
+    /// its border. Nil when too few pixels are left.
+    static func detail(
+        in image: CGImage, mask: [UInt8], width maskWidth: Int, height maskHeight: Int, blurRadius: Float, edge: Int,
+    ) -> (strength: Float, pixelCount: Int)? {
         let scale = Double(image.width) / Double(maskWidth)
-        // How far the blur and the edge filter reach, in full-size pixels.
-        let margin = Int((3 * blurRadius).rounded(.up)) + 2
-        let region = Region(
-            mask: mask, width: maskWidth, height: maskHeight, edge: max(2, Int((Double(margin) / scale).rounded(.up))),
-        )
+        let margin = margin(blurRadius: blurRadius)
+        let region = Region(mask: mask, width: maskWidth, height: maskHeight, edge: edge)
         guard let bounds = region.bounds else { return nil }
         let area = CGRect(
             x: bounds.minX * scale, y: bounds.minY * scale, width: bounds.width * scale, height: bounds.height * scale,
@@ -175,7 +191,7 @@ nonisolated enum SubjectOutlineDetail {
             guard let strip = image.cropping(to: CGRect(x: left, y: stripTop, width: width, height: height)),
                   let pixels = grayPixels(strip)
             else { return nil }
-            let smooth = blurred(pixels, width: width, height: height)
+            let smooth = blurred(pixels, width: width, height: height, radius: blurRadius)
             for row in max(firstRow, 1) ..< min(lastRow, image.height - 1) {
                 let maskRow = min(Int(Double(row) / scale), region.height - 1) * region.width
                 let offset = (row - stripTop) * width
@@ -191,10 +207,10 @@ nonisolated enum SubjectOutlineDetail {
         guard count >= minimumPixelCount else { return nil }
         var remaining = Int(Double(count) * percentile)
         let bin = histogram.firstIndex { remaining -= $0; return remaining < 0 } ?? histogram.count - 1
-        return (Float(bin) + 0.5) / 65536 * Float(count).squareRoot().squareRoot()
+        return ((Float(bin) + 0.5) / 65536, count)
     }
 
-    private static func grayPixels(_ image: CGImage) -> [UInt8]? {
+    static func grayPixels(_ image: CGImage) -> [UInt8]? {
         let width = image.width, height = image.height
         var pixels = [UInt8](repeating: 0, count: width * height)
         let drawn = pixels.withUnsafeMutableBytes { bytes in
@@ -209,7 +225,7 @@ nonisolated enum SubjectOutlineDetail {
     }
 
     /// Gaussian blur of 0…255 pixels as 0…1 floats.
-    private static func blurred(_ pixels: [UInt8], width: Int, height: Int) -> [Float] {
+    private static func blurred(_ pixels: [UInt8], width: Int, height: Int, radius blurRadius: Float) -> [Float] {
         let radius = Int((3 * blurRadius).rounded(.up))
         var kernel = (-radius ... radius).map { exp(-Float($0 * $0) / (2 * blurRadius * blurRadius)) }
         kernel = vDSP.divide(kernel, vDSP.sum(kernel))

@@ -39,8 +39,8 @@ struct ComparisonPane: View {
             onSourceChange: {
                 startReloadImage(for: file)
             },
-            outlineBurstRelative: burstAnalysis.flatMap {
-                burstWorkflow.outlineBurstRelative(for: file.id, groupID: $0.groupID)
+            softFrameLabel: burstAnalysis.flatMap {
+                burstWorkflow.softFrameLabel(for: file.id, groupID: $0.groupID)
             },
         )
     }

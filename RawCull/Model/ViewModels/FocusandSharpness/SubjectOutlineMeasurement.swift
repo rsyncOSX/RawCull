@@ -6,7 +6,7 @@
 import CoreGraphics
 import Foundation
 
-/// One photo's outline score, with where it was measured.
+/// One photo's outline score, with where it was measured, and the sharpness of the head.
 nonisolated struct SubjectOutlineMeasurement: Codable, Equatable, Sendable {
     enum Region: String, Codable, Sendable {
         case outline
@@ -21,10 +21,27 @@ nonisolated struct SubjectOutlineMeasurement: Codable, Equatable, Sendable {
     /// The outline's bounding box in the upright photo, 0…1 from the top left. Nil when no
     /// outline was found. An outline too small to measure keeps its box.
     let outlineBox: CGRect?
+    /// `SubjectHeadDetail`'s score. Nil without a clear head.
+    var headScore: Float?
+    /// The model looked and found neither an animal nor a head.
+    var subjectIsMissing = false
 
     /// Measures inside `outline`, or where the standard fallback measures. Nil when neither works.
+    /// `modelAnswered` is false when the model failed, so nothing is known about the subject.
     @concurrent
-    static func measure(_ image: CGImage, outline: CGImage?, focusPoint: CGPoint?) async -> SubjectOutlineMeasurement? {
+    static func measure(
+        _ image: CGImage, outline: CGImage?, head: CGImage?, focusPoint: CGPoint?, modelAnswered: Bool,
+    ) async -> SubjectOutlineMeasurement? {
+        guard var measurement = await measure(image, outline: outline, focusPoint: focusPoint) else { return nil }
+        if let head {
+            measurement.headScore = await SubjectHeadDetail.score(image, inside: head)
+        }
+        measurement.subjectIsMissing = modelAnswered && outline == nil && head == nil
+        return measurement
+    }
+
+    @concurrent
+    private static func measure(_ image: CGImage, outline: CGImage?, focusPoint: CGPoint?) async -> SubjectOutlineMeasurement? {
         let box = outline.flatMap(boundingBox)
         if let outline, let score = await SubjectOutlineDetail.score(image, inside: outline) {
             return SubjectOutlineMeasurement(score: score, region: .outline, outlineBox: box)

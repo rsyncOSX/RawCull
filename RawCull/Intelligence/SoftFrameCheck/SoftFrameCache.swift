@@ -22,8 +22,11 @@ nonisolated struct SoftFrameCache: Sendable {
         let methodVersion: Int
         let model: String
 
+        /// Changes with either measurement. Records from before the head was measured have 1.
+        static let currentMethodVersion = SubjectOutlineDetail.version * 100 + SubjectHeadDetail.version
+
         /// Nil when the file can't be found.
-        init?(url: URL, model: String, methodVersion: Int = SubjectOutlineDetail.version) {
+        init?(url: URL, model: String, methodVersion: Int = currentMethodVersion) {
             guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
                   let size = attributes[.size] as? NSNumber,
                   let modified = attributes[.modificationDate] as? Date

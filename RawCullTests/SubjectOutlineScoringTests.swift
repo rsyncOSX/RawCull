@@ -53,11 +53,24 @@ struct SubjectOutlineScoringTests {
 
     @Test(.tags(.smoke))
     @MainActor
-    func `possibly soft is below half of the burst's sharpest`() {
-        #expect(OutlineSharpnessLabel(burstRelative: 1) == .sharp)
-        #expect(OutlineSharpnessLabel(burstRelative: 0.75) == .sharp)
-        #expect(OutlineSharpnessLabel(burstRelative: 0.5) == .good)
-        #expect(OutlineSharpnessLabel(burstRelative: 0.499) == .possiblySoft)
+    func `without a head, possibly soft is below half of the burst's sharpest`() {
+        func label(_ share: Float) -> OutlineSharpnessLabel {
+            OutlineSharpnessLabel(burstRelative: share, headScore: nil, subjectIsMissing: false)
+        }
+        #expect(label(1) == .sharp)
+        #expect(label(0.75) == .sharp)
+        #expect(label(0.5) == .good)
+        #expect(label(0.499) == .possiblySoft)
+    }
+
+    @Test(.tags(.smoke))
+    @MainActor
+    func `a clear head decides before the burst does`() {
+        let limit = SubjectHeadDetail.possiblySoftLimit
+        #expect(OutlineSharpnessLabel(burstRelative: 1, headScore: limit - 0.001, subjectIsMissing: false) == .possiblySoft)
+        #expect(OutlineSharpnessLabel(burstRelative: 0.3, headScore: limit, subjectIsMissing: false) == .good)
+        #expect(OutlineSharpnessLabel(burstRelative: 0.9, headScore: limit, subjectIsMissing: false) == .sharp)
+        #expect(OutlineSharpnessLabel(burstRelative: 1, headScore: nil, subjectIsMissing: true) == .noSubject)
     }
 }
 

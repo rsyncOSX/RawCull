@@ -31,6 +31,9 @@ struct LoupeMetadataOverlay: View {
                         outlineBurstRelative: similarityFeature.burstGroupLookup[file.id].flatMap {
                             burstWorkflow.outlineBurstRelative(for: file.id, groupID: $0)
                         },
+                        softFrameLabel: similarityFeature.burstGroupLookup[file.id].flatMap {
+                            burstWorkflow.softFrameLabel(for: file.id, groupID: $0)
+                        },
                     ),
                     onHide: {
                         withAnimation(.snappy) {

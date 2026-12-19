@@ -32,6 +32,36 @@ struct SoftFrameCheckTests {
         #expect(frames[burst[1].id]?.label == .possiblySoft)
     }
 
+    @Test func `a burst that is soft throughout is marked by its heads`() async throws {
+        let burst = try makeBurst(["soft", "soft"])
+        let withoutHeads = makeCheck()
+        await run(withoutHeads, [burst])
+        #expect(withoutHeads.frames(in: burst).values.allSatisfy { $0.label == .sharp }, "Compared with each other only")
+
+        let heads = makeAccess(model: "sam3-heads", head: { _ in makeOutline() })
+        let check = makeCheck(heads)
+        await run(check, [burst])
+        #expect(check.frames(in: burst).values.allSatisfy { $0.label == .possiblySoft })
+        #expect(check.possiblySoftCounts == (2, 1))
+        let evidence = try #require(BurstSoftFrames(burst: burst, check: check).evidence(for: burst[0].id))
+        #expect(evidence.text.contains("in the head"))
+
+        let restored = makeCheck(heads)
+        await restored.restore(burst)
+        #expect(restored.frames(in: burst) == check.frames(in: burst), "The head score is saved")
+    }
+
+    @Test func `a photo without an animal says so`() async throws {
+        let burst = try makeBurst(["sharp", "sharp"])
+        let check = makeCheck(makeAccess { $0 == burst[0].url ? nil : makeOutline() })
+        await run(check, [burst])
+        let softFrames = BurstSoftFrames(burst: burst, check: check)
+        #expect(burst.map { softFrames.hasNoSubject($0.id) } == [true, false])
+        #expect(softFrames.possiblySoftCount == 0)
+        #expect(softFrames.evidence(for: burst[0].id)?.text.contains("No subject") == true)
+        #expect(check.label(for: burst[0].id, burstRelative: 1) == .noSubject)
+    }
+
     @Test func `checking leaves the catalog scores alone`() async throws {
         let burst = try makeBurst(["sharp", "soft"])
         let model = SharpnessScoringModel()
@@ -152,11 +182,12 @@ struct SoftFrameCheckTests {
         let files = (0 ..< 60).map { makeFile(folder.appendingPathComponent("frame\($0).arw")) }
         let frames = files.enumerated().map { (photoID: "p\($0.offset)", file: $0.element) }
         // Frame 0 is the sharpest; frames 10 and up are possibly soft, the last one softest.
-        var relative: [UUID: Float] = [:]
+        var checked: [UUID: SoftFrameCheck.Frame] = [:]
         for (index, file) in files.enumerated() {
-            relative[file.id] = index == 0 ? 1 : index < 10 ? 0.8 : 0.45 - Float(index) / 1000
+            let share: Float = index == 0 ? 1 : index < 10 ? 0.8 : 0.45 - Float(index) / 1000
+            checked[file.id] = .init(burstRelative: share, region: .outline)
         }
-        let report = MCPAnalysisController.report(frames: frames, burstRelative: relative)
+        let report = MCPAnalysisController.report(frames: frames, checked: checked)
         let summary = report.summary
         #expect(summary.status == .checked)
         #expect(summary.checkedFrames == 60)
@@ -266,6 +297,7 @@ struct SoftFrameCheckTests {
         await run(check, [burst])
         #expect(check.phase == .finished)
         #expect(check.frames(in: burst)[burst[0].id]?.region == .focusPoint)
+        #expect(check.frames(in: burst)[burst[0].id]?.label != .noSubject, "A failed model says nothing about the subject")
         let restored = makeCheck()
         await restored.restore(burst)
         #expect(restored.isChecked(burst), "The model works, so the fallback is saved")
@@ -316,9 +348,11 @@ struct SoftFrameCheckTests {
         // Core Graphics draws from the bottom left: 50…300 up is 150…400 down, of 450.
         #expect(abs(box.minX - 200.0 / 600) < 0.005 && abs(box.width - 200.0 / 600) < 0.005)
         #expect(abs(box.minY - 150.0 / 450) < 0.005 && abs(box.height - 250.0 / 450) < 0.005)
-        let none = await SubjectOutlineMeasurement.measure(image, outline: nil, focusPoint: nil)
+        let none = await SubjectOutlineMeasurement.measure(image, outline: nil, head: nil, focusPoint: nil, modelAnswered: true)
         #expect(none?.region == .wholeFrame && none?.outlineBox == nil)
-        let placeholder = await SubjectOutlineMeasurement.measure(image, outline: nil, focusPoint: CGPoint(x: 0.5, y: 0.5))
+        let placeholder = await SubjectOutlineMeasurement.measure(
+            image, outline: nil, head: nil, focusPoint: CGPoint(x: 0.5, y: 0.5), modelAnswered: true,
+        )
         #expect(placeholder?.region == .wholeFrame)
     }
 
@@ -623,8 +657,9 @@ struct SoftFrameCheckTests {
 
     private func makeAccess(
         model: String = "sam3-a", outline: @escaping @Sendable (URL) async throws -> CGImage? = { _ in makeOutline() },
+        head: @escaping @Sendable (URL) -> CGImage? = { _ in nil },
     ) -> SubjectOutlineAccess {
-        let finder = FakeFinder(result: outline)
+        let finder = FakeFinder(result: outline, headResult: head)
         return SubjectOutlineAccess(isUnavailable: { false }, finder: { finder }, modelIdentity: { model }, loadImage: { url in
             let name = url.lastPathComponent
             return name.hasPrefix("unreadable") ? nil : makeImage(stripe: name.hasPrefix("soft") ? 24 : 2)
@@ -666,9 +701,14 @@ struct SoftFrameCheckTests {
 
 private struct FakeFinder: SubjectOutlineFinding {
     let result: @Sendable (URL) async throws -> CGImage?
+    let headResult: @Sendable (URL) -> CGImage?
 
     func outline(in _: CGImage, fileID _: UUID, url: URL) async throws -> CGImage? {
         try await result(url)
+    }
+
+    func head(in _: CGImage, fileID _: UUID, url: URL) async throws -> CGImage? {
+        headResult(url)
     }
 }
 

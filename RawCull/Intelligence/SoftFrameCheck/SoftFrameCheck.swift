@@ -2,8 +2,8 @@
 //  SoftFrameCheck.swift
 //  RawCull
 //
-//  Measures the frames of chosen bursts inside the subject's outline and points out the
-//  possibly soft ones. The results live beside the catalog's sharpness scores and burst cache,
+//  Measures the frames of chosen bursts inside the subject's outline, and its head, and points out
+//  the possibly soft ones. The results live beside the catalog's sharpness scores and burst cache,
 //  and rank the checked bursts. No photo is rated, hidden or moved.
 //
 
@@ -29,9 +29,12 @@ final class SoftFrameCheck {
         /// Share of the burst's sharpest checked frame, 0…1.
         let burstRelative: Float
         let region: SubjectOutlineMeasurement.Region
+        /// Sharpness of the head on a fixed scale. Nil without a clear head.
+        var headScore: Float?
+        var subjectIsMissing = false
 
         var label: OutlineSharpnessLabel {
-            OutlineSharpnessLabel(burstRelative: burstRelative)
+            OutlineSharpnessLabel(burstRelative: burstRelative, headScore: headScore, subjectIsMissing: subjectIsMissing)
         }
     }
 
@@ -67,8 +70,8 @@ final class SoftFrameCheck {
     /// The bursts of the current or last run.
     private var runBursts: [[FileItem]] = []
     private var runPhotoIDs: Set<FileItem.ID> = []
-    /// Measured while checking; the first value is typical for an M4.
-    private(set) var secondsPerPhoto = 2.5
+    /// Measured while checking; the first value is typical for an M3 Pro.
+    private(set) var secondsPerPhoto = 4.0
     private var results: [FileItem.ID: Result] = [:] {
         didSet { resultsDidChange?() }
     }
@@ -198,8 +201,20 @@ final class SoftFrameCheck {
         }
         guard measured.count > 1, let best = measured.map(\.measurement.score).max(), best > 0 else { return [:] }
         return Dictionary(measured.map { id, measurement in
-            (id, Frame(burstRelative: measurement.score / best, region: measurement.region))
+            (id, Frame(
+                burstRelative: measurement.score / best, region: measurement.region,
+                headScore: measurement.headScore, subjectIsMissing: measurement.subjectIsMissing,
+            ))
         }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// The label of one checked frame, given its share of the burst's sharpest.
+    func label(for id: FileItem.ID, burstRelative: Float) -> OutlineSharpnessLabel {
+        let measurement = results[id]?.measurement
+        return OutlineSharpnessLabel(
+            burstRelative: burstRelative, headScore: measurement?.headScore,
+            subjectIsMissing: measurement?.subjectIsMissing ?? false,
+        )
     }
 
     /// Shows saved results for `files` and drops results whose photo or model has changed.

@@ -507,6 +507,7 @@ struct BurstCullingWorkspaceView: View {
                 aiScore: frame?.aiScore,
                 isAITop: frame != nil && frame?.id == topID,
                 isPossiblySoft: softFrames.isPossiblySoft(file.id),
+                hasNoSubject: softFrames.hasNoSubject(file.id),
             ))
         })
     }

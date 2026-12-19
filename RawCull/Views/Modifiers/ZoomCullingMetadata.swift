@@ -10,8 +10,8 @@ struct ZoomCullingMetadata: Equatable {
         /// outside a burst, where there is nothing to compare against.
         let burstRelative: Float?
         let breakdown: SharpnessBreakdown?
-        /// Measured inside the subject's outline instead of around the focus point.
-        var usesOutline = false
+        /// The soft-frame check's label, when `score` is its result.
+        var softFrameLabel: OutlineSharpnessLabel?
     }
 
     struct BurstDecision: Equatable {
@@ -45,6 +45,7 @@ struct ZoomCullingMetadata: Equatable {
         semanticSearchFeature: RawCullSemanticSearchFeature,
         burstAnalysis: BurstAnalysisResult? = nil,
         outlineBurstRelative: Float? = nil,
+        softFrameLabel: OutlineSharpnessLabel? = nil,
     ) -> Self {
         let sharpnessScore = sharpnessModel.scores[file.id]
         let breakdown = sharpnessModel.breakdowns[file.id]
@@ -60,7 +61,7 @@ struct ZoomCullingMetadata: Equatable {
                     burstGroupLookup: similarityFeature.burstGroupLookup,
                 ),
                 breakdown: breakdown,
-                usesOutline: outlineBurstRelative != nil,
+                softFrameLabel: outlineBurstRelative == nil ? nil : softFrameLabel,
             ),
             normalizedAFPoint: file.afFocusNormalized,
             burstDecision: candidateIndex.map {
@@ -135,7 +136,7 @@ extension ZoomCullingMetadata {
         return MetadataRow(
             id: "sharpness",
             label: "Sharpness",
-            value: "\(sharpnessTitle(burstRelative: relative, usesOutline: sharpness.usesOutline)) · \(percent(relative)) of burst’s sharpest",
+            value: "\(sharpness.softFrameLabel?.title ?? sharpnessTitle(burstRelative: relative)) · \(percent(relative)) of burst’s sharpest",
         )
     }
 
@@ -240,15 +241,8 @@ extension ZoomCullingMetadata {
         }
     }
 
-    private func sharpnessTitle(burstRelative: Float, usesOutline: Bool) -> String {
-        if usesOutline {
-            return switch OutlineSharpnessLabel(burstRelative: burstRelative) {
-            case .sharp: "Sharp"
-            case .good: "Good"
-            case .possiblySoft: "Possibly soft"
-            }
-        }
-        return switch SharpnessLabel(score: burstRelative, maxScore: 1) {
+    private func sharpnessTitle(burstRelative: Float) -> String {
+        switch SharpnessLabel(score: burstRelative, maxScore: 1) {
         case .sharp: "Sharp"
         case .good: "Good"
         case .check: "Check"

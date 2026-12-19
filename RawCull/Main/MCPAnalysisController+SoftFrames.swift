@@ -14,7 +14,7 @@ import RawCullCore
 
 extension MCPAnalysisController {
     /// Seconds added to the assessment's time limit for each frame that still has to be measured.
-    static let softFrameSecondsPerPhoto = 3.0
+    static let softFrameSecondsPerPhoto = 5.0
     /// Seconds added once for loading SAM 3.
     static let softFrameModelLoadSeconds = 30.0
 
@@ -60,7 +60,7 @@ extension MCPAnalysisController {
             guard !measured.isEmpty else {
                 return SoftFrameReport(summary: .skipped(String(localized: "Fewer than two frames could be measured.")))
             }
-            return Self.report(frames: frames, burstRelative: measured.mapValues(\.burstRelative))
+            return Self.report(frames: frames, checked: measured)
 
         case let .failed(message):
             Logger.process.notice("MCP assessment: soft-frame check skipped: \(message, privacy: .public)")
@@ -93,13 +93,15 @@ extension MCPAnalysisController {
     }
 
     static func report(
-        frames: [(photoID: String, file: FileItem)], burstRelative: [UUID: Float],
+        frames: [(photoID: String, file: FileItem)], checked: [UUID: SoftFrameCheck.Frame],
     ) -> SoftFrameReport {
         let measured = frames.compactMap { frame in
-            burstRelative[frame.file.id].map { (photoID: frame.photoID, value: Self.rounded($0)) }
+            checked[frame.file.id].map {
+                (photoID: frame.photoID, value: Self.rounded($0.burstRelative), label: $0.label)
+            }
         }
         let soft = measured
-            .filter { OutlineSharpnessLabel(burstRelative: $0.value) == .possiblySoft }
+            .filter { $0.label == .possiblySoft }
             .sorted { $0.value < $1.value }
         let summary = MCPPhotoAssessmentResult.SoftFrameCheck(
             status: .checked,

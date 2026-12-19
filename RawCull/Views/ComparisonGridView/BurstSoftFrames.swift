@@ -22,8 +22,12 @@ struct BurstSoftFrames: Equatable {
         frames[id]?.label == .possiblySoft
     }
 
-    /// The numbers behind *Sharpest* and the Sharpness order. A checked burst uses the check,
-    /// otherwise one frame could be both the sharpest and possibly soft.
+    func hasNoSubject(_ id: FileItem.ID) -> Bool {
+        frames[id]?.label == .noSubject
+    }
+
+    /// The numbers behind *Sharpest* and the Sharpness order. A checked burst uses the check.
+    /// In a burst that is soft throughout, the sharpest frame is also possibly soft.
     func sharpnessScores(standard: [FileItem.ID: Float]) -> [FileItem.ID: Float] {
         frames.isEmpty ? standard : frames.mapValues(\.burstRelative)
     }
@@ -47,13 +51,12 @@ struct BurstSoftFrameEvidence: Equatable {
 
     init(frame: SoftFrameCheck.Frame) {
         isPossiblySoft = frame.label == .possiblySoft
-        let label = switch frame.label {
-        case .sharp: String(localized: "Sharp")
-        case .good: String(localized: "Good")
-        case .possiblySoft: String(localized: "Possibly soft")
-        }
         let share = frame.burstRelative.formatted(.percent.precision(.fractionLength(0)))
-        var parts = [label, String(localized: "\(share) of the burst’s sharpest")]
+        var parts = [frame.label.title]
+        if frame.label == .possiblySoft, frame.headScore != nil {
+            parts.append(String(localized: "little fine detail in the head"))
+        }
+        parts.append(String(localized: "\(share) of the burst’s sharpest"))
         switch frame.region {
         case .outline:
             parts.append(String(localized: "measured on the subject"))

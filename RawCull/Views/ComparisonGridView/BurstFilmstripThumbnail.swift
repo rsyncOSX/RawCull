@@ -45,14 +45,12 @@ struct BurstFilmstripThumbnail: View {
                 .overlay(alignment: .bottomLeading) {
                     if marks.isPossiblySoft {
                         // The AI chip shares this edge and leaves room for the short form only.
-                        Text(marks.aiScore == nil ? "Possibly soft" : "Soft?")
-                            .font(.caption2.weight(.semibold))
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 3)
-                            .background(.regularMaterial, in: .rect(cornerRadius: 4))
-                            .padding(5)
-                            .help("Possibly soft: less than half the fine detail of the burst’s sharpest frame. Worth a look before you decide.")
+                        softFrameMark(marks.aiScore == nil ? "Possibly soft" : "Soft?")
+                            .help("Possibly soft: little fine detail in the head, or less than half of the burst’s sharpest frame when no head was found. Worth a look before you decide.")
                             .accessibilityLabel("Possibly soft")
+                    } else if marks.hasNoSubject {
+                        softFrameMark("No subject")
+                            .help("No bird or animal was found in this frame.")
                     }
                 }
                 .overlay(alignment: .bottomTrailing) {
@@ -80,6 +78,15 @@ struct BurstFilmstripThumbnail: View {
                     lineWidth: isSelected ? 3 : (isIncludedInCloseUps ? 2 : 1),
                 )
         }
+    }
+
+    private func softFrameMark(_ title: LocalizedStringKey) -> some View {
+        Text(title)
+            .font(.caption2.weight(.semibold))
+            .padding(.horizontal, 5)
+            .padding(.vertical, 3)
+            .background(.regularMaterial, in: .rect(cornerRadius: 4))
+            .padding(5)
     }
 
     private func aiChip(score: Double) -> some View {

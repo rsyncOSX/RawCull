@@ -108,6 +108,13 @@ final class BurstWorkflowController {
         burstReviewSession.outlineScores[groupID]?[fileID]
     }
 
+    /// The soft-frame check's label for a frame. Nil when the burst isn't checked.
+    func softFrameLabel(for fileID: UUID, groupID: Int) -> OutlineSharpnessLabel? {
+        outlineBurstRelative(for: fileID, groupID: groupID).flatMap {
+            softFrameCheck?.label(for: fileID, burstRelative: $0)
+        }
+    }
+
     var burstAnalysisProgress: BurstAnalysisProgress {
         burstAnalysisCoordinator.progress
     }
