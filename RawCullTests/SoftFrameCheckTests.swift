@@ -434,6 +434,34 @@ struct SoftFrameCheckTests {
         #expect(!workflow.isRankedByOutline(groupID: 1))
     }
 
+    /// MCP jobs publish the returned rankings, so they must match what the app shows.
+    @Test func `an analysis returns the ranking from saved check results`() async throws {
+        let first = try makeBurst(["soft", "sharp", "soft"]), second = try makeBurst(["soft", "sharp"])
+        await run(makeCheck(), [first])
+
+        let repository = CoordinatorCacheRepository()
+        let viewModel = makeAnalysedCatalog([first, second], repository: repository)
+        let workflow = viewModel.burstWorkflow
+        // Like a relaunch: the check has results on disk only.
+        let check = makeCheck()
+        workflow.bind(softFrameCheck: check)
+        let files = first + second
+        var snapshot = makeCoordinatorSnapshot(
+            request: workflow.makeBurstAnalysisPipelineRequest(catalog: folder, files: files, generation: 1),
+            groups: viewModel.similarityModel.burstGrouping.burstGroups,
+        )
+        snapshot.sharpnessScores = viewModel.sharpnessModel.scores
+        snapshot.results = Array(workflow.burstAnalysisResults.values)
+        repository.snapshot = snapshot
+
+        let result = try #require(await workflow.startBurstAnalysis(catalog: folder, files: files))
+        #expect(result.cacheOutcome == .hit)
+        #expect(result.rankings.map(\.groupID) == [1, 2])
+        #expect(result.rankings.first?.recommendedFileID == first[1].id, "Not the soft frame the standard score prefers")
+        #expect(result.rankings.last?.recommendedFileID == second[0].id, "The unchecked burst keeps its ranking")
+        #expect(result.rankings == workflow.burstAnalysisResults.values.sorted { $0.groupID < $1.groupID })
+    }
+
     @Test func `a winner the user picked stays after the check`() async throws {
         let burst = try makeBurst(["soft", "sharp", "soft"])
         let viewModel = makeAnalysedCatalog([burst], repository: CoordinatorCacheRepository())

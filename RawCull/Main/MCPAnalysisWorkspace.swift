@@ -62,8 +62,6 @@ protocol MCPAnalysisWorkspace: AnyObject {
     // MARK: Results and progress
 
     var currentSharpnessScores: [UUID: Float] { get }
-    /// Whether `currentSharpnessScores` were measured inside the subject's outline, which
-    /// answers the soft-frame check too.
     var currentSimilarityEmbeddings: [UUID: SimilarityArtifact] { get }
     var sharpnessScoringProgress: Int { get }
     var similarityIndexingProgress: Int { get }

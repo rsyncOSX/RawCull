@@ -73,7 +73,8 @@ extension BurstWorkflowController {
             ),
         )
         await finishBurstAnalysis(generation: generation, applied: result != nil)
-        return result
+        guard let result, isCurrentBurstAnalysis(generation: generation, catalog: catalog) else { return result }
+        return rankedBySoftFrames(result)
     }
 
     private func isCurrentBurstAnalysis(generation: Int, catalog: URL) -> Bool {
@@ -380,6 +381,24 @@ extension BurstWorkflowController {
             boundaryEvidence: similarityModel.burstGrouping.burstBoundaryEvidence,
         ), scores: changed)
         applyManualWinnerOverrides(files: files)
+    }
+
+    /// The run's result with the soft-frame check's ranking for the bursts it ranks, so MCP
+    /// clients get the same suggested frames as the app.
+    private func rankedBySoftFrames(_ result: BurstAnalysisPipelineResult) -> BurstAnalysisPipelineResult {
+        BurstAnalysisPipelineResult(
+            groups: result.groups,
+            rankings: result.rankings.map { ranking in
+                guard isRankedByOutline(groupID: ranking.groupID),
+                      let current = burstAnalysisResults[ranking.groupID],
+                      // A regroup after the run can give the number to another burst.
+                      Set(current.fileIDs) == Set(ranking.fileIDs) else { return ranking }
+                return current
+            },
+            restoredReviewStates: result.restoredReviewStates,
+            cacheOutcome: result.cacheOutcome,
+            diagnostics: result.diagnostics,
+        )
     }
 
     // MARK: - User actions
