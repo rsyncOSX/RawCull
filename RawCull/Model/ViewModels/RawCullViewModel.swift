@@ -49,6 +49,13 @@ struct ZoomOverlayLaunchContext: Equatable {
         initialZoomMode: .fit,
         showFocusPointsOnOpen: false,
     )
+
+    /// The Z shortcut: the extracted JPG at 100%, centered on the AF point.
+    static let actualPixelsInspection = ZoomOverlayLaunchContext(
+        initialSource: .embeddedJPG,
+        initialZoomMode: .actualPixels,
+        showFocusPointsOnOpen: true,
+    )
 }
 
 enum ActiveSheet: String, Identifiable {

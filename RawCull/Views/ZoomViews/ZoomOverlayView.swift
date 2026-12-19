@@ -25,6 +25,7 @@ struct ZoomOverlayView: View {
     @State private var keyboardScope = ReviewKeyboardScope()
     @State private var session = ZoomSessionModel()
     @State private var rawClippingOverlay: CGImage?
+    @State private var actualPixelsRequest = 0
 
     private struct ClippingTaskID: Equatable {
         let imageID: ObjectIdentifier?
@@ -89,7 +90,8 @@ struct ZoomOverlayView: View {
         ZoomKeyboardController(
             session: session, hasSubjectOutline: subjectOutlineMask != nil,
             navigate: navigateSelection(by:), dismiss: dismiss,
-            increaseZoom: increaseZoom, decreaseZoom: decreaseZoom, applyRating: applyRating,
+            increaseZoom: increaseZoom, decreaseZoom: decreaseZoom,
+            inspectActualPixels: inspectActualPixels, applyRating: applyRating,
         )
     }
 
@@ -114,7 +116,8 @@ struct ZoomOverlayView: View {
                 nativeImageSize: zoomOverlay.nativeSize,
                 focusMask: session.focusMask, subjectOutline: session.subjectOutline,
                 clippingOverlay: rawClippingOverlay, showsSubjectOutline: session.showSubjectOutline,
-                focusTarget: focusTarget, viewport: $session.viewport,
+                focusTarget: focusTarget, actualPixelsRequest: actualPixelsRequest,
+                viewport: $session.viewport,
                 imageReady: applyPendingInitialZoomIfNeeded,
                 resetToFit: resetToFit, zoomToTarget: zoomToTarget,
             )
@@ -216,7 +219,7 @@ struct ZoomOverlayView: View {
             dismiss()
             return .handled
         }
-        .onKeyPress(characters: CharacterSet(charactersIn: "+-jJrRfFsSaAxXpP012345tT")) { press in
+        .onKeyPress(characters: CharacterSet(charactersIn: "+-jJrRfFsSaAzZxXpP012345tT")) { press in
             keyboardController.handle(
                 ZoomOverlayKeyAction.resolve(
                     characters: press.characters,
@@ -417,6 +420,22 @@ struct ZoomOverlayView: View {
         session.viewport.lastScale = zoomLevel
         session.viewport.offset = .zero
         session.viewport.lastOffset = .zero
+    }
+
+    /// Same inspection as Z in Loupe and the grids: embedded JPG at actual pixels,
+    /// centered on the AF point. Photos navigated to afterwards open the same way.
+    private func inspectActualPixels() {
+        let context = ZoomOverlayLaunchContext.actualPixelsInspection
+        let changesSource = session.sourceSelection.selected != context.initialSource
+        zoomOverlay.launchContext = context
+        session.applyLaunchContext(context, hasFocusTarget: focusTarget != nil)
+        if changesSource {
+            // The source change reloads the preview. Drop the old image now, so the
+            // pending zoom is applied to the extracted JPG and not to this one.
+            zoomOverlay.clearImages()
+        } else {
+            actualPixelsRequest += 1
+        }
     }
 
     private func applyPendingInitialZoomIfNeeded(imageSize: CGSize, viewportSize: CGSize) {

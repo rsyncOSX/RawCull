@@ -10,6 +10,8 @@ struct ZoomImageCanvas: View {
     let clippingOverlay: CGImage?
     let showsSubjectOutline: Bool
     let focusTarget: CGPoint?
+    /// Changes when the image already on screen should go to actual pixels.
+    let actualPixelsRequest: Int
     @Binding var viewport: ComparisonViewportInteractionState
     let imageReady: (CGSize, CGSize) -> Void
     let resetToFit: () -> Void
@@ -69,6 +71,9 @@ struct ZoomImageCanvas: View {
                     .gesture(zoomPanGesture)
                     .onAppear { imageReady(nativeImageSize ?? imageSize, geometry.size) }
                     .onChange(of: imageIdentity) { _, _ in imageReady(nativeImageSize ?? imageSize, geometry.size) }
+                    .onChange(of: actualPixelsRequest) { _, _ in
+                        withAnimation(.spring()) { imageReady(nativeImageSize ?? imageSize, geometry.size) }
+                    }
                     .onTapGesture(count: 2) {
                         withAnimation(.spring()) { viewport.scale > 1 ? resetToFit() : zoomToTarget() }
                     }

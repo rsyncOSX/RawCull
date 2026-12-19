@@ -8,6 +8,7 @@ struct ZoomKeyboardController {
     let dismiss: () -> Void
     let increaseZoom: () -> Void
     let decreaseZoom: () -> Void
+    let inspectActualPixels: () -> Void
     let applyRating: (Int) -> KeyPress.Result
 
     func handle(_ action: ZoomOverlayKeyAction?) -> KeyPress.Result {
@@ -57,6 +58,10 @@ struct ZoomKeyboardController {
 
         case .toggleFocusPoints:
             session.viewport.showFocusPoints.toggle()
+            return .handled
+
+        case .inspectActualPixels:
+            inspectActualPixels()
             return .handled
 
         case let .rating(rating):

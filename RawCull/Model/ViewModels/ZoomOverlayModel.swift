@@ -53,6 +53,10 @@ final class ZoomOverlayModel {
         isVisible = false
         navigationContext = nil
         launchContext = .default
+        clearImages()
+    }
+
+    func clearImages() {
         cgImage = nil
         nativeSize = nil
         rawIsReduced = nil

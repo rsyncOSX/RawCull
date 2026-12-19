@@ -9,6 +9,7 @@ nonisolated enum ZoomOverlayKeyAction: Equatable {
     case toggleFocusMask
     case toggleSubjectOutline
     case toggleFocusPoints
+    case inspectActualPixels
     case rating(Int)
 
     nonisolated static func resolve(
@@ -36,6 +37,9 @@ nonisolated enum ZoomOverlayKeyAction: Equatable {
     }
 
     private nonisolated static func action(for characters: String?) -> ZoomOverlayKeyAction? {
+        if characters == "z" || characters == "Z" {
+            return .inspectActualPixels
+        }
         guard let sharedAction = ImageReviewKeyboardPolicy.action(for: characters) else {
             return nil
         }

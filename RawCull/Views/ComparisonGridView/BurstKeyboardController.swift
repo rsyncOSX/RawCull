@@ -42,6 +42,9 @@ struct BurstKeyboardController {
         case .toggleDevelopedRAW:
             session.sourceSelection.toggleExtractionSource(.developedRAW)
 
+        case .inspectActualPixels:
+            return .ignored
+
         case .toggleFocusMask:
             session.viewportState.showFocusMask.toggle()
             Logger(subsystem: "RawCull", category: "BurstFocusDebug").notice(

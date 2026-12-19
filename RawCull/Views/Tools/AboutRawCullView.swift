@@ -302,6 +302,7 @@ private struct ShortcutSection: Identifiable {
                 ShortcutRow(navigationAxis == .vertical ? ["↑", "↓"] : ["←", "→"], "Show the previous or next photo"),
                 ShortcutRow(["+", "-"], "Zoom in or out"),
                 ShortcutRow(["J", "R"], "Switch to embedded JPEG or developed RAW"),
+                ShortcutRow(["Z"], "Inspect the embedded JPEG at actual pixels with the AF point"),
                 ShortcutRow(["F", "A"], "Toggle the focus mask or AF point"),
                 ShortcutRow(["S"], "Toggle the subject outline"),
                 ShortcutRow(["X"], "Reject and advance"),
