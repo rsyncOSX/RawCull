@@ -17,6 +17,10 @@ struct BurstShortcutGuide: View {
                 shortcut("0", action: "pick")
                 separator
                 shortcut("X", action: "reject")
+                separator
+                shortcut("B", action: "keep top")
+                separator
+                shortcut("L", action: "later")
                 if showsSoftFrameKeys {
                     separator
                     shortcut("C", action: "check soft")
@@ -38,8 +42,8 @@ struct BurstShortcutGuide: View {
         .fixedSize(horizontal: true, vertical: false)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(showsSoftFrameKeys
-            ? "Keyboard shortcuts: R returns to the burst list, P or N changes frame, plus or minus zooms, 2 through 5 rates, 0 picks, X rejects, C checks for soft frames, and V goes to the next possibly soft frame"
-            : "Keyboard shortcuts: R returns to the burst list, P or N changes frame, plus or minus zooms, 2 through 5 rates, 0 picks, and X rejects")
+            ? "Keyboard shortcuts: R returns to the burst list, P or N changes frame, plus or minus zooms, 2 through 5 rates, 0 picks, X rejects, B keeps the top frame, L saves the burst for later, C checks for soft frames, and V goes to the next possibly soft frame"
+            : "Keyboard shortcuts: R returns to the burst list, P or N changes frame, plus or minus zooms, 2 through 5 rates, 0 picks, X rejects, B keeps the top frame, and L saves the burst for later")
     }
 
     private func shortcut(_ key: String, action: LocalizedStringKey) -> some View {

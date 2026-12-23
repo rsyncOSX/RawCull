@@ -69,14 +69,7 @@ extension RawCullViewModel {
             workflow.openNextOpenBurstGroup()
 
         case .saveBurstForLater:
-            guard let groupID = workflow.activeBurstComparisonGroupID else { return }
-            workflow.deferBurstGroup(groupID: groupID)
-            // Saving another burst asks for a decision again.
-            ratings.cullingModel.updateNextStepRecord(in: url) { $0.skippedDeferredCount = nil }
-            if !workflow.openNextOpenBurstGroup() {
-                // The last open burst was saved; going on would ask about it at once.
-                workflow.returnToActiveBurstGroupView()
-            }
+            workflow.saveActiveBurstForLater()
 
         case .openDeferredBurst:
             workflow.openFirstDeferredBurstGroup()

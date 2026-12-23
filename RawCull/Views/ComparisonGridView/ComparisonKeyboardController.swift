@@ -81,7 +81,10 @@ struct ComparisonKeyboardController {
         case .nextImage:
             navigate(.right)
 
-        case .checkSoftFrames, .nextPossiblySoft:
+        case .keepTopFrame:
+            return applyBurstKeepBest()
+
+        case .checkSoftFrames, .nextPossiblySoft, .saveForLater:
             return .ignored
         }
         return .handled

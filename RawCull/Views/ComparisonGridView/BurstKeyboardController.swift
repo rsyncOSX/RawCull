@@ -12,6 +12,8 @@ struct BurstKeyboardController {
     let applyRating: (Int) -> Void
     let checkSoftFrames: () -> Void
     let showNextPossiblySoft: () -> Void
+    let keepTopFrame: () -> Void
+    let saveForLater: () -> Void
 
     private func handleKeyAction(_ action: ZoomOverlayKeyAction?) -> KeyPress.Result {
         guard let action else { return .ignored }
@@ -80,6 +82,12 @@ struct BurstKeyboardController {
 
             case .nextPossiblySoft:
                 showNextPossiblySoft()
+
+            case .keepTopFrame:
+                keepTopFrame()
+
+            case .saveForLater:
+                saveForLater()
             }
             return .handled
         }

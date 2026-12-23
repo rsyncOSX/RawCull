@@ -466,6 +466,7 @@ struct RawCullMainView: View {
            !viewModel.burstWorkflow.showsDetailedBurstComparison {
             BurstCullingWorkspaceView(
                 groupID: groupID,
+                isBlockedByAI: toolbarIsDisabled,
                 onCompare: { viewModel.burstWorkflow.showsDetailedBurstComparison = true },
             )
             .navigationTitle((viewModel.catalog.selectedSource?.name ?? "Catalog") + " — Burst")

@@ -36,7 +36,7 @@ enum ThumbnailKeyboardRouting {
     ) -> Bool {
         guard showsBurstGroups,
               let characters,
-              ["\r", "\u{1b}", "b", "B", "2", "u", "U"].contains(characters)
+              ["\r", "\u{1b}", "b", "B", "k", "K", "u", "U"].contains(characters)
         else { return false }
         _ = perform?(characters)
         return true

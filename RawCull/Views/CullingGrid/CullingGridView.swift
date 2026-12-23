@@ -332,7 +332,7 @@ struct CullingGridView<Header: View>: View {
             burstWorkflow.keepBestInGroup(from: groupFiles)
             return .handled
 
-        case "2":
+        case "K", "k":
             guard canApplyOneClickCulling(to: groupFiles) else { return .ignored }
             burstWorkflow.keepTopTwoInGroup(from: groupFiles)
             return .handled

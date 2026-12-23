@@ -185,6 +185,29 @@ struct NextStepTests {
     }
 
     @Test
+    func `saving the open burst for later goes on and never undoes itself`() {
+        let files = (0 ..< 4).map { makeGridTestFile("save-later-\($0).ARW") }
+        let model = makeRawCullViewModel()
+        model.catalog.selectedSource = ARWSourceCatalog(name: "Later", url: catalog)
+        model.catalog.files = files
+        model.similarityModel.burstGrouping.burstGroups = [
+            BurstGroup(id: 0, fileIDs: [files[0].id, files[1].id]),
+            BurstGroup(id: 1, fileIDs: [files[2].id, files[3].id])
+        ]
+        let workflow = model.burstWorkflow
+        #expect(workflow.openBurstGroup(groupID: 0))
+
+        workflow.saveActiveBurstForLater()
+        #expect(workflow.burstGroupReviewState(groupID: 0) == .deferred)
+        #expect(workflow.activeBurstComparisonGroupID == 1)
+
+        #expect(workflow.openBurstGroup(groupID: 0))
+        workflow.saveActiveBurstForLater()
+        #expect(workflow.burstGroupReviewState(groupID: 0) == .deferred)
+        #expect(workflow.activeBurstComparisonGroupID == 0)
+    }
+
+    @Test
     func `rating one single image leaves the others to review`() {
         let files = [makeGridTestFile("next-single-a.ARW"), makeGridTestFile("next-single-b.ARW")]
         let model = makeRawCullViewModel()

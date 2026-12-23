@@ -18,6 +18,8 @@ struct BurstCullingWorkspaceView: View {
     @Environment(ReviewSubjectMasks.self) private var subjectMasks
     @Environment(SoftFrameCheck.self) private var softFrameCheck: SoftFrameCheck?
     let groupID: Int
+    /// The next-step bar is disabled for the same reason, and so is the L key.
+    let isBlockedByAI: Bool
     let onCompare: () -> Void
     @Environment(AIAssessmentNavigation.self) private var assessmentNavigation: AIAssessmentNavigation?
     @State private var keyboardScope = ReviewKeyboardScope()
@@ -64,6 +66,7 @@ struct BurstCullingWorkspaceView: View {
             selectedFile: selectedFile, hasImage: imageState?.cgImage != nil,
             navigate: navigate(by:), applyRating: applyRating,
             checkSoftFrames: checkSoftFrames, showNextPossiblySoft: showNextPossiblySoft,
+            keepTopFrame: keepTopFrame, saveForLater: saveForLater,
         )
     }
 
@@ -316,8 +319,12 @@ struct BurstCullingWorkspaceView: View {
             burstWorkflow.returnToActiveBurstGroupView()
             return .handled
         }
-        .onKeyPress(characters: CharacterSet(charactersIn: "+-jJfFsSaAxXpPnN012345tTcCvV")) { press in
+        .onKeyPress(characters: CharacterSet(charactersIn: "+-jJfFsSaAxXpPnN012345tTcCvVbBlL")) { press in
             guard !ReviewKeyboardScope.controlOwnsKeys(NSApp.keyWindow?.firstResponder) else { return .ignored }
+            // A held B or L must not go on to decide the following bursts.
+            if press.phase == .repeat, ["b", "l"].contains(press.characters.lowercased()) {
+                return .handled
+            }
             return keyboardController.handle(press.characters)
         }
         .task(id: subjectOutlineTaskID) {
@@ -423,6 +430,21 @@ struct BurstCullingWorkspaceView: View {
             closeUps = newCloseUps
             selectFirstFileIfNeeded()
         }
+    }
+
+    // MARK: - Burst decisions
+
+    /// The B key, with the same effect as in the burst list and the comparison view.
+    private func keepTopFrame() {
+        guard groupID != -1,
+              analysis?.canApplyOneClickCulling(hasSharpnessScores: !sharpnessModel.scores.isEmpty) == true
+        else { return }
+        burstWorkflow.keepBestInGroup(from: bestFrameFiles)
+    }
+
+    private func saveForLater() {
+        guard !isBlockedByAI else { return }
+        burstWorkflow.saveActiveBurstForLater()
     }
 
     // MARK: - Soft-frame check

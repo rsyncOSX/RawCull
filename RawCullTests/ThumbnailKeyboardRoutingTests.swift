@@ -5,7 +5,7 @@ import Testing
 @MainActor
 @Suite("Thumbnail keyboard routing")
 struct ThumbnailKeyboardRoutingTests {
-    @Test(arguments: ["2", "b", "B", "u", "U", "\r", "\u{1b}"])
+    @Test(arguments: ["k", "K", "b", "B", "u", "U", "\r", "\u{1b}"])
     func `burst commands have one owner`(_ key: String) {
         var commands: [String] = []
         let consumed = ThumbnailKeyboardRouting.handleBurstCommand(
@@ -17,18 +17,18 @@ struct ThumbnailKeyboardRoutingTests {
     }
 
     @Test
-    func `unavailable burst command cannot become rating two`() {
+    func `an unavailable burst command is still consumed`() {
         var calls = 0
         let consumed = ThumbnailKeyboardRouting.handleBurstCommand(
-            "2", showsBurstGroups: true,
+            "b", showsBurstGroups: true,
             perform: { _ in calls += 1; return .ignored },
         )
         #expect(consumed)
         #expect(calls == 1)
-        #expect(ThumbnailKeyboardRouting.handleBurstCommand("2", showsBurstGroups: true, perform: nil))
+        #expect(ThumbnailKeyboardRouting.handleBurstCommand("k", showsBurstGroups: true, perform: nil))
     }
 
-    @Test(arguments: ["2", "b", "u", "\r", "\u{1b}"])
+    @Test(arguments: ["k", "b", "u", "\r", "\u{1b}"])
     func `ordinary grid preserves existing shortcuts`(_ key: String) {
         var called = false
         #expect(!ThumbnailKeyboardRouting.handleBurstCommand(
@@ -38,7 +38,7 @@ struct ThumbnailKeyboardRoutingTests {
         #expect(!called)
     }
 
-    @Test(arguments: ["r", "R", "1", "3", "4", "5", "x", "p", "t", "z", ""])
+    @Test(arguments: ["r", "R", "1", "2", "3", "4", "5", "x", "p", "t", "z", ""])
     func `unrelated keys continue to existing handlers`(_ key: String) {
         var called = false
         #expect(!ThumbnailKeyboardRouting.handleBurstCommand(

@@ -652,6 +652,22 @@ extension BurstWorkflowController {
         setBurstReviewState(.deferred, groupID: groupID)
     }
 
+    /// **Save for Later**, from the next-step bar and the L key: defers the open
+    /// burst and goes on. Unlike the toggle, saving twice changes nothing.
+    func saveActiveBurstForLater() {
+        guard let groupID = activeBurstComparisonGroupID, groupID != -1,
+              let url = catalog.selectedSource?.url,
+              burstGroupReviewState(groupID: groupID) != .deferred
+        else { return }
+        deferBurstGroup(groupID: groupID)
+        // Saving another burst asks for a decision again.
+        ratings.cullingModel.updateNextStepRecord(in: url) { $0.skippedDeferredCount = nil }
+        if !openNextOpenBurstGroup() {
+            // The last open burst was saved; going on would ask about it at once.
+            returnToActiveBurstGroupView()
+        }
+    }
+
     @discardableResult
     func toggleBurstGroupDeferred(groupID: Int) -> Bool {
         let isActive = burstGroupReviewState(groupID: groupID) == .deferred
