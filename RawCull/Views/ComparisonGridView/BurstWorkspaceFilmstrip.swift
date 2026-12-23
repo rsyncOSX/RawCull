@@ -14,6 +14,7 @@ struct BurstWorkspaceFilmstrip: View {
     var mostFaceDetail: URL?
     var marks: [FileItem.ID: BurstFrameMarks] = [:]
     var faceSizesVary = false
+    var highlightedMark: BurstFrameMarkKind?
     var selectCloseUp: (URL, NSEvent.ModifierFlags) -> Void = { _, _ in }
 
     private var selectedIndex: Int {
@@ -34,6 +35,7 @@ struct BurstWorkspaceFilmstrip: View {
                                     isDeferred: analysis?.reviewState == .deferred,
                                     isIncludedInCloseUps: closeUpSelection.contains(file.url),
                                     marks: marks[file.id] ?? BurstFrameMarks(),
+                                    highlightedMark: highlightedMark,
                                 ) {
                                     selectCloseUp(file.url, NSEvent.modifierFlags)
                                     selection.selectedFileID = file.id

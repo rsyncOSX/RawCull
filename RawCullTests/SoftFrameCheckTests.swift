@@ -32,6 +32,14 @@ struct SoftFrameCheckTests {
         #expect(frames[burst[1].id]?.label == .possiblySoft)
     }
 
+    @Test func `the highlighted mark takes the thumbnail's one place`() {
+        let marks = BurstFrameMarks(isPossiblySoft: true, isFocusOffSubject: true)
+        #expect(marks.shownMark(highlighting: nil) == .possiblySoft)
+        #expect(marks.shownMark(highlighting: .offSubject) == .offSubject)
+        #expect(marks.shownMark(highlighting: .noSubject) == .possiblySoft)
+        #expect(BurstFrameMarks().shownMark(highlighting: .offSubject) == nil)
+    }
+
     @Test func `the burst list says which bursts are checked`() async throws {
         let burst = try makeBurst(["sharp", "soft"])
         let check = makeCheck()

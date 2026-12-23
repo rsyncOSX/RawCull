@@ -10,6 +10,8 @@ struct BurstFilmstripThumbnail: View {
     let isDeferred: Bool
     var isIncludedInCloseUps = false
     var marks = BurstFrameMarks()
+    /// The mark drawn in color, chosen in the burst review's Highlight menu.
+    var highlightedMark: BurstFrameMarkKind?
     let action: () -> Void
 
     var body: some View {
@@ -43,17 +45,23 @@ struct BurstFilmstripThumbnail: View {
                     }
                 }
                 .overlay(alignment: .bottomLeading) {
-                    if marks.isPossiblySoft {
+                    switch marks.shownMark(highlighting: highlightedMark) {
+                    case .possiblySoft:
                         // The AI chip shares this edge and leaves room for the short form only.
-                        softFrameMark(marks.aiScore == nil ? "Possibly soft" : "Soft?")
+                        softFrameMark(.possiblySoft, title: marks.aiScore == nil ? "Possibly soft" : "Soft?")
                             .help("Possibly soft: little fine detail in the head, or less than half of the burst’s sharpest frame when no head was found. Worth a look before you decide.")
                             .accessibilityLabel("Possibly soft")
-                    } else if marks.hasNoSubject {
-                        softFrameMark("No subject")
+
+                    case .noSubject:
+                        softFrameMark(.noSubject, title: "No subject")
                             .help("No bird or animal was found in this frame.")
-                    } else if marks.isFocusOffSubject {
-                        softFrameMark("Off subject")
+
+                    case .offSubject:
+                        softFrameMark(.offSubject, title: "Off subject")
                             .help("The camera’s focus point landed beside the subject.")
+
+                    case nil:
+                        EmptyView()
                     }
                 }
                 .overlay(alignment: .bottomTrailing) {
@@ -83,12 +91,20 @@ struct BurstFilmstripThumbnail: View {
         }
     }
 
-    private func softFrameMark(_ title: LocalizedStringKey) -> some View {
-        Text(title)
+    private func softFrameMark(_ mark: BurstFrameMarkKind, title: LocalizedStringKey) -> some View {
+        let isHighlighted = mark == highlightedMark
+        return Text(title)
             .font(.caption2.weight(.semibold))
+            .foregroundStyle(isHighlighted ? Color.black : Color.primary)
             .padding(.horizontal, 5)
             .padding(.vertical, 3)
-            .background(.regularMaterial, in: .rect(cornerRadius: 4))
+            .background {
+                if isHighlighted {
+                    RoundedRectangle(cornerRadius: 4).fill(Color.yellow)
+                } else {
+                    RoundedRectangle(cornerRadius: 4).fill(.regularMaterial)
+                }
+            }
             .padding(5)
     }
 

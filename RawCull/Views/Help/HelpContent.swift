@@ -240,7 +240,7 @@ private extension HelpPage {
                 HelpSection(title: String(localized: "Checks"), entries: [
                     HelpEntry(
                         title: String(localized: "Check for Soft Frames (C)"),
-                        text: String(localized: "Checks the bird or animal and its head in every frame of this burst. Frames can be marked Possibly soft or No subject. The burst is then ranked again, so the suggested frame can change. In a burst that is soft throughout, the suggested frame can be possibly soft too. Press V for the next possibly soft frame. It can miss soft frames and mark a sharp one, so look before you decide."),
+                        text: String(localized: "Checks the bird or animal and its head in every frame of this burst. Frames can be marked Possibly soft or No subject. The burst is then ranked again, so the suggested frame can change. In a burst that is soft throughout, the suggested frame can be possibly soft too. Press V for the next possibly soft frame. The Highlight menu colors one kind of mark on the thumbnails, also Off subject; Reset Highlight turns it off. It can miss soft frames and mark a sharp one, so look before you decide."),
                         models: [.sam3],
                         fallback: String(localized: "The button explains how to install SAM 3."),
                     ),

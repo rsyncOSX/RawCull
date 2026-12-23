@@ -1,6 +1,21 @@
 import Foundation
 import RawCullCore
 
+/// The marks the soft-frame check can put on a thumbnail, in the order they take its one place.
+nonisolated enum BurstFrameMarkKind: CaseIterable, Sendable {
+    case possiblySoft
+    case noSubject
+    case offSubject
+
+    var title: String {
+        switch self {
+        case .possiblySoft: String(localized: "Possibly soft")
+        case .noSubject: String(localized: "No subject")
+        case .offSubject: String(localized: "Off subject")
+        }
+    }
+}
+
 /// The measured and AI markers a burst frame shows. The burst workspace and the
 /// AI Assessment window fill it in the same way, so each one shows what the other
 /// one concluded.
@@ -17,6 +32,21 @@ nonisolated struct BurstFrameMarks: Equatable, Sendable {
     var hasNoSubject = false
     /// The focus point landed beside every animal in the frame.
     var isFocusOffSubject = false
+
+    func has(_ mark: BurstFrameMarkKind) -> Bool {
+        switch mark {
+        case .possiblySoft: isPossiblySoft
+        case .noSubject: hasNoSubject
+        case .offSubject: isFocusOffSubject
+        }
+    }
+
+    /// A thumbnail has room for one mark from the check. The highlighted one wins when
+    /// the frame has it, so every frame it counts shows it.
+    func shownMark(highlighting highlight: BurstFrameMarkKind?) -> BurstFrameMarkKind? {
+        if let highlight, has(highlight) { return highlight }
+        return BurstFrameMarkKind.allCases.first(where: has)
+    }
 
     /// The one entry with the highest value, or nil when fewer than two entries
     /// have values or the highest value is shared.

@@ -1,5 +1,40 @@
 import SwiftUI
 
+/// Picks which mark from the soft-frame check is drawn in color in the filmstrip.
+struct BurstMarkHighlightMenu: View {
+    /// The marks of the burst on screen, for the counts.
+    let marks: [BurstFrameMarks]
+    /// Shows symbols instead of titles in a narrow window.
+    let isCompact: Bool
+    @Binding var selection: BurstFrameMarkKind?
+
+    var body: some View {
+        Menu {
+            Picker("Highlight", selection: $selection) {
+                ForEach(BurstFrameMarkKind.allCases, id: \.self) { mark in
+                    Text(verbatim: "\(mark.title) (\(marks.count { $0.has(mark) }))")
+                        .tag(BurstFrameMarkKind?.some(mark))
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+            Divider()
+            Button("Reset Highlight") { selection = nil }
+                .disabled(selection == nil)
+        } label: {
+            if isCompact {
+                Label("Highlight", systemImage: "highlighter").labelStyle(.iconOnly)
+            } else {
+                Label(selection?.title ?? String(localized: "Highlight"), systemImage: "highlighter")
+            }
+        }
+        .controlSize(.small)
+        .fixedSize()
+        .help("Color one kind of mark on the thumbnails below.")
+        .accessibilityValue(selection?.title ?? "")
+    }
+}
+
 /// Checks the burst on screen for soft frames, then says how many there are.
 struct SoftFrameCheckButton: View {
     let state: SoftFrameButtonState

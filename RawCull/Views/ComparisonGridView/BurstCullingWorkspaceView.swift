@@ -46,6 +46,8 @@ struct BurstCullingWorkspaceView: View {
     }
 
     @State private var showsSoftFrameModelHelp = false
+    /// Stays on while moving between bursts.
+    @State private var highlightedMark: BurstFrameMarkKind?
     @State private var showCloseUps = false
     @AppStorage(BurstMapSettings.showsMapKey) private var showsBurstMap = true
     @State private var showsBurstOverview = false
@@ -159,6 +161,12 @@ struct BurstCullingWorkspaceView: View {
                     groupID: groupID, sortBySharpness: $sortBySharpness,
                 )
                 softFrameButton(softFrames)
+                if softFrames.isChecked {
+                    BurstMarkHighlightMenu(
+                        marks: Array(frameMarks.values), isCompact: isToolbarCompact, selection: $highlightedMark,
+                    )
+                    .padding(.trailing, 12)
+                }
                 if isToolbarCompact {
                     if showsPeopleRanking || showCloseUps {
                         toolbarOverflowMenu
@@ -279,6 +287,7 @@ struct BurstCullingWorkspaceView: View {
                     mostFaceDetail: mostFaceDetail,
                     marks: frameMarks,
                     faceSizesVary: faceSizesVary,
+                    highlightedMark: highlightedMark,
                     selectCloseUp: { url, modifiers in
                         closeUpSelection = BurstCloseUpSelection.select(
                             url, in: files.map(\.url), current: selectedFile?.url,
