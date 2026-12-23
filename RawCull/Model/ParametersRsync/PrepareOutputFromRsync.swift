@@ -6,6 +6,21 @@
 //
 
 struct PrepareOutputFromRsync {
+    /// The lines without the `--stats` summary that ends an rsync run. openrsync
+    /// and GNU rsync print summaries of different length, both starting with
+    /// "Number of files:". Output without a summary is returned unchanged.
+    func removingStatistics(_ lines: [String]) -> [String] {
+        guard let start = lines.lastIndex(where: { $0.hasPrefix("Number of files:") }) else {
+            return lines
+        }
+        var records = lines[..<start]
+        // GNU rsync puts an empty line before the summary.
+        while records.last?.isEmpty == true {
+            records.removeLast()
+        }
+        return Array(records)
+    }
+
     func prepareOutputFromRsync(_ stringoutputfromrsync: [String]?) -> [String] {
         let numberoflines = 20
         // Trim output, remove all catalogs - keep files only in output

@@ -39,6 +39,8 @@ struct RemoteDataNumbers: Identifiable, Hashable {
 
     /// Detailed output used in Views, allocated as part of process termination estimate
     var outputfromrsync: [RsyncOutputData]?
+    /// Error messages from a failed run
+    var diagnostics: [String] = []
     /// True if data to synchronize
     var datatosynchronize: Bool = false
     /// Ask if synchronizing so much data

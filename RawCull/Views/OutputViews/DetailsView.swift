@@ -26,7 +26,13 @@ struct DetailsView: View {
 
             Divider()
 
-            RsyncOutputRowView(remoteDataNumbers: remoteDataNumbers)
+            VStack(alignment: .leading) {
+                if !remoteDataNumbers.diagnostics.isEmpty {
+                    diagnosticsContent
+                }
+
+                RsyncOutputRowView(remoteDataNumbers: remoteDataNumbers)
+            }
         }
         .padding()
         .frame(width: 1000, height: 520)
@@ -41,6 +47,22 @@ struct DetailsView: View {
             Spacer()
 
             syncStatusBox
+        }
+    }
+
+    private var diagnosticsContent: some View {
+        GroupBox {
+            ScrollView {
+                Text(remoteDataNumbers.diagnostics.joined(separator: "\n"))
+                    .font(.caption.monospaced())
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxHeight: 120)
+            .fixedSize(horizontal: false, vertical: true)
+        } label: {
+            Label("Errors", systemImage: "exclamationmark.triangle.fill")
+                .foregroundStyle(.orange)
         }
     }
 
@@ -87,11 +109,7 @@ struct RsyncOutputRowView: View {
     let remoteDataNumbers: RemoteDataNumbers
 
     var body: some View {
-        if let originalRecords = remoteDataNumbers.outputfromrsync {
-            // Safely drop the last 11 elements if available
-            let countToDrop = min(11, originalRecords.count)
-            let records = Array(originalRecords.dropLast(countToDrop))
-
+        if let records = remoteDataNumbers.outputfromrsync {
             return AnyView(
                 Table(records) {
                     TableColumn("Output from rsync (\(records.count) rows)") { data in

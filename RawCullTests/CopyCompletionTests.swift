@@ -56,7 +56,8 @@ struct CopyCompletionTests {
 
         let viewModel = makeRawCullViewModel()
         viewModel.catalog.selectedSource = ARWSourceCatalog(name: "Source", url: scopedSource)
-        let names = missingFile ? ["Present.ARW", "Missing.ARW"] : ["Present.ARW"]
+        // The missing name sorts first: openrsync would copy nothing listed after it.
+        let names = missingFile ? ["Missing.ARW", "Present.ARW"] : ["Present.ARW"]
         viewModel.catalog.filteredFiles = names.map { name in
             FileItem(url: source.appendingPathComponent(name), name: name, size: 1,
                      dateModified: Date(), exifData: nil, afFocusNormalized: nil)
@@ -81,15 +82,29 @@ struct CopyCompletionTests {
                 return
             }
             #expect(!message.isEmpty)
-            #expect(completed.output?.joined(separator: "\n").contains(message) == true)
+            #expect(completed.diagnostics.contains { $0 == "Missing.ARW" })
         } else {
             #expect(completed.outcome == .success)
-            #expect(try Data(contentsOf: destination.appendingPathComponent("Present.ARW")) == bytes)
         }
+        #expect(try Data(contentsOf: destination.appendingPathComponent("Present.ARW")) == bytes)
+        // A short run keeps its file rows, without the statistics summary.
+        let rows = try #require(completed.viewOutput).map(\.record)
+        #expect(rows.contains { $0.hasSuffix("Present.ARW") })
+        #expect(!rows.contains { $0.hasPrefix("Number of files:") || $0.hasPrefix("total size is") })
         #expect(!completed.operation.dryRun)
         #expect(completed.operation.sourceURL.standardizedFileURL == source.standardizedFileURL)
         #expect(completed.operation.destinationURL.resolvingSymlinksInPath() == destination.resolvingSymlinksInPath())
         #expect(manager.includeListURL == nil)
+    }
+
+    @Test
+    func `missing files turn a run into a failure unless it was cancelled`() {
+        let check = CopySourceCheck(["Gone.ARW"], in: URL(fileURLWithPath: "/nowhere"), fileManager: .default)
+        #expect(check.present.isEmpty)
+        #expect(check.outcome(after: .cancelled) == .cancelled)
+        let header = "Missing from the source folder and not copied (1):\nGone.ARW"
+        #expect(check.outcome(after: .success) == .failed(message: header))
+        #expect(check.outcome(after: .failed(message: "Disk full")) == .failed(message: header + "\nDisk full"))
     }
 
     @Test(arguments: [false, true])

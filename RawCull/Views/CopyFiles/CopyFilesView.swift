@@ -305,6 +305,7 @@ struct CopyFilesView: View {
         if let viewOutput = result.viewOutput {
             remoteDataNumbers?.outputfromrsync = viewOutput
         }
+        remoteDataNumbers?.diagnostics = result.diagnostics
 
         executionManager = nil
         completedResult = result

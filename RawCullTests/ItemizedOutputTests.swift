@@ -52,6 +52,18 @@ struct ItemizedOutputTests {
     }
 
     @Test
+    func `Statistics summary is removed whatever its length`() {
+        let records = [">f+++++++ a.ARW", ">f+++++++ b.ARW"]
+        let openrsync = ["Number of files: 2", "total size is 4  speedup is 0.02"]
+        let gnu = ["", "Number of files: 3 (reg: 2, dir: 1)", "", "total size is 4  speedup is 0.02"]
+        let output = PrepareOutputFromRsync()
+
+        #expect(output.removingStatistics(records + openrsync) == records)
+        #expect(output.removingStatistics(records + gnu) == records)
+        #expect(output.removingStatistics(records) == records)
+    }
+
+    @Test
     func `Failed stats parsing keeps safe defaults`() {
         let result = RemoteDataNumbers(
             stringoutputfromrsync: ["not an rsync statistics summary"],

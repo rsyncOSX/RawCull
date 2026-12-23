@@ -7,13 +7,6 @@ import Foundation
 import OSLog
 import RsyncProcessStreaming
 
-struct CopyDataResult {
-    let output: [String]?
-    let viewOutput: [RsyncOutputData]?
-    let outcome: CopyOutcome
-    let operation: CopyOperation
-}
-
 enum CopyOutcome: Equatable {
     case success
     case failed(message: String)
@@ -39,6 +32,7 @@ enum CopyStartupFailure: Error, Equatable, LocalizedError {
     case rsyncArgumentsUnavailable
     case missingViewModel
     case noMatchingFiles
+    case sourceFilesMissing
     case applicationSupportDirectoryUnavailable
     case includeFileWriteFailed(String)
     case sourceAccessFailed
@@ -56,6 +50,9 @@ enum CopyStartupFailure: Error, Equatable, LocalizedError {
         case .noMatchingFiles:
             "No matching files to copy."
 
+        case .sourceFilesMissing:
+            "None of the selected files are in the source folder any more. Please reopen the catalog."
+
         case .applicationSupportDirectoryUnavailable:
             "Unable to create RawCull's copy-list folder."
 
@@ -72,11 +69,6 @@ enum CopyStartupFailure: Error, Equatable, LocalizedError {
             "Unable to start rsync: \(message)"
         }
     }
-}
-
-struct RsyncOutputData: Identifiable, Equatable, Hashable {
-    let id = UUID()
-    var record: String
 }
 
 @Observable @MainActor
@@ -107,6 +99,7 @@ final class ExecuteCopyFiles {
     /// Keeps this object, and with it folder access, until a cancelled rsync has ended.
     private var untilProcessEnds: ExecuteCopyFiles?
     private var operation: CopyOperation?
+    private var sourceCheck: CopySourceCheck?
 
     /// Callback
     var onCompletion: ((CopyDataResult) -> Void)?
@@ -159,10 +152,12 @@ final class ExecuteCopyFiles {
         // RAW names first, then the sidecars that exist for them; one rsync
         // run copies both.
         let copyList = filelist + (sidecarNames?(filelist, sourceAccess.url) ?? [])
+        let sourceCheck = CopySourceCheck(copyList, in: sourceAccess.url, fileManager: fileManager)
+        self.sourceCheck = sourceCheck
 
         let savePath: URL
         do {
-            savePath = try writeUniqueIncludeFile(copyList)
+            savePath = try writeUniqueIncludeFile(sourceCheck.namesToCopy())
         } catch let failure as CopyStartupFailure {
             cleanup()
             return .failure(failure)
@@ -279,18 +274,21 @@ final class ExecuteCopyFiles {
         )
     }
 
-    private func handleProcessTermination(stringoutputfromrsync: [String]?, hiddenID _: Int?, outcome: CopyOutcome) async {
+    private func handleProcessTermination(
+        stringoutputfromrsync: [String]?,
+        hiddenID _: Int?,
+        outcome rsyncOutcome: CopyOutcome,
+    ) async {
         guard !isClosing, let operation else {
             cleanup()
             return
         }
 
-        // Keep stderr/exit diagnostics available in the detailed output too.
-        var output = stringoutputfromrsync ?? []
-        if case let .failed(message) = outcome {
-            output.append(contentsOf: message.components(separatedBy: .newlines))
-        }
-        let viewOutput = await CreateOutputforView().createOutputForView(output)
+        let output = stringoutputfromrsync ?? []
+        let outcome = sourceCheck?.outcome(after: rsyncOutcome) ?? rsyncOutcome
+        let viewOutput = await CreateOutputforView().createOutputForView(
+            PrepareOutputFromRsync().removingStatistics(output),
+        )
         guard !isClosing else {
             cleanup()
             return
