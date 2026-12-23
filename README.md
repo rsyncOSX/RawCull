@@ -106,9 +106,9 @@ within a burst:
 - **Sharpest** marks the recommended frame when it leads its burst clearly. It names what
   was measured, not the best photograph. Smaller leads show **Suggested** or **Check
   frame**. The **Ranking** order also weighs focus point, subject and exposure. In a
-  **Clearly sharpest** burst, **B** gives the recommended frame three stars and **2**
-  also gives the second frame two. Neither changes the other frames, and **U** undoes
-  the last one.
+  **Clearly sharpest** burst, **B** gives the recommended frame three stars, and **K**
+  in the burst list also gives the second frame two. Neither changes the other frames,
+  and **U** in the burst list undoes the last one.
 
 Scoring uses a preview of 1024 px or more; **Scoring Parameters** also offers 1536 and
 2048 px. Build 482 and earlier used 512 px by default, where near-equal frames easily
@@ -137,6 +137,18 @@ Settings deletes the comments of every catalog.
 A burst with a featureless subject area (fog, plain sky) has no measurable focus and its
 frames score 0. The histogram in the info panel describes exposure only and plays no
 part in sharpness scoring.
+
+## Burst keys
+
+In an open burst, **2** to **5** rate the frame, **0** picks it and **X** rejects it.
+**B** keeps the top frame and **L** saves the burst for later; holding either key down
+does not repeat it on the following bursts. **2** rates two stars everywhere.
+
+## Copying files
+
+Files missing from the source folder are left out of the copy, so the remaining files are
+still copied. The missing names are listed, and the run counts as failed. The details view
+shows rsync's errors in their own section.
 
 ## Review marks
 
