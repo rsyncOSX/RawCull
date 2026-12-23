@@ -4,7 +4,9 @@
 //
 //
 
+import AppKit
 @testable import RawCull
+import RawCullCore
 import Testing
 
 struct ThumbnailLoaderConcurrencyTests {
@@ -19,6 +21,28 @@ struct ThumbnailLoaderConcurrencyTests {
         SettingsViewModel.shared.thumbnailSizePreview = 2048
         #expect(await loader.resolvedTargetSize(0) == 2048)
         #expect(await loader.resolvedTargetSize(300) == 300)
+    }
+
+    @Test
+    func `preview request is not answered from a warm grid cache`() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("rawcull-grid-\(UUID()).arw")
+        try Data("not a photograph".utf8).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let key = try #require(ThumbnailCacheKey.resolve(for: url, purpose: .grid, requestedPixelSize: 200))
+        let thumbnail = CachedThumbnail(image: NSImage(size: NSSize(width: 200, height: 200)))
+        SharedMemoryCache.shared.setGridObject(thumbnail, forKey: key, cost: thumbnail.cost)
+        let file = FileItem(
+            url: url,
+            name: url.lastPathComponent,
+            size: 1,
+            dateModified: Date(),
+            exifData: nil,
+            afFocusNormalized: nil,
+        )
+        let loader = ThumbnailLoader()
+
+        #expect(await loader.thumbnailLoader(file: file, targetSize: 200) === thumbnail.image)
+        #expect(await loader.thumbnailLoader(file: file, targetSize: 0) !== thumbnail.image)
     }
 
     @Test(.tags(.threadSafety), .timeLimit(.minutes(1)))

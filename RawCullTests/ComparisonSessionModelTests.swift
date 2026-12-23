@@ -98,6 +98,10 @@ private final class ControlledComparisonSessionImageService: ComparisonSessionIm
     var duringBulkLoad: (() async -> Void)?
     private var reloadCountWaiters: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
     var cancelCount = 0
+    /// When set, a focus run waits for `finishFocusRegeneration()`.
+    var holdsFocusRegeneration = false
+    private var focusContinuation: CheckedContinuation<Void, Never>?
+    private var focusStartWaiter: CheckedContinuation<Void, Never>?
 
     func loadImages(
         files: [FileItem],
@@ -127,7 +131,24 @@ private final class ControlledComparisonSessionImageService: ComparisonSessionIm
         files _: [FileItem],
         states: [FileItem.ID: ComparisonImageState],
     ) async -> [FileItem.ID: ComparisonImageState] {
-        states
+        if holdsFocusRegeneration {
+            await withCheckedContinuation { continuation in
+                focusContinuation = continuation
+                focusStartWaiter?.resume()
+                focusStartWaiter = nil
+            }
+        }
+        return states
+    }
+
+    func waitForFocusRegeneration() async {
+        guard focusContinuation == nil else { return }
+        await withCheckedContinuation { focusStartWaiter = $0 }
+    }
+
+    func finishFocusRegeneration() {
+        focusContinuation?.resume()
+        focusContinuation = nil
     }
 
     func cancel() {
@@ -308,6 +329,36 @@ struct ComparisonSessionModelTests {
         #expect(model.imageStates[other.id]?.isLoading == false)
         #expect(model.imageStates[reloaded.id]?.isFocusAnalysisComplete == true)
         #expect(model.usesThumbnailSource(for: reloaded.id))
+    }
+
+    @Test(arguments: [false, true])
+    func `a late focus result does not replace a newer group`(startsDuringLoad: Bool) async {
+        let old = makeComparisonSessionFile("old.ARW")
+        let new = makeComparisonSessionFile("new.ARW")
+        let imageService = ControlledComparisonSessionImageService()
+        imageService.holdsFocusRegeneration = true
+        let model = ComparisonSessionModel(
+            imageService: imageService,
+            selection: ComparisonSessionSelectionSpy(),
+        )
+        await model.loadImages(files: [old])
+
+        var focus: Task<Void, Never>?
+        let startFocus = {
+            focus = Task { await model.regenerateFocusMasks(files: [old]) }
+            await imageService.waitForFocusRegeneration()
+        }
+        if startsDuringLoad {
+            imageService.duringBulkLoad = startFocus
+        } else {
+            await startFocus()
+        }
+
+        await model.loadImages(files: [new])
+        imageService.finishFocusRegeneration()
+        await focus?.value
+
+        #expect(Set(model.imageStates.keys) == [new.id])
     }
 
     @Test

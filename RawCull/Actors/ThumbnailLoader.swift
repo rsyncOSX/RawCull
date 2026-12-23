@@ -79,8 +79,11 @@ actor ThumbnailLoader {
 
     func thumbnailLoader(file: FileItem, targetSize: Int) async -> NSImage? {
         // Logger.process.debugMessageOnly("ThumbnailLoader.thumbnailLoader()")
+        // Resolve first: 0 asks for the preview size, not for the grid image.
+        let requestedSize = await resolvedTargetSize(targetSize)
+
         // Fast path: return from dedicated 200px grid cache without acquiring a slot
-        if targetSize <= 200 {
+        if requestedSize <= 200 {
             if let image = cachedGridImage(for: file.url) {
                 return image
             }
@@ -103,7 +106,6 @@ actor ThumbnailLoader {
 
         guard !Task.isCancelled else { return nil }
 
-        let requestedSize = await resolvedTargetSize(targetSize)
         let cgThumb = await RequestThumbnail.shared.requestThumbnail(
             for: file.url,
             targetSize: requestedSize,

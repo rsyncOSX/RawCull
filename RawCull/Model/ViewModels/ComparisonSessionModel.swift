@@ -235,6 +235,9 @@ final class ComparisonSessionModel {
 
     func loadImages(files: [FileItem]) async {
         bulkLoadTask?.cancel()
+        // Focus masks still being made belong to the images this load replaces.
+        focusRegenerationTask?.cancel()
+        imageMutationRevision &+= 1
 
         let generation = UUID()
         reloadedDuringBulkLoad = []
@@ -260,6 +263,8 @@ final class ComparisonSessionModel {
             flags[id] = useThumbnailSourceByFileID[id]
         }
         reloadedDuringBulkLoad = []
+        // A focus run started during this load read the replaced states.
+        imageMutationRevision &+= 1
         imageStates = states
         useThumbnailSourceByFileID = flags
         bulkLoadTask = nil
