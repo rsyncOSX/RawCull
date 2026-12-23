@@ -1,6 +1,6 @@
 # RawCull
 
-Current project version: **3.5.5**. Build **495**.
+Current project version: **3.5.5**. Build **496**.
 
 **Cull faster. Keep the sharpest frame. Keep your photos private.**
 
@@ -121,8 +121,13 @@ an M3 Pro. It measures only inside the bird or animal, in the full-size embedded
 is more reliable when the subject is small or the background is sharp. A frame with little fine
 detail in the head is marked **Possibly soft**, also when the whole burst is soft. Without a
 clear head, frames below half of their burst's sharpest are marked. A frame without any animal
-is marked **No subject**. The marks are hints to look, and nothing is rejected. Without an
+is marked **No subject**. A frame whose focus point landed beside every animal is marked
+**Off subject**. The marks are hints to look, and nothing is rejected. Without an
 outline a photo is measured around the focus point, or over most of the frame.
+
+In a checked burst, the **Highlight** menu colors one kind of mark on the thumbnails,
+with a count for each kind; **Reset Highlight** turns it off. In Burst Groups, a checked
+burst's card says so and counts its possibly soft, no-subject and off-subject frames.
 
 A checked burst is ranked again with these measurements, so the suggested frame can change.
 Frames you picked yourself, review marks and ratings stay. Catalogs scored with the earlier
@@ -423,7 +428,7 @@ Follow these steps for every release:
    local until step 5, so you can move it if a fix is needed.
 
    ```bash
-   git tag -a v3.5.5-495 -m "RawCull 3.5.5 (495)"
+   git tag -a v3.5.5-496 -m "RawCull 3.5.5 (496)"
    ```
 
    ```bash
@@ -489,7 +494,7 @@ Follow these steps for every release:
    the upload commands do not do that. Then push the tag:
 
    ```bash
-   git push origin v3.5.5-495
+   git push origin v3.5.5-496
    ```
 
 ### App Store Connect and TestFlight uploads
