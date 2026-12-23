@@ -1,6 +1,6 @@
 # RawCull
 
-Current project version: **3.5.4**. Build **494**.
+Current project version: **3.5.5**. Build **495**.
 
 **Cull faster. Keep the sharpest frame. Keep your photos private.**
 
@@ -411,7 +411,7 @@ Follow these steps for every release:
    local until step 5, so you can move it if a fix is needed.
 
    ```bash
-   git tag -a v3.5.4-494 -m "RawCull 3.5.4 (494)"
+   git tag -a v3.5.5-495 -m "RawCull 3.5.5 (495)"
    ```
 
    ```bash
@@ -477,7 +477,7 @@ Follow these steps for every release:
    the upload commands do not do that. Then push the tag:
 
    ```bash
-   git push origin v3.5.4-494
+   git push origin v3.5.5-495
    ```
 
 ### App Store Connect and TestFlight uploads
