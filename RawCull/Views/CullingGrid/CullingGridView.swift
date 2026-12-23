@@ -87,6 +87,7 @@ struct CullingGridView<Header: View>: View {
                                     ForEach(renderedBurstGroups) { group in
                                         CullingBurstGroupCard(
                                             group: group, number: burstNumber(for: group.id),
+                                            burst: projection.burstMembers[group.id] ?? [],
                                             select: handleToggleSelection(for:),
                                             markBurstGroupReviewed: markBurstGroupReviewed,
                                             deferBurstGroup: deferBurstGroup,

@@ -32,6 +32,22 @@ struct SoftFrameCheckTests {
         #expect(frames[burst[1].id]?.label == .possiblySoft)
     }
 
+    @Test func `the burst list says which bursts are checked`() async throws {
+        let burst = try makeBurst(["sharp", "soft"])
+        let check = makeCheck()
+        #expect(BurstSoftFrames(burst: burst, check: check).listSummary == nil)
+        await run(check, [burst])
+        let marked = try #require(BurstSoftFrames(burst: burst, check: check).listSummary)
+        #expect(marked.text == "1 possibly soft")
+        #expect(marked.hasMarks)
+
+        let sharp = try makeBurst(["sharp", "sharp"])
+        await run(check, [sharp])
+        let clean = try #require(BurstSoftFrames(burst: sharp, check: check).listSummary)
+        #expect(clean.text == "Soft frames checked")
+        #expect(!clean.hasMarks)
+    }
+
     @Test func `a burst that is soft throughout is marked by its heads`() async throws {
         let burst = try makeBurst(["soft", "soft"])
         let withoutHeads = makeCheck()

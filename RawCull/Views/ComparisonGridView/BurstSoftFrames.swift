@@ -30,6 +30,26 @@ struct BurstSoftFrames: Equatable {
         frames[id]?.landing == .offSubject
     }
 
+    /// What the burst list says about a checked burst, for example "2 possibly soft · 1 off
+    /// subject". Nil until the whole burst is checked.
+    var listSummary: (text: String, hasMarks: Bool)? {
+        guard isChecked else { return nil }
+        var parts: [String] = []
+        if possiblySoftCount > 0 {
+            parts.append(String(localized: "\(possiblySoftCount) possibly soft"))
+        }
+        let noSubject = frames.values.count { $0.label == .noSubject }
+        if noSubject > 0 {
+            parts.append(String(localized: "\(noSubject) with no subject"))
+        }
+        let offSubject = frames.values.count { $0.landing == .offSubject }
+        if offSubject > 0 {
+            parts.append(String(localized: "\(offSubject) off subject"))
+        }
+        guard !parts.isEmpty else { return (String(localized: "Soft frames checked"), false) }
+        return (parts.joined(separator: " · "), true)
+    }
+
     /// The numbers behind *Sharpest* and the Sharpness order. A checked burst uses the check.
     /// In a burst that is soft throughout, the sharpest frame is also possibly soft.
     func sharpnessScores(standard: [FileItem.ID: Float]) -> [FileItem.ID: Float] {

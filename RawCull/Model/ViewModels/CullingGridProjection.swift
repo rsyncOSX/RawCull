@@ -20,6 +20,9 @@ struct CullingGridProjection {
     let fileIDs: [FileItem.ID]
     let groups: [CullingGridVisibleBurstGroup]
     let groupNumbers: [Int: Int]
+    /// Every photo of each burst, also those the filters hide. The soft-frame labels compare
+    /// within the whole burst.
+    let burstMembers: [Int: [FileItem]]
     let selectionFiles: [FileItem]
     let selectionIDs: [FileItem.ID]
     let badges: [BatchBadgeSelectionItem]
@@ -74,6 +77,12 @@ extension CatalogController {
             key: key, files: visibleFiles, fileIDs: visibleFiles.map(\.id), groups: groups,
             groupNumbers: Dictionary(similarityModel.burstGrouping.burstGroups.enumerated().map { ($0.element.id, $0.offset + 1) },
                                      uniquingKeysWith: { first, _ in first }),
+            burstMembers: key.showsBurstGroups ? Dictionary(
+                SoftFrameBatchBursts.candidates(
+                    groups: burstWorkflow.burstGroupsInActiveCatalogScope, results: [:], files: activeCatalogFiles,
+                ).map { ($0.groupID, $0.files) },
+                uniquingKeysWith: { first, _ in first },
+            ) : [:],
             selectionFiles: selectionFiles, selectionIDs: selectionFiles.map(\.id),
             badges: CullingGridSelectionCoordinator.badgeSelectionItems(
                 visibleFiles: selectionFiles, burstGroupLookup: similarityModel.burstGrouping.burstGroupLookup,

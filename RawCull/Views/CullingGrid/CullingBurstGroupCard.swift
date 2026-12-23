@@ -4,6 +4,8 @@ struct CullingBurstGroupCard: View {
     @Environment(BurstWorkflowController.self) private var burstWorkflow
     let group: CullingGridVisibleBurstGroup
     let number: Int
+    /// The whole burst, for its soft-frame labels.
+    let burst: [FileItem]
     let select: (FileItem) -> Void
     let markBurstGroupReviewed: (Int) -> Void
     let deferBurstGroup: (Int) -> Void
@@ -17,6 +19,7 @@ struct CullingBurstGroupCard: View {
                     groupNumber: number,
                     groupID: group.id,
                     files: group.files,
+                    burst: burst,
                     analysis: analysis,
                     onReviewed: markBurstGroupReviewed,
                     onDeferred: deferBurstGroup,
