@@ -13,8 +13,16 @@ nonisolated protocol SubjectOutlineFinding: Sendable {
     /// A grayscale mask, white on the animal and the same size as `image`, or nil
     /// when there is no clear animal.
     func outline(in image: CGImage, fileID: UUID, url: URL) async throws -> CGImage?
+    /// Every clear animal, the one `outline` returns first.
+    func outlines(in image: CGImage, fileID: UUID, url: URL) async throws -> [CGImage]
     /// The same for the animal's head.
     func head(in image: CGImage, fileID: UUID, url: URL) async throws -> CGImage?
+}
+
+extension SubjectOutlineFinding {
+    nonisolated func outlines(in image: CGImage, fileID: UUID, url: URL) async throws -> [CGImage] {
+        try await outline(in: image, fileID: fileID, url: url).map { [$0] } ?? []
+    }
 }
 
 /// Sharpness measured only inside the animal's outline, in the full-size preview.

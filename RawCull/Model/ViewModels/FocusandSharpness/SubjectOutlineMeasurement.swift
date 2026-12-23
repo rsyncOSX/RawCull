@@ -25,17 +25,26 @@ nonisolated struct SubjectOutlineMeasurement: Codable, Equatable, Sendable {
     var headScore: Float?
     /// The model looked and found neither an animal nor a head.
     var subjectIsMissing = false
+    /// Where the focus point landed, compared with every animal and the head. Nil when
+    /// there is nothing to compare it with.
+    var landing: FocusLanding?
+    /// The same compared with the head alone. Nil without a clear head.
+    var headLanding: FocusLanding?
 
     /// Measures inside `outline`, or where the standard fallback measures. Nil when neither works.
     /// `modelAnswered` is false when the model failed, so nothing is known about the subject.
     @concurrent
     static func measure(
-        _ image: CGImage, outline: CGImage?, head: CGImage?, focusPoint: CGPoint?, modelAnswered: Bool,
+        _ image: CGImage, outline: CGImage?, otherOutlines: [CGImage] = [], head: CGImage?,
+        focusPoint: CGPoint?, modelAnswered: Bool,
     ) async -> SubjectOutlineMeasurement? {
         guard var measurement = await measure(image, outline: outline, focusPoint: focusPoint) else { return nil }
         if let head {
             measurement.headScore = await SubjectHeadDetail.score(image, inside: head)
+            measurement.headLanding = FocusLanding(focusPoint: focusPoint, masks: [head])
         }
+        let subject = [outline].compactMap(\.self) + otherOutlines + [head].compactMap(\.self)
+        measurement.landing = FocusLanding(focusPoint: focusPoint, masks: subject)
         measurement.subjectIsMissing = modelAnswered && outline == nil && head == nil
         return measurement
     }

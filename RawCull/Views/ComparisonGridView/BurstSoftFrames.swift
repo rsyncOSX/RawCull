@@ -26,6 +26,30 @@ struct BurstSoftFrames: Equatable {
         frames[id]?.label == .noSubject
     }
 
+    func isFocusOffSubject(_ id: FileItem.ID) -> Bool {
+        frames[id]?.landing == .offSubject
+    }
+
+    /// What the burst list says about a checked burst, for example "2 possibly soft · 1 off
+    /// subject". Nil until the whole burst is checked.
+    var listSummary: (text: String, hasMarks: Bool)? {
+        guard isChecked else { return nil }
+        var parts: [String] = []
+        if possiblySoftCount > 0 {
+            parts.append(String(localized: "\(possiblySoftCount) possibly soft"))
+        }
+        let noSubject = frames.values.count { $0.label == .noSubject }
+        if noSubject > 0 {
+            parts.append(String(localized: "\(noSubject) with no subject"))
+        }
+        let offSubject = frames.values.count { $0.landing == .offSubject }
+        if offSubject > 0 {
+            parts.append(String(localized: "\(offSubject) off subject"))
+        }
+        guard !parts.isEmpty else { return (String(localized: "Soft frames checked"), false) }
+        return (parts.joined(separator: " · "), true)
+    }
+
     /// The numbers behind *Sharpest* and the Sharpness order. A checked burst uses the check.
     /// In a burst that is soft throughout, the sharpest frame is also possibly soft.
     func sharpnessScores(standard: [FileItem.ID: Float]) -> [FileItem.ID: Float] {
@@ -48,9 +72,16 @@ struct BurstSoftFrameEvidence: Equatable {
     let text: String
     let help: String
     let isPossiblySoft: Bool
+    /// Where the focus point landed; nil when it could not be compared with a subject.
+    let focus: String?
+    let isFocusOffSubject: Bool
+
+    static let focusHelp = String(localized: "The camera’s focus point compared with the animals found in this frame. It says where the camera focused, not that focus succeeded.")
 
     init(frame: SoftFrameCheck.Frame) {
         isPossiblySoft = frame.label == .possiblySoft
+        focus = frame.landing?.title(isSoft: isPossiblySoft)
+        isFocusOffSubject = frame.landing == .offSubject
         let share = frame.burstRelative.formatted(.percent.precision(.fractionLength(0)))
         var parts = [frame.label.title]
         if frame.label == .possiblySoft, frame.headScore != nil {
