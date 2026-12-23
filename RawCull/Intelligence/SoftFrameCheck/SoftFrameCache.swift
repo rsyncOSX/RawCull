@@ -22,8 +22,10 @@ nonisolated struct SoftFrameCache: Sendable {
         let methodVersion: Int
         let model: String
 
-        /// Changes with either measurement. Records from before the head was measured have 1.
-        static let currentMethodVersion = SubjectOutlineDetail.version * 100 + SubjectHeadDetail.version
+        /// Changes with any of the measurements. Records from before the head was measured
+        /// have 1, and from before the focus point was placed 101.
+        static let currentMethodVersion = SubjectOutlineDetail.version * 10000
+            + SubjectHeadDetail.version * 100 + FocusLanding.version
 
         /// Nil when the file can't be found.
         init?(url: URL, model: String, methodVersion: Int = currentMethodVersion) {

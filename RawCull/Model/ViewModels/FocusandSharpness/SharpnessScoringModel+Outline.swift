@@ -55,10 +55,11 @@ nonisolated enum SubjectOutlineScoring {
             var outcome = Outcome.unreadable
             if let image = await loadImage(request.url),
                let small = await SubjectOutlineDetail.outlineImage(from: image) {
-                var outline: CGImage?, head: CGImage?
+                var outlines: [CGImage] = []
+                var head: CGImage?
                 var modelFailed = false
                 do {
-                    outline = try await finder.outline(in: small, fileID: request.id, url: request.url)
+                    outlines = try await finder.outlines(in: small, fileID: request.id, url: request.url)
                     head = try await finder.head(in: small, fileID: request.id, url: request.url)
                     modelWorks = true
                 } catch is CancellationError {
@@ -74,7 +75,8 @@ nonisolated enum SubjectOutlineScoring {
                     }
                 }
                 if let measurement = await SubjectOutlineMeasurement.measure(
-                    image, outline: outline, head: head, focusPoint: request.focusPoint, modelAnswered: !modelFailed,
+                    image, outline: outlines.first, otherOutlines: Array(outlines.dropFirst()), head: head,
+                    focusPoint: request.focusPoint, modelAnswered: !modelFailed,
                 ) {
                     outcome = .measured(measurement, modelFailed: modelFailed)
                 }

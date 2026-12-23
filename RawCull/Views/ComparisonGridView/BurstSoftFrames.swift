@@ -26,6 +26,10 @@ struct BurstSoftFrames: Equatable {
         frames[id]?.label == .noSubject
     }
 
+    func isFocusOffSubject(_ id: FileItem.ID) -> Bool {
+        frames[id]?.landing == .offSubject
+    }
+
     /// The numbers behind *Sharpest* and the Sharpness order. A checked burst uses the check.
     /// In a burst that is soft throughout, the sharpest frame is also possibly soft.
     func sharpnessScores(standard: [FileItem.ID: Float]) -> [FileItem.ID: Float] {
@@ -48,9 +52,16 @@ struct BurstSoftFrameEvidence: Equatable {
     let text: String
     let help: String
     let isPossiblySoft: Bool
+    /// Where the focus point landed; nil when it could not be compared with a subject.
+    let focus: String?
+    let isFocusOffSubject: Bool
+
+    static let focusHelp = String(localized: "The camera’s focus point compared with the animals found in this frame. It says where the camera focused, not that focus succeeded.")
 
     init(frame: SoftFrameCheck.Frame) {
         isPossiblySoft = frame.label == .possiblySoft
+        focus = frame.landing?.title(isSoft: isPossiblySoft)
+        isFocusOffSubject = frame.landing == .offSubject
         let share = frame.burstRelative.formatted(.percent.precision(.fractionLength(0)))
         var parts = [frame.label.title]
         if frame.label == .possiblySoft, frame.headScore != nil {

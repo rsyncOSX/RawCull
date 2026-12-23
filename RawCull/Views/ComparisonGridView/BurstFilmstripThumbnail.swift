@@ -51,6 +51,9 @@ struct BurstFilmstripThumbnail: View {
                     } else if marks.hasNoSubject {
                         softFrameMark("No subject")
                             .help("No bird or animal was found in this frame.")
+                    } else if marks.isFocusOffSubject {
+                        softFrameMark("Off subject")
+                            .help("The camera’s focus point landed beside the subject.")
                     }
                 }
                 .overlay(alignment: .bottomTrailing) {

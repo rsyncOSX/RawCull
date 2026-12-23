@@ -162,6 +162,7 @@ struct AIAssessmentComparison: View {
                 isAITop: frame.id == top,
                 isPossiblySoft: liveFile(frame).map { softFrames.isPossiblySoft($0.id) } ?? false,
                 hasNoSubject: liveFile(frame).map { softFrames.hasNoSubject($0.id) } ?? false,
+                isFocusOffSubject: liveFile(frame).map { softFrames.isFocusOffSubject($0.id) } ?? false,
             ))
         })
     }
@@ -467,6 +468,10 @@ private struct AIAssessmentFrameHeader: View {
                         .fontWeight(softFrame.isPossiblySoft ? .semibold : nil)
                         .foregroundStyle(softFrame.isPossiblySoft ? .primary : .secondary)
                         .help(softFrame.help)
+                        if let focus = softFrame.focus {
+                            Text(verbatim: focus)
+                                .help(BurstSoftFrameEvidence.focusHelp)
+                        }
                     }
                 }
                 .font(.caption)

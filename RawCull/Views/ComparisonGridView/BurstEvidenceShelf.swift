@@ -62,6 +62,17 @@ struct BurstEvidenceShelf: View {
                         .foregroundStyle(softFrame.isPossiblySoft ? .primary : .secondary)
                         .fixedSize()
                         .help(softFrame.help)
+                        if let focus = softFrame.focus {
+                            Label {
+                                Text(verbatim: focus)
+                            } icon: {
+                                Image(systemName: softFrame.isFocusOffSubject ? "scope" : "viewfinder")
+                            }
+                            .font(softFrame.isFocusOffSubject ? .caption.weight(.semibold) : .caption)
+                            .foregroundStyle(softFrame.isFocusOffSubject ? .primary : .secondary)
+                            .fixedSize()
+                            .help(BurstSoftFrameEvidence.focusHelp)
+                        }
                         if assessmentSummary != nil {
                             Divider().frame(height: 12)
                         }

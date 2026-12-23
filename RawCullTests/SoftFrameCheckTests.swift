@@ -28,7 +28,7 @@ struct SoftFrameCheckTests {
         #expect(check.completedPhotos == 3)
         #expect(check.isChecked(burst))
         let frames = check.frames(in: burst)
-        #expect(frames[burst[0].id] == .init(burstRelative: 1, region: .outline))
+        #expect(frames[burst[0].id] == .init(burstRelative: 1, region: .outline, landing: .onSubject))
         #expect(frames[burst[1].id]?.label == .possiblySoft)
     }
 
@@ -696,6 +696,47 @@ struct SoftFrameCheckTests {
             return
         }
         #expect(message.contains(text), sourceLocation: sourceLocation)
+    }
+}
+
+struct FocusLandingTests {
+    private let outline = makeOutline()
+
+    @Test(arguments: [
+        (CGPoint(x: 0.5, y: 0.6), FocusLanding.onSubject),
+        (CGPoint(x: 0.9, y: 0.1), FocusLanding.offSubject),
+        (CGPoint(x: 1.0 / 3, y: 0.6), FocusLanding.unclear),
+        (CGPoint(x: 0.5, y: 0.5), FocusLanding.noFocusPoint),
+    ])
+    func `the focus point is placed against the outline`(point: CGPoint, expected: FocusLanding) throws {
+        let mask = try #require(outline)
+        #expect(FocusLanding(focusPoint: point, masks: [mask]) == expected)
+    }
+
+    @Test
+    func `no point is told apart from no mask`() {
+        #expect(FocusLanding(focusPoint: nil, masks: []) == .noFocusPoint)
+        #expect(FocusLanding(focusPoint: CGPoint(x: 0.9, y: 0.9), masks: []) == nil)
+    }
+
+    @Test
+    func `focus on a second animal is on the subject`() throws {
+        let first = try #require(outline)
+        let second = try #require(draw { context in
+            context.setFillColor(gray: 1, alpha: 1)
+            context.fill(CGRect(x: 480, y: 0, width: 120, height: 120))
+        })
+        // The second mask is drawn from the bottom left, so it is at the lower right.
+        let point = CGPoint(x: 0.9, y: 0.87)
+        #expect(FocusLanding(focusPoint: point, masks: [first]) == .offSubject)
+        #expect(FocusLanding(focusPoint: point, masks: [first, second]) == .onSubject)
+    }
+
+    @Test
+    func `a soft frame with focus on it says so`() {
+        #expect(FocusLanding.onSubject.title(isSoft: true) == "On subject, but soft")
+        #expect(FocusLanding.onSubject.title(isSoft: false) == "Focus on subject")
+        #expect(FocusLanding.offSubject.title(isSoft: true) == "Focus landed off the subject")
     }
 }
 

@@ -32,6 +32,8 @@ final class SoftFrameCheck {
         /// Sharpness of the head on a fixed scale. Nil without a clear head.
         var headScore: Float?
         var subjectIsMissing = false
+        var landing: FocusLanding?
+        var headLanding: FocusLanding?
 
         var label: OutlineSharpnessLabel {
             OutlineSharpnessLabel(burstRelative: burstRelative, headScore: headScore, subjectIsMissing: subjectIsMissing)
@@ -136,6 +138,18 @@ final class SoftFrameCheck {
         return (counts.reduce(0, +), counts.count { $0 > 0 })
     }
 
+    /// Over the current or last run: frames whose focus point could be compared with an
+    /// animal, those where it landed off it, and those on the animal but off its head.
+    var focusLandingCounts: (compared: Int, offSubject: Int, offHeadOnly: Int) {
+        let measurements = runBursts.joined().compactMap { results[$0.id]?.measurement }
+        let compared = measurements.filter { $0.landing != nil && $0.landing != .noFocusPoint }
+        return (
+            compared.count,
+            compared.count { $0.landing == .offSubject },
+            compared.count { $0.landing == .onSubject && $0.headLanding == .offSubject },
+        )
+    }
+
     /// Photos in `bursts` that a run would have to measure.
     func photosToMeasure(in bursts: [[FileItem]]) -> Int {
         bursts.joined().count { results[$0.id]?.measurement == nil }
@@ -160,7 +174,12 @@ final class SoftFrameCheck {
 
         case .finished:
             let soft = possiblySoftCounts
-            return Self.completionMessage(bursts: totalBursts, softFrames: soft.frames, softBursts: soft.bursts)
+            let message = Self.completionMessage(bursts: totalBursts, softFrames: soft.frames, softBursts: soft.bursts)
+            let focus = focusLandingCounts
+            guard focus.compared > 0 else { return message }
+            return message + " " + String(
+                localized: "Focus points: \(focus.offSubject) of \(focus.compared) off the subject, \(focus.offHeadOnly) on the subject but off the head.",
+            )
 
         case .cancelled:
             return String(localized: "Cancelled after \(completedBursts) of \(totalBursts) bursts. Measured frames are kept.")
@@ -204,6 +223,7 @@ final class SoftFrameCheck {
             (id, Frame(
                 burstRelative: measurement.score / best, region: measurement.region,
                 headScore: measurement.headScore, subjectIsMissing: measurement.subjectIsMissing,
+                landing: measurement.landing, headLanding: measurement.headLanding,
             ))
         }, uniquingKeysWith: { first, _ in first })
     }

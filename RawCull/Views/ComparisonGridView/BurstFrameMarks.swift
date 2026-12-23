@@ -15,6 +15,8 @@ nonisolated struct BurstFrameMarks: Equatable, Sendable {
     var isPossiblySoft = false
     /// The soft-frame check found no animal.
     var hasNoSubject = false
+    /// The focus point landed beside every animal in the frame.
+    var isFocusOffSubject = false
 
     /// The one entry with the highest value, or nil when fewer than two entries
     /// have values or the highest value is shared.

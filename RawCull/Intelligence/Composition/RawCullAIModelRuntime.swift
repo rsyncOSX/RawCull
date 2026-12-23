@@ -8,30 +8,35 @@ import PhotoAIStorage
 import PhotoAIWorkflows
 import VisionFeaturePrintBackend
 
-/// The clearest bird in the photo, or else the clearest animal of any kind, and the clearest head.
+/// The clear birds in the photo, or else the clear animals of any kind, and the clearest head.
 nonisolated struct SAM3SubjectOutlineFinder: SubjectOutlineFinding {
     let service: ObjectSegmentationService
     /// On the tested photos a clear animal scored 0.5 or more and everything else well below.
     private static let minimumScore: Float = 0.5
 
     func outline(in image: CGImage, fileID: UUID, url: URL) async throws -> CGImage? {
-        try await clearest(of: ["bird", "animal"], in: image, fileID: fileID, url: url)
+        try await outlines(in: image, fileID: fileID, url: url).first
+    }
+
+    func outlines(in image: CGImage, fileID: UUID, url: URL) async throws -> [CGImage] {
+        try await clear(of: ["bird", "animal"], in: image, fileID: fileID, url: url)
     }
 
     func head(in image: CGImage, fileID: UUID, url: URL) async throws -> CGImage? {
-        try await clearest(of: ["head"], in: image, fileID: fileID, url: url)
+        try await clear(of: ["head"], in: image, fileID: fileID, url: url).first
     }
 
-    /// The best match for the first concept that has a clear one.
-    private func clearest(of concepts: [String], in image: CGImage, fileID: UUID, url: URL) async throws -> CGImage? {
+    /// The clear matches for the first concept that has one, the best first.
+    private func clear(of concepts: [String], in image: CGImage, fileID: UUID, url: URL) async throws -> [CGImage] {
         let source = AIImageSource(id: fileID, url: url, displayName: url.lastPathComponent)
         for concept in concepts {
             let found = try await service.segment(image: image, source: source, concept: SegmentationConcept(concept))
-            if let best = found.instances.max(by: { $0.score < $1.score }), best.score >= Self.minimumScore {
-                return best.mask
+            let clear = found.instances.filter { $0.score >= Self.minimumScore }.sorted { $0.score > $1.score }
+            if !clear.isEmpty {
+                return clear.map(\.mask)
             }
         }
-        return nil
+        return []
     }
 }
 
