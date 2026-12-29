@@ -1,6 +1,6 @@
 # RawCull
 
-Current project version: **3.5.5**. Build **496**.
+Current project version: **3.5.6**. Build **497**.
 
 **Cull faster. Keep the sharpest frame. Keep your photos private.**
 
@@ -428,7 +428,7 @@ Follow these steps for every release:
    local until step 5, so you can move it if a fix is needed.
 
    ```bash
-   git tag -a v3.5.5-496 -m "RawCull 3.5.5 (496)"
+   git tag -a v3.5.6-497 -m "RawCull 3.5.6 (497)"
    ```
 
    ```bash
@@ -464,9 +464,9 @@ Follow these steps for every release:
    (see [Architecture](#architecture)). The automated tests do not run the full UI,
    so check these by hand:
    - Download the AI models from the app and check that they install and load.
-   - Open a catalog. Switch through every view mode: loupe, grid, similarity grid,
-     rated grid, comparison grid and Review. Open and close
-     the zoom overlay.
+   - Open a catalog. Switch between Photos (grid and loupe), Bursts, Rated and
+     AI Review from the toolbar and with ⌘1–⌘4, and open a comparison. Open and
+     close the zoom overlay.
    - Rate, tag and reject a photo. Check that the grid, filters and selection update
      and that the next photo is selected.
    - Group bursts and open the burst workspace. Run a Focus check Review on one
@@ -494,7 +494,7 @@ Follow these steps for every release:
    the upload commands do not do that. Then push the tag:
 
    ```bash
-   git push origin v3.5.5-496
+   git push origin v3.5.6-497
    ```
 
 ### App Store Connect and TestFlight uploads
