@@ -73,6 +73,7 @@ nonisolated enum FocusLanding: String, Codable, Sendable {
         case .onSubject: isSoft
             ? String(localized: "On subject, but soft")
             : String(localized: "Focus on subject")
+
         case .offSubject: String(localized: "Focus landed off the subject")
         case .unclear: String(localized: "Focus at the subject’s edge, unclear")
         case .noFocusPoint: String(localized: "No focus point recorded")

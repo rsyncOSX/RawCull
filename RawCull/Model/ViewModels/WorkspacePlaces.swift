@@ -28,6 +28,7 @@ extension RawCullViewModel {
         guard canShow(.bursts), !burstWorkflow.isPreparingForReview else { return false }
         return switch command {
         case .scoreSharpness: catalogController.sharpnessScoringTargetCount > 0
+
         // Groups already on screen are shown with Bursts instead.
         case .findBursts: !burstWorkflow.hasCompletedBurstAnalysis
         }
@@ -70,6 +71,7 @@ extension RawCullViewModel {
         case .photos: true
         case .bursts: !catalog.filteredFiles.isEmpty
         case .rated: ratings.cullingModel.savedFiles.first { $0.catalog == url }?.filerecords?.isEmpty == false
+
         case .aiReview:
             !catalogController.aiAnalysisFiles(for: .gridSelection).isEmpty
                 || !catalogController.aiAnalysisFiles(for: .taggedImages).isEmpty

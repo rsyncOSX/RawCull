@@ -144,6 +144,7 @@ struct SharedMainToolbarContent: ToolbarContent {
         case .photos: "All photos, as a grid or one at a time (⌘1)"
         case .bursts: "Similar shots grouped into bursts, and search (⌘2)"
         case .rated: viewModel.canShow(.rated) ? "Rated photos (⌘3)" : "Rate a photo to see it here"
+
         case .aiReview: viewModel.canShow(.aiReview)
             ? "Review selected or tagged photos with AI: Focus check, Describe or Full (⌘4)"
             : "Select or tag photos to review them with AI"

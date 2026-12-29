@@ -730,7 +730,7 @@ struct FocusLandingTests {
         (CGPoint(x: 0.5, y: 0.6), FocusLanding.onSubject),
         (CGPoint(x: 0.9, y: 0.1), FocusLanding.offSubject),
         (CGPoint(x: 1.0 / 3, y: 0.6), FocusLanding.unclear),
-        (CGPoint(x: 0.5, y: 0.5), FocusLanding.noFocusPoint),
+        (CGPoint(x: 0.5, y: 0.5), FocusLanding.noFocusPoint)
     ])
     func `the focus point is placed against the outline`(point: CGPoint, expected: FocusLanding) throws {
         let mask = try #require(outline)

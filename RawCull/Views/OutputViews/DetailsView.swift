@@ -110,7 +110,7 @@ struct RsyncOutputRowView: View {
 
     var body: some View {
         if let records = remoteDataNumbers.outputfromrsync {
-            return AnyView(
+            AnyView(
                 Table(records) {
                     TableColumn("Output from rsync (\(records.count) rows)") { data in
                         ItemizedOutputRow(record: data.record)
@@ -118,7 +118,7 @@ struct RsyncOutputRowView: View {
                 },
             )
         } else {
-            return AnyView(EmptyView())
+            AnyView(EmptyView())
         }
     }
 }
