@@ -52,8 +52,6 @@ struct BurstCullingWorkspaceView: View {
     @AppStorage(BurstMapSettings.showsMapKey) private var showsBurstMap = true
     @State private var showsBurstOverview = false
     /// Below this width the soft-frame check shows symbols only, and People Ranking and the image source move into a "⋯" menu.
-    private static let compactToolbarWidth: CGFloat = 1620
-    @State private var isToolbarCompact = false
     @State private var closeUpSelection: Set<URL> = []
     @State private var closeUps = CloseUpModel(storage: BurstCloseUpRegionStore())
     @State private var closeUpRenderer = BurstCloseUpRenderer()
@@ -151,40 +149,15 @@ struct BurstCullingWorkspaceView: View {
         let frameMarks = marks(
             for: displayedFiles, assessment: assessment, catalog: catalogURL, sharpestID: sharpest?.id, softFrames: softFrames,
         )
-        let compactToolbarWidth = Self.compactToolbarWidth
         let sharpestFrame = sharpest.flatMap { file in catalogURL.flatMap { assessment?.frame(for: file, in: $0) } }
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 BurstWorkspaceHeader(
                     catalog: catalog, burstWorkflow: burstWorkflow,
                     similarityFeature: similarityFeature,
-                    groupID: groupID, sortBySharpness: $sortBySharpness,
+                    groupID: groupID,
                 )
-                softFrameButton(softFrames)
-                if softFrames.isChecked {
-                    BurstMarkHighlightMenu(
-                        marks: Array(frameMarks.values), isCompact: isToolbarCompact, selection: $highlightedMark,
-                    )
-                    .padding(.trailing, 12)
-                }
-                if isToolbarCompact {
-                    if showsPeopleRanking || showCloseUps {
-                        toolbarOverflowMenu
-                            .padding(.trailing, 12)
-                    }
-                } else {
-                    if showsPeopleRanking {
-                        peopleRankingButton
-                            .padding(.trailing, 12)
-                    }
-                    if showCloseUps {
-                        BurstCloseUpSourcePicker(
-                            selection: Binding(get: { sourceSelection }, set: { sourceSelection = $0 }),
-                            urls: closeUpSourceURLs,
-                        )
-                        .padding(.trailing, 12)
-                    }
-                }
+                headerMenus(softFrames: softFrames, marks: Array(frameMarks.values), assessment: assessment)
                 Button { showCloseUps.toggle() } label: {
                     Label("Close-ups (\(closeUpFiles.count))", systemImage: "viewfinder")
                 }
@@ -200,11 +173,6 @@ struct BurstCullingWorkspaceView: View {
                     .padding(.trailing, 16)
             }
             .background(.ultraThinMaterial)
-            .onGeometryChange(for: Bool.self) { proxy in
-                proxy.size.width < compactToolbarWidth
-            } action: { isCompact in
-                isToolbarCompact = isCompact
-            }
             Divider()
 
             VStack(spacing: 0) {
@@ -481,11 +449,55 @@ struct BurstCullingWorkspaceView: View {
     }
 
     @ViewBuilder
-    private func softFrameButton(_ softFrames: BurstSoftFrames) -> some View {
-        if let state = softFrameButtonState(softFrames) {
-            SoftFrameCheckButton(
-                state: state, isCompact: isToolbarCompact, showsModelHelp: $showsSoftFrameModelHelp,
-                check: checkSoftFrames, cancel: { softFrameCheck?.cancel() }, showNext: showNextPossiblySoft,
+    private func headerMenus(
+        softFrames: BurstSoftFrames, marks: [BurstFrameMarks], assessment: AIAssessmentEntry?,
+    ) -> some View {
+        let state = softFrameButtonState(softFrames)
+        let showsChecks = state != nil || showsPeopleRanking || assessment != nil
+        let showsDisplay = groupID != -1 || showCloseUps
+
+        SoftFrameCheckProgress(state: state, cancel: { softFrameCheck?.cancel() })
+            .padding(.trailing, 12)
+        if peopleProgress > 0 {
+            HStack(spacing: 6) {
+                ProgressView()
+                    .controlSize(.mini)
+                Text(verbatim: peopleRankingTitle)
+                    .font(.callout)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            .fixedSize()
+            .padding(.trailing, 12)
+        }
+        if showsChecks {
+            BurstChecksMenu(
+                softFrames: state,
+                peopleRanking: showsPeopleRanking
+                    ? .init(
+                        title: peopleRankingTitle, isEnabled: canTogglePeopleRanking,
+                        note: peopleCandidate != nil && closedEyeFrameCount > 0
+                            ? String(localized: "\(closedEyeFrameCount) frames with closed eyes moved last") : nil,
+                        toggle: togglePeopleRanking,
+                    )
+                    : nil,
+                viewComments: assessment.flatMap { entry in
+                    assessmentNavigation.map { navigation in { navigation.openFromBurstViewer(entry.id) } }
+                },
+                checkSoftFrames: checkSoftFrames,
+                showNextPossiblySoft: showNextPossiblySoft,
+            )
+            .popover(isPresented: $showsSoftFrameModelHelp, arrowEdge: .bottom) { SoftFrameModelHelp() }
+            .padding(.trailing, 12)
+        }
+        if showsDisplay {
+            BurstDisplayMenu(
+                sortBySharpness: groupID != -1 ? $sortBySharpness : nil,
+                marks: softFrames.isChecked ? marks : nil,
+                highlightedMark: $highlightedMark,
+                closeUpSource: showCloseUps
+                    ? Binding(get: { sourceSelection }, set: { sourceSelection = $0 }) : nil,
+                closeUpURLs: showCloseUps ? closeUpSourceURLs : [],
             )
             .padding(.trailing, 12)
         }
@@ -584,16 +596,6 @@ struct BurstCullingWorkspaceView: View {
         }
     }
 
-    private var peopleRankingHelp: String {
-        if peopleCandidate == nil {
-            return String(localized: "Use for bursts with the same person in every frame. Frames with closed eyes move last.")
-        }
-        if closedEyeFrameCount > 0 {
-            return String(localized: "Return to the original ranked order. People Ranking moved \(closedEyeFrameCount) frames with closed eyes last.")
-        }
-        return String(localized: "Return to the original ranked order.")
-    }
-
     private var canTogglePeopleRanking: Bool {
         peopleProgress == 0 && currentPeopleRequest.urls.count >= 2
     }
@@ -610,44 +612,6 @@ struct BurstCullingWorkspaceView: View {
             peopleProgress = 1
             peopleCheckID = UUID()
         }
-    }
-
-    private var peopleRankingButton: some View {
-        Button(action: togglePeopleRanking) {
-            Text(verbatim: peopleRankingTitle)
-        }
-        .disabled(!canTogglePeopleRanking)
-        .help(peopleRankingHelp)
-        .controlSize(.small)
-        .fixedSize()
-    }
-
-    /// People Ranking and the image source, folded into one menu when the window is narrow.
-    private var toolbarOverflowMenu: some View {
-        Menu {
-            if showsPeopleRanking {
-                Button(action: togglePeopleRanking) {
-                    Text(verbatim: peopleRankingTitle)
-                }
-                .disabled(!canTogglePeopleRanking)
-            }
-            if showCloseUps {
-                Picker("Image source", selection: Binding(
-                    get: { sourceSelection.selected == .developedRAW ? ImagePreviewSource.developedRAW : .embeddedJPG },
-                    set: { sourceSelection.select($0) },
-                )) {
-                    Text("JPG").tag(ImagePreviewSource.embeddedJPG)
-                    Text("RAW").tag(ImagePreviewSource.developedRAW)
-                }
-                .pickerStyle(.inline)
-            }
-        } label: {
-            Label("More", systemImage: "ellipsis.circle")
-        }
-        .menuIndicator(.hidden)
-        .controlSize(.small)
-        .fixedSize()
-        .help("People Ranking and image source")
     }
 
     private var files: [FileItem] {

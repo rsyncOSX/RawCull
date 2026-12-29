@@ -62,7 +62,7 @@ struct ReviewViewBoundaryTests {
         let header = BurstWorkspaceHeader(
             catalog: viewModel.catalog, burstWorkflow: viewModel.burstWorkflow,
             similarityFeature: viewModel.similarityFeature,
-            groupID: 1, sortBySharpness: .constant(false),
+            groupID: 1,
         )
         let changes = Mutex(0)
         withObservationTracking {
@@ -101,7 +101,7 @@ struct ReviewViewBoundaryTests {
             BurstWorkspaceHeader(
                 catalog: viewModel.catalog, burstWorkflow: viewModel.burstWorkflow,
                 similarityFeature: viewModel.similarityFeature,
-                groupID: 1, sortBySharpness: .constant(false),
+                groupID: 1,
             )
             BurstWorkspaceFilmstrip(
                 selection: viewModel.selection, files: [], analysis: nil,

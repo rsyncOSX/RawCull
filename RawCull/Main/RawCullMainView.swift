@@ -239,7 +239,7 @@ struct RawCullMainView: View {
                     navigation: assessmentNavigation,
                     photoAccess: assessmentPhotoAccess,
                 )
-                .navigationTitle("AI Assessment")
+                .navigationTitle("AI Comments")
             } else {
                 switch viewModel.navigation.mainViewMode {
                 case .loupe:

@@ -227,12 +227,12 @@ private extension HelpPage {
                 HelpSection(title: String(localized: "Order"), entries: [
                     HelpEntry(
                         title: String(localized: "Ranking and Sharpness"),
-                        text: String(localized: "Ranking also weighs focus point, subject and exposure. Both use the sharpness score, or the soft-frame check in a checked burst. Switching between them runs no model."),
+                        text: String(localized: "Ranking also weighs focus point, subject and exposure. Both use the sharpness score, or the soft-frame check in a checked burst. Choose the order in the Display menu; switching runs no model."),
                         models: [.rawCull],
                     ),
                     HelpEntry(
                         title: String(localized: "Apply People Ranking"),
-                        text: String(localized: "For bursts with the same people in every frame. Vision finds the faces, RawCull compares their detail, and frames with closed eyes move last. Qwen helps decide whether eyes are closed."),
+                        text: String(localized: "In the Checks menu, for bursts with the same people in every frame. Vision finds the faces, RawCull compares their detail, and frames with closed eyes move last. Qwen helps decide whether eyes are closed."),
                         models: [.vision, .qwen],
                         fallback: String(localized: "Without Qwen, the eye contours from Vision decide alone."),
                     )
@@ -240,9 +240,9 @@ private extension HelpPage {
                 HelpSection(title: String(localized: "Checks"), entries: [
                     HelpEntry(
                         title: String(localized: "Check for Soft Frames (C)"),
-                        text: String(localized: "Checks the bird or animal and its head in every frame of this burst. Frames can be marked Possibly soft or No subject. The burst is then ranked again, so the suggested frame can change. In a burst that is soft throughout, the suggested frame can be possibly soft too. Press V for the next possibly soft frame. The Highlight menu colors one kind of mark on the thumbnails, also Off subject; Reset Highlight turns it off. It can miss soft frames and mark a sharp one, so look before you decide."),
+                        text: String(localized: "In the Checks menu. Checks the bird or animal and its head in every frame of this burst. Frames can be marked Possibly soft or No subject. The burst is then ranked again, so the suggested frame can change. In a burst that is soft throughout, the suggested frame can be possibly soft too. Press V for the next possibly soft frame. Highlight Marks in the Display menu colors one kind of mark on the thumbnails, also Off subject; Reset Highlight turns it off. It can miss soft frames and mark a sharp one, so look before you decide."),
                         models: [.sam3],
-                        fallback: String(localized: "The button explains how to install SAM 3."),
+                        fallback: String(localized: "The menu item explains how to install SAM 3."),
                     ),
                     HelpEntry(
                         title: String(localized: "Close-ups"),
@@ -251,8 +251,8 @@ private extension HelpPage {
                         fallback: String(localized: "Without Qwen, the eye contours from Vision decide alone."),
                     ),
                     HelpEntry(
-                        title: String(localized: "View AI Assessment"),
-                        text: String(localized: "Opens the saved AI comments for this burst. It appears after you run AI comments in Burst checks."),
+                        title: String(localized: "View AI Comments"),
+                        text: String(localized: "Opens the saved AI comments for this burst. It appears in the Checks menu after you run AI comments in Burst checks."),
                         models: [.qwen],
                     )
                 ])

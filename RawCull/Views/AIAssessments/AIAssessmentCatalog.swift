@@ -288,7 +288,7 @@ struct BurstAssessmentButton: View {
                     navigation.openFromBurstList(entry.id)
                 }
             } label: {
-                Label("View AI Assessment", systemImage: "sparkles")
+                Label("View AI Comments", systemImage: "sparkles")
             }
             .buttonStyle(.bordered)
         }

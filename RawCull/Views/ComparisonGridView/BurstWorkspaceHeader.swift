@@ -7,7 +7,6 @@ struct BurstWorkspaceHeader: View {
     let burstWorkflow: BurstWorkflowController
     let similarityFeature: RawCullSimilarityFeature
     let groupID: Int
-    @Binding var sortBySharpness: Bool
     @AppStorage(NextStepSettings.hiddenKey) private var hidesNextStep = false
 
     private var burstNumber: Int {
@@ -49,7 +48,7 @@ struct BurstWorkspaceHeader: View {
             Button {
                 burstWorkflow.returnToActiveBurstGroupView()
             } label: {
-                Label("Burst list", systemImage: "chevron.left")
+                Label("Bursts", systemImage: "chevron.left")
             }
             .buttonStyle(.bordered)
             .controlSize(.regular)
@@ -63,27 +62,6 @@ struct BurstWorkspaceHeader: View {
             .layoutPriority(-1)
             Spacer()
 
-            if groupID != -1 {
-                Picker(selection: $sortBySharpness) {
-                    Text("Ranking").tag(false)
-                    Text("Sharpness").tag(true)
-                } label: {
-                    Text("Sort burst")
-                }
-                .pickerStyle(.segmented)
-                .controlSize(.small)
-                .frame(width: 290)
-                .fixedSize(horizontal: false, vertical: true)
-                .help("Change the display order. Ranking also weighs focus point, subject and exposure. Sharpness orders frames by sharpness score, sharpest first, or by the soft-frame check in a checked burst.")
-            }
-
-            BurstAssessmentButton(
-                catalog: catalog,
-                files: catalog.files.filter { file in
-                    similarityFeature.burstGroups.first(where: { $0.id == groupID })?.fileIDs.contains(file.id) == true
-                },
-                fromBurstViewer: true,
-            )
             // The next-step bar has Mark Reviewed; undoing it stays here.
             if isReviewed || hidesNextStep {
                 reviewButton
