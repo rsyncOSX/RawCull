@@ -36,4 +36,13 @@ struct WorkspacePlacesTests {
         model.navigation.selectMainViewMode(.combinedReview)
         #expect(model.navigation.photosLayout == .loupe)
     }
+
+    @Test
+    func `Menu commands need an open catalog`() {
+        let model = makeRawCullViewModel()
+
+        #expect(model.availableCommands.isEmpty)
+        model.run(.findBursts)
+        #expect(model.currentPlace == .photos)
+    }
 }

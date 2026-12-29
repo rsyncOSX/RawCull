@@ -175,18 +175,11 @@ struct RawCullMainView: View {
                 viewModel.burstWorkflow.showsDetailedBurstComparison = false
             }
         }
-        .focusedSceneValue(\.showPlace, Bindable(viewModel.presentation).focusPlace)
-        .focusedSceneValue(\.currentPlace, viewModel.currentPlace)
-        // Nothing to switch to while AI work runs or an assessment covers the window.
-        .focusedSceneValue(
-            \.availablePlaces,
-            toolbarIsDisabled || assessmentNavigation.presentedID != nil ? [] : viewModel.availablePlaces,
-        )
-        .onChange(of: viewModel.presentation.focusPlace) { _, place in
-            guard let place else { return }
-            viewModel.presentation.focusPlace = nil
-            viewModel.show(place)
-        }
+        // Nothing to switch to or start while AI work runs or an assessment covers the window.
+        .modifier(WorkspaceMenuValues(
+            viewModel: viewModel,
+            isBlocked: toolbarIsDisabled || assessmentNavigation.presentedID != nil,
+        ))
         .focusedSceneValue(\.extractJPGs, Bindable(viewModel.presentation).focusExtractJPGs)
         .focusedSceneValue(\.aborttask, Bindable(viewModel.presentation).focusAbortTask)
         .focusedSceneValue(\.addCatalog, Bindable(viewModel.presentation).isShowingPicker)

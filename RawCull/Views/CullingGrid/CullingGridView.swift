@@ -282,7 +282,7 @@ struct CullingGridView<Header: View>: View {
         case .all: "All bursts"
         case .singleImages: "Single Images"
         case .needsReview: "Needs Review"
-        case .deferred: "Deferred"
+        case .deferred: "Saved for Later"
         case .markedReviewed: "Marked Reviewed"
         case .reviewed: "Completed"
         }

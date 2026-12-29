@@ -65,12 +65,12 @@ struct BurstGroupHeaderView: View {
                 Button {
                     onDeferred(groupID)
                 } label: {
-                    Label("Defer", systemImage: isDeferred ? "clock.badge.checkmark.fill" : "clock.arrow.circlepath")
+                    Label("Save for Later", systemImage: isDeferred ? "clock.badge.checkmark.fill" : "clock.arrow.circlepath")
                 }
                 .controlSize(.regular)
                 .buttonStyle(.bordered)
                 .tint(isDeferred ? .orange : nil)
-                .help("Defer this burst for later review")
+                .help(isDeferred ? "Return this burst to the open bursts" : "Set this burst aside and decide it later")
                 .accessibilityValue(isDeferred ? "Selected" : "Not selected")
             }
         }

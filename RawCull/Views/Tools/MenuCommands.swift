@@ -19,6 +19,8 @@ struct MenuCommands: Commands {
     @FocusedValue(\.showPlace) private var showPlace
     @FocusedValue(\.currentPlace) private var currentPlace
     @FocusedValue(\.availablePlaces) private var availablePlaces
+    @FocusedValue(\.runCommand) private var runCommand
+    @FocusedValue(\.availableCommands) private var availableCommands
     @AppStorage(BurstMapSettings.showsMapKey) private var showsBurstMap = true
     @AppStorage(NextStepSettings.hiddenKey) private var hidesNextStep = false
 
@@ -69,6 +71,13 @@ struct MenuCommands: Commands {
         }
 
         CommandMenu("Actions") {
+            Button("Score Sharpness") { runCommand?.wrappedValue = .scoreSharpness }
+                .disabled(availableCommands?.contains(.scoreSharpness) != true)
+            Button("Find Burst Groups") { runCommand?.wrappedValue = .findBursts }
+                .disabled(availableCommands?.contains(.findBursts) != true)
+
+            Divider()
+
             CommandButton("Extract JPGs", action: { extractJPGs = true }, shortcut: "j")
                 .disabled(extractJPGs == nil)
 
@@ -103,6 +112,33 @@ struct CommandButton: View {
         } else {
             Button(label, action: action)
         }
+    }
+}
+
+// MARK: - Places and Commands
+
+/// Publishes what the View and Actions menus can do in the main window, and carries out the choice.
+struct WorkspaceMenuValues: ViewModifier {
+    let viewModel: RawCullViewModel
+    let isBlocked: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .focusedSceneValue(\.showPlace, Bindable(viewModel.presentation).focusPlace)
+            .focusedSceneValue(\.currentPlace, viewModel.currentPlace)
+            .focusedSceneValue(\.availablePlaces, isBlocked ? [] : viewModel.availablePlaces)
+            .focusedSceneValue(\.runCommand, Bindable(viewModel.presentation).focusCommand)
+            .focusedSceneValue(\.availableCommands, isBlocked ? [] : viewModel.availableCommands)
+            .onChange(of: viewModel.presentation.focusPlace) { _, place in
+                guard let place else { return }
+                viewModel.presentation.focusPlace = nil
+                viewModel.show(place)
+            }
+            .onChange(of: viewModel.presentation.focusCommand) { _, command in
+                guard let command else { return }
+                viewModel.presentation.focusCommand = nil
+                viewModel.run(command)
+            }
     }
 }
 
@@ -148,7 +184,25 @@ struct FocusedAvailablePlaces: FocusedValueKey {
     typealias Value = Set<WorkspacePlace>
 }
 
+struct FocusedRunCommand: FocusedValueKey {
+    typealias Value = Binding<WorkspaceCommand?>
+}
+
+struct FocusedAvailableCommands: FocusedValueKey {
+    typealias Value = Set<WorkspaceCommand>
+}
+
 extension FocusedValues {
+    var runCommand: FocusedRunCommand.Value? {
+        get { self[FocusedRunCommand.self] }
+        set { self[FocusedRunCommand.self] = newValue }
+    }
+
+    var availableCommands: FocusedAvailableCommands.Value? {
+        get { self[FocusedAvailableCommands.self] }
+        set { self[FocusedAvailableCommands.self] = newValue }
+    }
+
     var showPlace: FocusedShowPlace.Value? {
         get { self[FocusedShowPlace.self] }
         set { self[FocusedShowPlace.self] = newValue }

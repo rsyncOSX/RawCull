@@ -18,7 +18,39 @@ enum WorkspacePlace: CaseIterable, Identifiable {
     }
 }
 
+/// Menu commands for work that otherwise starts from a button in one of the places.
+enum WorkspaceCommand {
+    case scoreSharpness, findBursts
+}
+
 extension RawCullViewModel {
+    func canRun(_ command: WorkspaceCommand) -> Bool {
+        guard canShow(.bursts), !burstWorkflow.isPreparingForReview else { return false }
+        return switch command {
+        case .scoreSharpness: catalogController.sharpnessScoringTargetCount > 0
+        // Groups already on screen are shown with Bursts instead.
+        case .findBursts: !burstWorkflow.hasCompletedBurstAnalysis
+        }
+    }
+
+    var availableCommands: Set<WorkspaceCommand> {
+        Set([WorkspaceCommand.scoreSharpness, .findBursts].filter(canRun))
+    }
+
+    /// Goes to where the work shows its progress, then starts it.
+    func run(_ command: WorkspaceCommand) {
+        guard canRun(command) else { return }
+        switch command {
+        case .scoreSharpness:
+            showPhotos(as: .grid)
+            Task { await catalogController.calibrateAndScoreCurrentCatalog() }
+
+        case .findBursts:
+            show(.bursts)
+            Task { await burstWorkflow.restoreOrRequestBurstAnalysis() }
+        }
+    }
+
     /// A comparison of photos picked by hand belongs to Photos, an open burst to Bursts.
     var currentPlace: WorkspacePlace {
         switch navigation.mainViewMode {

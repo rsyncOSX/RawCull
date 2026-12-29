@@ -13,13 +13,13 @@ struct BurstGroupBrowser: View {
                 burstWorkflow.openAdjacentOpenBurstGroup(from: groupID, by: -1)
             }
             .disabled(burstWorkflow.adjacentOpenBurstGroupID(from: groupID, by: -1) == nil)
-            .help("Open the previous burst that is not reviewed or deferred")
+            .help("Open the previous burst that is not reviewed or saved for later")
 
             Button("Next Burst", systemImage: "chevron.right") {
                 burstWorkflow.openAdjacentOpenBurstGroup(from: groupID, by: 1)
             }
             .disabled(burstWorkflow.adjacentOpenBurstGroupID(from: groupID, by: 1) == nil)
-            .help("Open the next burst that is not reviewed or deferred")
+            .help("Open the next burst that is not reviewed or saved for later")
         }
         .buttonStyle(.bordered)
         .controlSize(.small)

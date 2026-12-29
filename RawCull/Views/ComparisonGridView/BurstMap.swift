@@ -246,7 +246,7 @@ struct BurstMapOverview: View {
         let open = items.count { $0.state == .open }
         let reviewed = items.count { $0.state == .reviewed }
         let deferred = items.count { $0.state == .deferred }
-        var text = String(localized: "\(open) open · \(reviewed) reviewed · \(deferred) deferred")
+        var text = String(localized: "\(open) open · \(reviewed) reviewed · \(deferred) saved for later")
         if mode == .assessments {
             text += String(localized: " · greyed out: no AI assessment")
         }
@@ -316,7 +316,7 @@ private enum BurstMapStyle {
         let state = switch item.state {
         case .open: String(localized: "Needs review")
         case .reviewed: String(localized: "Reviewed")
-        case .deferred: String(localized: "Deferred")
+        case .deferred: String(localized: "Saved for later")
         }
         let assessment = item.assessmentID == nil
             ? String(localized: "No AI assessment")

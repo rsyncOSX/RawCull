@@ -153,7 +153,7 @@ struct CacheSettingsTab: View {
             Button("Delete Cache", role: .destructive) { purge() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("All memory caches, cached thumbnails and previews, similarity artifacts, burst analysis results, soft-frame results, detected faces, AI comments for every catalog, and saved Combined Reviews (including masks, retained input images and review history) will be deleted. The open catalog’s burst groups must be found again. Original photos, ratings, sharpness scores, reviewed and deferred marks, settings and downloaded AI models will be kept.")
+            Text("All memory caches, cached thumbnails and previews, similarity artifacts, burst analysis results, soft-frame results, detected faces, AI comments for every catalog, and saved Combined Reviews (including masks, retained input images and review history) will be deleted. The open catalog’s burst groups must be found again. Original photos, ratings, sharpness scores, reviewed and saved-for-later marks, settings and downloaded AI models will be kept.")
         }
         .alert("Could not clear cache", isPresented: Binding(
             get: { purgeError != nil }, set: {
@@ -251,7 +251,7 @@ struct CacheSettingsTab: View {
                     // Sharpness scores belong to Saved Files, like when a catalog is opened.
                     catalogController.loadPersistedScoringandSaliency()
                 } else {
-                    purgeError = String(localized: "The burst group cache was kept because its reviewed and deferred marks could not be saved.")
+                    purgeError = String(localized: "The burst group cache was kept because its reviewed and saved-for-later marks could not be saved.")
                 }
                 await PerFileAnalysisArtifactStore.shared.clear()
                 try await assessmentNavigation?.clearAllSessionEntries()

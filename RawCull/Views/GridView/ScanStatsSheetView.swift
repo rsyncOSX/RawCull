@@ -203,7 +203,7 @@ struct ScanStatsSheetView: View {
                 minorInfoRow("Burst groups", "\(summary.burstGroups)")
                 minorInfoRow("Single images", "\(summary.singleImages)")
                 minorInfoRow("Needs review", "\(summary.needsReview)")
-                minorInfoRow("Deferred", "\(summary.deferred)")
+                minorInfoRow("Saved for later", "\(summary.deferred)")
                 minorInfoRow("Completed", "\(summary.completed)")
             }
             .font(.caption)
@@ -266,7 +266,7 @@ struct ScanStatsSheetView: View {
             ("Caution", "Signals that make the recommendation less certain."),
             ("Needs Review", "The group is in the active review queue."),
             ("Reviewed", "You marked the group as checked."),
-            ("Deferred", "You postponed the group for later."),
+            ("Saved for later", "You set the group aside to decide later."),
             ("Manual winner", "Your selected winner overrides the automatic pick."),
             ("Applied", "A burst culling action has already been applied."),
             ("Sharpest / Suggested / Check frame", "Recommendation badges for automatic picks."),

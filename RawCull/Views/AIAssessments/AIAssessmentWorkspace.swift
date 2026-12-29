@@ -49,12 +49,12 @@ struct AIAssessmentWorkspace: View {
                         navigate(by: -1)
                     }
                     .disabled(neighborID(by: -1) == nil)
-                    .help("Open the previous assessment whose burst is not reviewed or deferred (P)")
+                    .help("Open the previous assessment whose burst is not reviewed or saved for later (P)")
                     Button("Next Assessment", systemImage: "chevron.right") {
                         navigate(by: 1)
                     }
                     .disabled(neighborID(by: 1) == nil)
-                    .help("Open the next assessment whose burst is not reviewed or deferred (N)")
+                    .help("Open the next assessment whose burst is not reviewed or saved for later (N)")
                 }
                 .buttonStyle(.bordered)
             }
@@ -212,7 +212,7 @@ struct AIAssessmentWorkspace: View {
     }
 
     /// The nearest assessment in the direction of `offset` whose burst is
-    /// not reviewed or deferred. Assessments from other catalogs can't be
+    /// not reviewed or saved for later. Assessments from other catalogs can't be
     /// checked and stay in the browse order.
     private func neighborID(by offset: Int) -> UUID? {
         let entries = navigation.entries
