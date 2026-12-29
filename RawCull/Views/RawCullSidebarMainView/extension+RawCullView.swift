@@ -10,6 +10,7 @@ import SwiftUI
 extension RawCullMainView {
     var toolbarContent: some ToolbarContent {
         SharedMainToolbarContent(
+            viewModel: viewModel,
             catalog: viewModel.catalog,
             selection: viewModel.selection,
             ratings: viewModel.ratings,

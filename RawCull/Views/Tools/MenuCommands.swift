@@ -16,6 +16,9 @@ struct MenuCommands: Commands {
     @FocusedValue(\.canCopyTaggedFiles) private var canCopyTaggedFiles
     @FocusedBinding(\.xmpExport) private var xmpExport
     @FocusedBinding(\.xmpImport) private var xmpImport
+    @FocusedValue(\.showPlace) private var showPlace
+    @FocusedValue(\.currentPlace) private var currentPlace
+    @FocusedValue(\.availablePlaces) private var availablePlaces
     @AppStorage(BurstMapSettings.showsMapKey) private var showsBurstMap = true
     @AppStorage(NextStepSettings.hiddenKey) private var hidesNextStep = false
 
@@ -50,6 +53,16 @@ struct MenuCommands: Commands {
         }
 
         CommandGroup(after: .toolbar) {
+            ForEach(Array(WorkspacePlace.allCases.enumerated()), id: \.element) { index, place in
+                Toggle(isOn: Binding(get: { currentPlace == place }, set: { _ in showPlace?.wrappedValue = place })) {
+                    Text(place.title)
+                }
+                .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
+                .disabled(availablePlaces?.contains(place) != true)
+            }
+
+            Divider()
+
             Toggle("Show Next Step", isOn: Binding(get: { !hidesNextStep }, set: { hidesNextStep = !$0 }))
             Toggle("Show Burst Map", isOn: $showsBurstMap)
                 .keyboardShortcut("b", modifiers: [.command, .shift])
@@ -123,7 +136,34 @@ struct FocusedXMPImport: FocusedValueKey {
     typealias Value = Binding<Bool>
 }
 
+struct FocusedShowPlace: FocusedValueKey {
+    typealias Value = Binding<WorkspacePlace?>
+}
+
+struct FocusedCurrentPlace: FocusedValueKey {
+    typealias Value = WorkspacePlace
+}
+
+struct FocusedAvailablePlaces: FocusedValueKey {
+    typealias Value = Set<WorkspacePlace>
+}
+
 extension FocusedValues {
+    var showPlace: FocusedShowPlace.Value? {
+        get { self[FocusedShowPlace.self] }
+        set { self[FocusedShowPlace.self] = newValue }
+    }
+
+    var currentPlace: FocusedCurrentPlace.Value? {
+        get { self[FocusedCurrentPlace.self] }
+        set { self[FocusedCurrentPlace.self] = newValue }
+    }
+
+    var availablePlaces: FocusedAvailablePlaces.Value? {
+        get { self[FocusedAvailablePlaces.self] }
+        set { self[FocusedAvailablePlaces.self] = newValue }
+    }
+
     var addCatalog: FocusedAddCatalog.Value? {
         get { self[FocusedAddCatalog.self] }
         set { self[FocusedAddCatalog.self] = newValue }

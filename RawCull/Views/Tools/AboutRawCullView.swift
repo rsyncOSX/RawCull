@@ -28,7 +28,7 @@ struct AboutRawCullView: View {
                 .browse(title: "Grid View", context: "Catalog thumbnail grid.")
 
             case .similarityGrid:
-                .browse(title: "Similarity Grid", context: "Photos grouped or sorted by similarity.")
+                .browse(title: "Bursts", context: "Photos grouped or sorted by similarity.")
 
             case .ratedGrid:
                 .browse(title: "Rated Grid", context: "Thumbnail grid filtered by photo rating.")
@@ -273,6 +273,7 @@ private struct ShortcutSection: Identifiable {
         symbol: "command",
         tint: .green,
         shortcuts: [
+            ShortcutRow(["⌘1", "⌘2", "⌘3", "⌘4"], "Show Photos, Bursts, Rated or AI Review"),
             ShortcutRow(["⌘J"], "Extract JPEGs"),
             ShortcutRow(["⌘K"], "Abort the active task")
         ],

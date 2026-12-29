@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct SharedMainToolbarContent: ToolbarContent {
+    let viewModel: RawCullViewModel
     let catalog: CatalogWorkspace
     let selection: SelectionModel
     let ratings: RatingsModel
@@ -22,6 +23,21 @@ struct SharedMainToolbarContent: ToolbarContent {
     let toggleMetadataPanel: () -> Void
 
     var body: some ToolbarContent {
+        ToolbarItemGroup(placement: .navigation) {
+            ForEach(WorkspacePlace.allCases) { place in
+                // A toggle shows where you are, and can be clicked again to leave a comparison.
+                Toggle(isOn: Binding(
+                    get: { viewModel.currentPlace == place },
+                    set: { _ in viewModel.show(place) },
+                )) {
+                    Text(place.title)
+                }
+                .toggleStyle(.button)
+                .help(help(for: place))
+                .disabled(isDisabled || !viewModel.canShow(place))
+            }
+        }
+
         if let summary = semanticSearchFeature.resultSummary,
            summary.resultCount > 0 {
             ToolbarItemGroup(placement: .status) {
@@ -68,35 +84,20 @@ struct SharedMainToolbarContent: ToolbarContent {
         }
 
         if !usesBurstWorkspaceChrome {
-            Group {
-                ToolbarItem(placement: .status) {
-                    Button {
-                        presentation.activeSheet = .scoringParams
-                    } label: {
-                        Label("Scoring Parameters", systemImage: "slider.horizontal.3")
-                    }
-                    .help("Configure sharpness scoring parameters")
-                    .disabled(isDisabled)
+            if viewModel.currentPlace == .photos {
+                ToolbarItemGroup(placement: .status) {
+                    layoutToggle(.grid, "Grid", systemImage: "square.grid.2x2", help: "Thumbnail grid")
+                    layoutToggle(.loupe, "Loupe", systemImage: "rectangle.center.inset.filled", help: "Loupe view")
                 }
+            }
 
+            if viewModel.currentPlace == .photos || viewModel.currentPlace == .rated {
                 ToolbarItem(placement: .status) {
-                    Button {
-                        presentation.activeSheet = .stats
-                    } label: {
-                        Label("Statistics", systemImage: "info.circle")
-                    }
-                    .help("Show scan statistics")
-                    .disabled(isDisabled || catalog.files.isEmpty)
+                    ratingFilterMenu
                 }
+            }
 
-                ToolbarItem(placement: .status) {
-                    Button(action: selectReviewQueueMode) {
-                        Label("Burst Queue", systemImage: "tray.full")
-                    }
-                    .help(reviewButtonHelp)
-                    .disabled(isDisabled || reviewButtonIsDisabled)
-                }
-
+            if viewModel.currentPlace == .photos || selection.selectedFileIDs.count > 1 {
                 ToolbarItem(placement: .status) {
                     Button(action: selectComparisonGridMode) {
                         Label("Compare", systemImage: "rectangle.split.2x1")
@@ -107,81 +108,94 @@ struct SharedMainToolbarContent: ToolbarContent {
                         catalog.selectedSource == nil ||
                         catalog.isCreatingThumbnails)
                 }
+            }
 
+            if viewModel.currentPlace == .bursts, semanticSelectionCount != nil {
                 ToolbarItem(placement: .status) {
-                    RatingFilterButtons(
-                        activeRating: activeRatingInt,
-                        onSelect: applyRatingFilter,
-                        onClear: {
-                            ratings.ratingFilter = .all
-                            Task(priority: .background) { await catalogController.handleSortOrderChange() }
-                        },
-                    )
-                    .padding(.trailing, 8)
-                    .disabled(isDisabled || !hasExplicitRatings)
+                    Button(action: showSearchBursts) {
+                        Label("Show Bursts", systemImage: "tray.full")
+                    }
+                    .help(searchBurstsHelp)
+                    .disabled(isDisabled || searchBurstsIsDisabled)
                 }
             }
 
-            // Trailing mode switcher — Loupe / Grid / Rated Grid.
-            ToolbarItemGroup(placement: .status) {
-                Button {
-                    navigation.selectMainViewMode(.loupe)
-                } label: {
-                    Label("Loupe", systemImage: "rectangle.center.inset.filled")
-                }
-                .help("Loupe view")
-                .disabled(isDisabled || navigation.mainViewMode == .loupe)
+            ToolbarItem(placement: .status) {
+                Menu {
+                    Button("Statistics", systemImage: "info.circle") {
+                        presentation.activeSheet = .stats
+                    }
+                    .disabled(catalog.files.isEmpty)
 
-                Button {
-                    selectSimilarityGridMode()
+                    Button("Scoring Parameters…", systemImage: "slider.horizontal.3") {
+                        presentation.activeSheet = .scoringParams
+                    }
                 } label: {
-                    Label("Similarity", systemImage: "photo.stack")
+                    Label("More", systemImage: "ellipsis.circle")
                 }
-                .help("Similarity & burst grouping grid")
-                .disabled(isDisabled ||
-                    catalog.selectedSource == nil ||
-                    catalog.filteredFiles.isEmpty ||
-                    navigation.mainViewMode == .similarityGrid ||
-                    catalog.isCreatingThumbnails)
-
-                Button {
-                    selectGridMode()
-                } label: {
-                    Label("Grid", systemImage: "square.grid.2x2")
-                }
-                .help("Thumbnail grid")
-                .disabled(isDisabled ||
-                    catalog.selectedSource == nil ||
-                    catalog.filteredFiles.isEmpty ||
-                    navigation.mainViewMode == .grid ||
-                    catalog.isCreatingThumbnails)
-
-                Button {
-                    navigation.selectMainViewMode(.combinedReview)
-                } label: {
-                    Label("AI Review", systemImage: "sparkles.rectangle.stack")
-                }
-                .help(hasAIAnalysisInput
-                    ? "Review selected or tagged photos with AI: Focus check, Describe or Full"
-                    : "Select or tag photos to review them with AI")
-                .disabled(isDisabled ||
-                    catalog.selectedSource == nil ||
-                    !hasAIAnalysisInput ||
-                    navigation.mainViewMode == .combinedReview ||
-                    catalog.isCreatingThumbnails)
-
-                Button {
-                    navigation.selectMainViewMode(.ratedGrid)
-                } label: {
-                    Label("Rated", systemImage: "star.square.fill")
-                }
-                .help(showGridtaggedThumbnailWindow() ? "Rated images grid" : "Rate a photo to see it here")
-                .disabled(isDisabled ||
-                    catalog.selectedSource == nil ||
-                    !showGridtaggedThumbnailWindow() ||
-                    navigation.mainViewMode == .ratedGrid ||
-                    catalog.isCreatingThumbnails)
+                .help("Statistics and scoring parameters")
+                .disabled(isDisabled)
             }
+        }
+    }
+
+    private func help(for place: WorkspacePlace) -> LocalizedStringResource {
+        switch place {
+        case .photos: "All photos, as a grid or one at a time (⌘1)"
+        case .bursts: "Similar shots grouped into bursts, and search (⌘2)"
+        case .rated: viewModel.canShow(.rated) ? "Rated photos (⌘3)" : "Rate a photo to see it here"
+        case .aiReview: viewModel.canShow(.aiReview)
+            ? "Review selected or tagged photos with AI: Focus check, Describe or Full (⌘4)"
+            : "Select or tag photos to review them with AI"
+        }
+    }
+
+    private func layoutToggle(
+        _ layout: MainViewMode,
+        _ title: LocalizedStringResource,
+        systemImage: String,
+        help: LocalizedStringResource,
+    ) -> some View {
+        Toggle(isOn: Binding(
+            get: { viewModel.navigation.mainViewMode == layout },
+            set: { _ in viewModel.showPhotos(as: layout) },
+        )) {
+            Label {
+                Text(title)
+            } icon: {
+                Image(systemName: systemImage)
+            }
+        }
+        .toggleStyle(.button)
+        .labelStyle(.iconOnly)
+        .help(help)
+        .disabled(isDisabled || (layout == .grid && !viewModel.canShow(.bursts)))
+    }
+
+    private var ratingFilterMenu: some View {
+        Menu {
+            Picker("Show", selection: Binding(get: { ratings.ratingFilter }, set: applyRatingFilter)) {
+                Text("All Photos").tag(RatingFilter.all)
+                Text("Rejected").tag(RatingFilter.rejected)
+                Text("Keepers").tag(RatingFilter.keepers)
+                ForEach(2 ... 5, id: \.self) { stars in
+                    Text("\(stars) Stars").tag(RatingFilter.stars(stars))
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Text(ratingFilterTitle)
+        }
+        .help("Show only photos with one rating")
+        .disabled(isDisabled || !hasExplicitRatings)
+    }
+
+    private var ratingFilterTitle: LocalizedStringResource {
+        switch ratings.ratingFilter {
+        case .all: "Rating: All"
+        case .rejected: "Rating: Rejected"
+        case .keepers: "Rating: Keepers"
+        case let .stars(stars): "Rating: \(stars) Stars"
         }
     }
 
@@ -199,81 +213,38 @@ struct SharedMainToolbarContent: ToolbarContent {
         semanticSearchFeature.resultSummary?.resultCount
     }
 
-    private var reviewButtonHelp: LocalizedStringResource {
-        if let semanticSelectionCount {
-            semanticSelectionCount < 2
-                ? "The search needs two or more photos to show their bursts"
-                : "Review the semantic-search selection using the existing burst index"
-        } else if !burstWorkflow.hasCompletedBurstAnalysis {
-            "Find burst groups first"
-        } else if burstWorkflow.burstReviewSummary.needsReview == 0 {
-            "Every burst is reviewed or saved for later"
-        } else {
-            "Show burst groups that need review"
-        }
+    private var searchBurstsHelp: LocalizedStringResource {
+        (semanticSelectionCount ?? 0) < 2
+            ? "The search needs two or more photos to show their bursts"
+            : "Group the search results into bursts, using the existing burst index"
     }
 
-    private var reviewButtonIsDisabled: Bool {
-        guard catalog.selectedSource != nil,
-              !catalog.isCreatingThumbnails,
-              !semanticSelectionIsBusy
-        else { return true }
-
-        if let semanticSelectionCount {
-            return semanticSelectionCount < 2
-        }
-        return burstWorkflow.burstReviewSummary.needsReview == 0
+    private var searchBurstsIsDisabled: Bool {
+        catalog.selectedSource == nil
+            || catalog.isCreatingThumbnails
+            || semanticSelectionIsBusy
+            || (semanticSelectionCount ?? 0) < 2
     }
 
-    private var activeRatingInt: Int? {
-        switch ratings.ratingFilter {
-        case .all: nil
-        case .rejected: -1
-        case .keepers: 0
-        case let .stars(n): n
-        }
-    }
-
-    private func selectGridMode() {
-        ratings.ratingFilter = .all
-        Task(priority: .background) { await catalogController.handleSortOrderChange() }
-        navigation.selectMainViewMode(.grid)
-    }
-
-    private func selectSimilarityGridMode() {
-        ratings.ratingFilter = .all
-        burstWorkflow.burstReviewQueueFilter = .all
-        Task(priority: .background) { await catalogController.handleSortOrderChange() }
-        navigation.selectMainViewMode(.similarityGrid)
-    }
-
-    private func selectReviewQueueMode() {
+    private func showSearchBursts() {
         ratings.ratingFilter = .all
         navigation.selectMainViewMode(.similarityGrid)
-        if semanticSelectionCount != nil {
-            Task { @MainActor in
-                await catalogController.handleSortOrderChange()
+        Task { @MainActor in
+            await catalogController.handleSortOrderChange()
+            guard !Task.isCancelled else { return }
+
+            if burstWorkflow.canUseExistingBurstGroupIndexForActiveScope {
+                burstWorkflow.useExistingBurstGroupIndex()
+                return
+            }
+
+            if await burstWorkflow.restoreExistingFullCatalogBurstAnalysis() {
                 guard !Task.isCancelled else { return }
-
-                if burstWorkflow.canUseExistingBurstGroupIndexForActiveScope {
-                    burstWorkflow.useExistingBurstGroupIndex()
-                    return
-                }
-
-                if await burstWorkflow.restoreExistingFullCatalogBurstAnalysis() {
-                    guard !Task.isCancelled else { return }
-                    burstWorkflow.useExistingBurstGroupIndex()
-                    return
-                }
-
-                burstWorkflow.burstFullReindexRequest = .semanticReview
+                burstWorkflow.useExistingBurstGroupIndex()
+                return
             }
-        } else {
-            burstWorkflow.burstReviewQueueFilter = .needsReview
-            similarityFeature.burstModeActive = true
-            Task(priority: .background) {
-                await catalogController.handleSortOrderChange()
-            }
+
+            burstWorkflow.burstFullReindexRequest = .semanticReview
         }
     }
 
@@ -286,35 +257,13 @@ struct SharedMainToolbarContent: ToolbarContent {
         navigation.selectMainViewMode(.comparisonGrid)
     }
 
-    private func showGridtaggedThumbnailWindow() -> Bool {
-        guard let catalogURL = catalog.selectedSource?.url,
-              let index = ratings.cullingModel.savedFiles.firstIndex(where: { $0.catalog == catalogURL })
-        else {
-            return false
-        }
-        if let records = ratings.cullingModel.savedFiles[index].filerecords {
-            return !records.isEmpty
-        }
-        return false
-    }
-
-    private func applyRatingFilter(_ rating: Int) {
-        let newFilter: RatingFilter = switch rating {
-        case -1: .rejected
-        case 0: .keepers
-        default: .stars(rating)
-        }
-        ratings.ratingFilter = ratings.ratingFilter == newFilter ? .all : newFilter
+    private func applyRatingFilter(_ filter: RatingFilter) {
+        ratings.ratingFilter = filter
         Task(priority: .background) { await catalogController.handleSortOrderChange() }
     }
 
     private var hasExplicitRatings: Bool {
         guard let catalog = catalog.selectedSource?.url else { return false }
         return ratings.cullingModel.hasExplicitRatings(in: catalog)
-    }
-
-    private var hasAIAnalysisInput: Bool {
-        !catalogController.aiAnalysisFiles(for: .gridSelection).isEmpty
-            || !catalogController.aiAnalysisFiles(for: .taggedImages).isEmpty
     }
 }

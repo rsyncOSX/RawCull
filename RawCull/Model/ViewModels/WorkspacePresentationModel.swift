@@ -24,6 +24,7 @@ final class WorkspacePresentationModel {
     var focusCopyTaggedFiles = false
     var focusXMPExport = false
     var focusXMPImport = false
+    var focusPlace: WorkspacePlace?
 
     /// Set by the Copy sheet when sidecars need a decision before copying;
     /// Export opens once the Copy sheet has closed.

@@ -147,7 +147,7 @@ private extension HelpPage {
 
     static func sharpness(_ state: HelpModelState) -> HelpPage {
         HelpPage(
-            summary: String(localized: "Grid view has the Score Sharpness and Find Similar buttons. Sharpness helps you decide which frame in a burst to keep. Similarity finds photos that look like the selected one."),
+            summary: String(localized: "The grid in Photos has the Score Sharpness and Find Similar buttons. Sharpness helps you decide which frame in a burst to keep. Similarity finds photos that look like the selected one."),
             now: [state.similarityText],
             sections: [
                 HelpSection(title: String(localized: "Score Sharpness"), entries: [

@@ -12,7 +12,16 @@ final class WorkspaceNavigationModel {
     @ObservationIgnored private let similarityModel: SimilarityScoringModel
 
     /// Main content mode — drives which view fills the main window.
-    var mainViewMode: MainViewMode = .loupe
+    var mainViewMode: MainViewMode = .loupe {
+        didSet {
+            if mainViewMode == .loupe || mainViewMode == .grid {
+                photosLayout = mainViewMode
+            }
+        }
+    }
+
+    /// Loupe or grid, whichever Photos showed last.
+    private(set) var photosLayout: MainViewMode = .loupe
 
     init(zoomOverlay: ZoomOverlayModel, catalog: CatalogWorkspace, similarityModel: SimilarityScoringModel) {
         self.zoomOverlay = zoomOverlay
