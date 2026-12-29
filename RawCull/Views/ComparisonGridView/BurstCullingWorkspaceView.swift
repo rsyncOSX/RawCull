@@ -176,62 +176,66 @@ struct BurstCullingWorkspaceView: View {
             Divider()
 
             VStack(spacing: 0) {
-                HStack(spacing: 0) {
-                    BurstImageStage(
-                        selectedFile: selectedFile, imageState: imageState,
-                        focusPoints: selectedFile.flatMap(focusPoints(for:)),
-                        viewportState: Binding(get: { viewportState }, set: { viewportState = $0 }),
-                        useThumbnailSource: thumbnailSourceBinding,
-                        rating: selectedFile.map(ratingDisplay(for:)) ?? .unrated,
-                        ratingValue: selectedFile.map { ratings.getRating(for: $0) } ?? 0,
-                        metadataImage: metadataImage, rank: selectedIndex + 1, frameCount: files.count,
-                        sharpness: selectedCandidate?.sharpnessComponent, overallScore: selectedCandidate?.overallScore,
-                        assessmentSummary: assessment.flatMap { assessedFrame?.summary(for: $0.request.rubric) },
-                        compareWithSharpest: comparisonAction(assessment: assessment, sharpest: sharpestFrame),
-                        showSubjectOutline: showSubjectOutline, subjectOutlineFileID: subjectOutlineFileID,
-                        subjectOutline: subjectOutline,
-                        isSuggested: selectedFile.map { analysis?.recommendedFileID == $0.id } ?? false,
-                        subjectLabel: selectedFile.flatMap { sharpnessModel.saliencyInfo[$0.id]?.subjectLabel },
-                        canNavigatePrevious: navigationDestination(by: -1) != nil,
-                        canNavigateNext: navigationDestination(by: 1) != nil,
-                        navigate: navigate(by:), applyRating: applyRating,
-                        sourceChanged: { sourceSelection.select(thumbnailSourceBinding.wrappedValue ? .thumbnail : .embeddedJPG) },
-                        onTryRAW: sourceSelection.selected == .embeddedJPG
-                            ? { sourceSelection.select(.developedRAW) } : nil,
-                        softFrame: selectedFile.flatMap { softFrames.evidence(for: $0.id) },
-                        showsSoftFrameKeys: softFrameCheck != nil && groupID != -1 && displayedFiles.count > 1,
-                    )
-                    .overlay(alignment: .bottom) {
-                        if showsBurstOverview, showsBurstMap, groupID != -1 {
-                            BurstMapOverview(
-                                items: burstMapItems, currentID: groupID, mode: .bursts,
-                                select: { burstWorkflow.openBurstGroup(groupID: $0.id) },
-                                close: { showsBurstOverview = false },
+                BurstImageStage(
+                    selectedFile: selectedFile, imageState: imageState,
+                    focusPoints: selectedFile.flatMap(focusPoints(for:)),
+                    viewportState: Binding(get: { viewportState }, set: { viewportState = $0 }),
+                    useThumbnailSource: thumbnailSourceBinding,
+                    rating: selectedFile.map(ratingDisplay(for:)) ?? .unrated,
+                    ratingValue: selectedFile.map { ratings.getRating(for: $0) } ?? 0,
+                    metadataImage: metadataImage, rank: selectedIndex + 1, frameCount: files.count,
+                    sharpness: selectedCandidate?.sharpnessComponent, overallScore: selectedCandidate?.overallScore,
+                    assessmentSummary: assessment.flatMap { assessedFrame?.summary(for: $0.request.rubric) },
+                    compareWithSharpest: comparisonAction(assessment: assessment, sharpest: sharpestFrame),
+                    showSubjectOutline: showSubjectOutline, subjectOutlineFileID: subjectOutlineFileID,
+                    subjectOutline: subjectOutline,
+                    isSuggested: selectedFile.map { analysis?.recommendedFileID == $0.id } ?? false,
+                    subjectLabel: selectedFile.flatMap { sharpnessModel.saliencyInfo[$0.id]?.subjectLabel },
+                    canNavigatePrevious: navigationDestination(by: -1) != nil,
+                    canNavigateNext: navigationDestination(by: 1) != nil,
+                    navigate: navigate(by:), applyRating: applyRating,
+                    sourceChanged: { sourceSelection.select(thumbnailSourceBinding.wrappedValue ? .thumbnail : .embeddedJPG) },
+                    onTryRAW: sourceSelection.selected == .embeddedJPG
+                        ? { sourceSelection.select(.developedRAW) } : nil,
+                    softFrame: selectedFile.flatMap { softFrames.evidence(for: $0.id) },
+                    showsSoftFrameKeys: softFrameCheck != nil && groupID != -1 && displayedFiles.count > 1,
+                    trailingClearance: showCloseUps ? BurstCloseUpsView.clearance : 0,
+                )
+                .overlay(alignment: .trailing) {
+                    ZStack {
+                        if showCloseUps {
+                            BurstCloseUpsView(
+                                urls: closeUpFiles.map(\.url),
+                                recordedAFPoints: Dictionary(uniqueKeysWithValues: files.compactMap { file in
+                                    file.afFocusNormalized.map { (file.url, $0) }
+                                }), evidence: closeUpEvidence, currentURL: selectedFile?.url,
+                                isIndexing: similarityFeature.isIndexing,
+                                raw: sourceSelection.selected == .developedRAW,
+                                model: closeUps, renderer: closeUpRenderer,
+                                activate: { url in
+                                    guard let file = files.first(where: { $0.url == url }) else { return }
+                                    selection.selectedFileID = file.id
+                                    navigation.openZoomOverlay(
+                                        navigationIDs: files.map(\.id),
+                                        initialSource: sourceSelection.selected,
+                                    )
+                                }, onUseAFPoint: { url in
+                                    guard let file = files.first(where: { $0.url == url }) else { return }
+                                    selection.selectedFileID = file.id
+                                    viewportState.showFocusPoints = true
+                                }, onClose: { showCloseUps = false },
                             )
+                            .transition(.opacity)
                         }
                     }
-                    if showCloseUps {
-                        Divider()
-                        BurstCloseUpsView(
-                            urls: closeUpFiles.map(\.url),
-                            recordedAFPoints: Dictionary(uniqueKeysWithValues: files.compactMap { file in
-                                file.afFocusNormalized.map { (file.url, $0) }
-                            }), evidence: closeUpEvidence, currentURL: selectedFile?.url,
-                            isIndexing: similarityFeature.isIndexing,
-                            raw: sourceSelection.selected == .developedRAW,
-                            model: closeUps, renderer: closeUpRenderer,
-                            activate: { url in
-                                guard let file = files.first(where: { $0.url == url }) else { return }
-                                selection.selectedFileID = file.id
-                                navigation.openZoomOverlay(
-                                    navigationIDs: files.map(\.id),
-                                    initialSource: sourceSelection.selected,
-                                )
-                            }, onUseAFPoint: { url in
-                                guard let file = files.first(where: { $0.url == url }) else { return }
-                                selection.selectedFileID = file.id
-                                viewportState.showFocusPoints = true
-                            }, onClose: { showCloseUps = false },
+                    .animation(.easeOut(duration: 0.15), value: showCloseUps)
+                }
+                .overlay(alignment: .bottom) {
+                    if showsBurstOverview, showsBurstMap, groupID != -1 {
+                        BurstMapOverview(
+                            items: burstMapItems, currentID: groupID, mode: .bursts,
+                            select: { burstWorkflow.openBurstGroup(groupID: $0.id) },
+                            close: { showsBurstOverview = false },
                         )
                     }
                 }

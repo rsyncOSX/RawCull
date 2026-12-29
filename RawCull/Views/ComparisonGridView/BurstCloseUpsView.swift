@@ -101,7 +101,13 @@ actor BurstCloseUpRenderer: CloseUpRendering {
     }
 }
 
+/// The Close-ups panel. It floats over the photo's trailing margin, so opening it does not move the photo.
 struct BurstCloseUpsView: View {
+    static let panelWidth: CGFloat = 304
+    static let panelInset: CGFloat = 12
+    /// Space the open panel takes from the stage's trailing edge, with a gap on both sides.
+    static let clearance = panelWidth + 2 * panelInset
+
     let urls: [URL]
     let recordedAFPoints: [URL: CGPoint]
     /// Burst measurements per Close-up frame; empty shows none.
@@ -156,7 +162,18 @@ struct BurstCloseUpsView: View {
                              onUseAFPoint(frame.id)
                          }, onClose: onClose)
         }
-        .frame(width: 304)
+        .frame(width: Self.panelWidth)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(Color(nsColor: .windowBackgroundColor))
+        .clipShape(.rect(cornerRadius: 12))
+        .overlay {
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(.white.opacity(0.15), lineWidth: 1)
+                .allowsHitTesting(false)
+        }
+        .contentShape(.rect(cornerRadius: 12))
+        .shadow(color: .black.opacity(0.35), radius: 14, y: 4)
+        .padding(Self.panelInset)
         .task(id: Inputs(urls: urls, reference: model.reference?.id, raw: raw)) {
             let selected = urls
             var all = selected

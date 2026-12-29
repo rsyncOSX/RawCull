@@ -29,6 +29,8 @@ struct BurstImageStage: View {
     let onTryRAW: (() -> Void)?
     var softFrame: BurstSoftFrameEvidence?
     var showsSoftFrameKeys = false
+    /// Space a floating panel takes at the trailing edge. The photo ignores it, so it never moves.
+    var trailingClearance: CGFloat = 0
 
     var body: some View {
         ZStack {
@@ -67,25 +69,28 @@ struct BurstImageStage: View {
 
             if let selectedFile {
                 VStack(spacing: 0) {
-                    BurstEvidenceShelf(
-                        file: selectedFile,
-                        image: metadataImage,
-                        rating: rating,
-                        rank: rank,
-                        frameCount: frameCount,
-                        sharpness: sharpness,
-                        overallScore: overallScore,
-                        assessmentSummary: assessmentSummary,
-                        compareWithSharpest: compareWithSharpest,
-                        exif: ExifSummary.make(from: selectedFile.exifData),
-                        softFrame: softFrame,
-                    )
+                    StageClearanceLayout(margin: 116, trailingClearance: trailingClearance) {
+                        BurstEvidenceShelf(
+                            file: selectedFile,
+                            image: metadataImage,
+                            rating: rating,
+                            rank: rank,
+                            frameCount: frameCount,
+                            sharpness: sharpness,
+                            overallScore: overallScore,
+                            assessmentSummary: assessmentSummary,
+                            compareWithSharpest: compareWithSharpest,
+                            exif: ExifSummary.make(from: selectedFile.exifData),
+                            softFrame: softFrame,
+                        )
+                    }
                     .padding(.top, 12)
                     Spacer()
-                    BurstShortcutGuide(showsSoftFrameKeys: showsSoftFrameKeys)
-                        .padding(.bottom, 12)
+                    StageClearanceLayout(margin: 116, trailingClearance: trailingClearance) {
+                        BurstShortcutGuide(showsSoftFrameKeys: showsSoftFrameKeys)
+                    }
+                    .padding(.bottom, 12)
                 }
-                .padding(.horizontal, 116)
                 .allowsHitTesting(true)
             }
 
@@ -99,7 +104,10 @@ struct BurstImageStage: View {
             HStack {
                 navigationButton(systemImage: "chevron.left", delta: -1)
                 Spacer()
-                navigationButton(systemImage: "chevron.right", delta: 1)
+                // The floating panel covers this one; the filmstrip has the same button.
+                if trailingClearance == 0 {
+                    navigationButton(systemImage: "chevron.right", delta: 1)
+                }
             }
             .padding(.horizontal, 24)
         }
