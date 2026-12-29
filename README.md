@@ -41,6 +41,25 @@ See [Test](#test) for the commands and the full breakdown.
 
 RawCull also reads core EXIF data, supports developed RAW previews, caches compatible analysis across sessions, and monitors cache usage and memory pressure.
 
+## Finding your way
+
+The toolbar has four places, also in the **View** menu:
+
+| Place | Shortcut | What it shows |
+|---|---|---|
+| **Photos** | ⌘1 | All photos, as a grid or one at a time in the loupe |
+| **Bursts** | ⌘2 | Similar shots grouped into bursts, and search |
+| **Rated** | ⌘3 | Rated photos |
+| **AI Review** | ⌘4 | AI review of selected or tagged photos |
+
+In Photos and Rated, the **Rating** menu filters by rating. Statistics and Scoring Parameters
+are under **More**. The **Actions** menu can also start **Score Sharpness** and **Find Burst
+Groups**.
+
+In an open burst, the **Checks** menu has the soft-frame check, People Ranking and the AI
+comments. The **Display** menu sets the frame order, the highlighted marks and the close-up
+source.
+
 ## Local AI
 
 RawCull's AI features run locally on the Mac. Model downloads and validation are managed by the app; photographs, masks, prompts, and results stay on the device.
@@ -115,7 +134,7 @@ Scoring uses a preview of 1024 px or more; **Scoring Parameters** also offers 15
 changed places, so catalogs scored before build 483 are scored again once.
 
 The sharpness score is a quick first measurement. For a more careful one, check bursts for
-**soft frames**: press **C** in an open burst, or turn on **Soft frames** under **Burst
+**soft frames**: press **C** or use the **Checks** menu in an open burst, or turn on **Soft frames** under **Burst
 checks** in Burst Groups. The check needs the SAM 3 model and takes about 4 seconds per photo on
 an M3 Pro. It measures only inside the bird or animal, in the full-size embedded preview, which
 is more reliable when the subject is small or the background is sharp. A frame with little fine
@@ -125,8 +144,8 @@ is marked **No subject**. A frame whose focus point landed beside every animal i
 **Off subject**. The marks are hints to look, and nothing is rejected. Without an
 outline a photo is measured around the focus point, or over most of the frame.
 
-In a checked burst, the **Highlight** menu colors one kind of mark on the thumbnails,
-with a count for each kind; **Reset Highlight** turns it off. In Burst Groups, a checked
+In a checked burst, **Highlight Marks** in the **Display** menu colors one kind of mark on
+the thumbnails, with a count for each kind; **Reset Highlight** turns it off. In Burst Groups, a checked
 burst's card says so and counts its possibly soft, no-subject and off-subject frames.
 
 A checked burst is ranked again with these measurements, so the suggested frame can change.
@@ -157,7 +176,7 @@ shows rsync's errors in their own section.
 
 ## Review marks
 
-Reviewed and deferred bursts are saved with the ratings. They survive **Delete Cache**
+Reviewed bursts and bursts saved for later are saved with the ratings. They survive **Delete Cache**
 and reindexing, and a failed save is reported and can be retried. A mark belongs to an
 exact set of frames, so a burst that gains or loses a frame is open again.
 
