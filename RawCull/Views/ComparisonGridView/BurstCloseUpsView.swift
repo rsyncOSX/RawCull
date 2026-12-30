@@ -148,10 +148,10 @@ struct BurstCloseUpsView: View {
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(12)
+                    Divider()
                 } else {
                     BurstDetectedFacesSection(urls: urls)
                 }
-                Divider()
             }
             CloseUpPanel(frames: frames, currentFrameID: currentURL, model: model,
                          renderer: renderer, renderSources: sources, afPoints: afPoints, evidence: evidence,
@@ -199,15 +199,33 @@ struct BurstCloseUpsView: View {
     }
 }
 
+/// Hidden, but still loading, until there is a detected crop or a problem to show.
 private struct BurstDetectedFacesSection: View {
     let urls: [URL]
+    @State private var presence: [URL: BurstDetectedFacesPresence] = [:]
+
+    private var isShown: Bool {
+        BurstDetectedFacesPresence.showsSection(urls: urls, presence: presence)
+    }
 
     var body: some View {
+        VStack(spacing: 0) {
+            faces
+            Divider()
+        }
+        .frame(height: isShown ? nil : 0, alignment: .top)
+        .clipped()
+        .allowsHitTesting(isShown)
+        .accessibilityHidden(!isShown)
+    }
+
+    private var faces: some View {
         VStack(alignment: .leading, spacing: 6) {
             if urls.count > 1 {
                 ScrollViewReader { proxy in
-                    Menu("Jump to image (\(urls.count))") {
-                        ForEach(urls, id: \.self) { url in
+                    let listed = urls.filter { presence[$0] != .empty }
+                    Menu("Jump to image (\(listed.count))") {
+                        ForEach(listed, id: \.self) { url in
                             Button(url.lastPathComponent) {
                                 proxy.scrollTo(url, anchor: .top)
                             }
@@ -216,15 +234,19 @@ private struct BurstDetectedFacesSection: View {
                     .controlSize(.small)
 
                     ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 10) {
+                        LazyVStack(alignment: .leading, spacing: 0) {
                             ForEach(urls, id: \.self) { url in
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(url.lastPathComponent)
-                                        .font(.caption.weight(.medium))
-                                        .lineLimit(1)
-                                        .help(url.lastPathComponent)
-                                    BurstDetectedFacesView(url: url)
+                                let isEmpty = presence[url] == .empty
+                                VStack(alignment: .leading, spacing: isEmpty ? 0 : 4) {
+                                    if !isEmpty {
+                                        Text(url.lastPathComponent)
+                                            .font(.caption.weight(.medium))
+                                            .lineLimit(1)
+                                            .help(url.lastPathComponent)
+                                    }
+                                    BurstDetectedFacesView(url: url) { presence[url] = $0 }
                                 }
+                                .padding(.bottom, isEmpty ? 0 : 10)
                                 .id(url)
                             }
                         }
@@ -232,7 +254,7 @@ private struct BurstDetectedFacesSection: View {
                     .frame(maxHeight: 260)
                 }
             } else if let url = urls.first {
-                BurstDetectedFacesView(url: url)
+                BurstDetectedFacesView(url: url) { presence[url] = $0 }
                     .id(url)
             }
         }

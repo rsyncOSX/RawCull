@@ -242,8 +242,22 @@ actor BurstDetectedFaceLoader {
     }
 }
 
+/// Whether the close-ups panel has detected crops, or a problem, to show above the frames.
+nonisolated enum BurstDetectedFacesPresence: Equatable, Sendable {
+    case empty
+    case content
+
+    /// One frame stays hidden until something is found, so checking a photo without a
+    /// face does not move the close-up. Several frames stay until every one is empty.
+    static func showsSection(urls: [URL], presence: [URL: Self]) -> Bool {
+        if urls.count == 1 { return presence[urls[0]] == .content }
+        return urls.contains { presence[$0] != .empty }
+    }
+}
+
 struct BurstDetectedFacesView: View {
     let url: URL
+    var onPresence: (BurstDetectedFacesPresence) -> Void = { _ in }
 
     private enum State {
         case loading
@@ -283,7 +297,7 @@ struct BurstDetectedFacesView: View {
                         }
                     }
                 }
-                faceStatusLabel(status)
+                if status != .noFace { faceStatusLabel(status) }
                 if animals == nil {
                     HStack {
                         Text("Animal close-ups unavailable").font(.caption).foregroundStyle(.secondary)
@@ -308,10 +322,13 @@ struct BurstDetectedFacesView: View {
                 let detections = try await BurstDetectedFaceLoader.shared.load(url)
                 try Task.checkCancellation()
                 state = .loaded(faces: detections.faces, animals: detections.animals, status: detections.status)
+                let isEmpty = detections.status == .noFace && detections.animals?.isEmpty == true
+                onPresence(isEmpty ? .empty : .content)
                 guard !detections.faces.isEmpty else { return }
             } catch {
                 guard !Task.isCancelled else { return }
                 state = .unavailable
+                onPresence(.content)
                 return
             }
             do {

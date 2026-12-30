@@ -1,6 +1,6 @@
 # RawCull
 
-Current project version: **3.5.6**. Build **498**.
+Current project version: **3.5.6**. Build **499**.
 
 **Cull faster. Keep the sharpest frame. Keep your photos private.**
 
@@ -254,19 +254,19 @@ Remote dependencies are pinned in [`Package.resolved`](RawCull.xcodeproj/project
 | `parsersyncoutput` | `1.0.2` |
 | `photoaikit` | `3.1.0` |
 | `photoanalysiskit` | `1.4.3` |
-| `photoevidencekit` | `1.1.6` |
+| `photoevidencekit` | `1.1.7` |
 | `rawcullcore` | `1.1.5` |
 | `rawparserkit` | `1.3.3` |
 | `rsyncarguments` | `1.0.0` |
 | `rsyncprocessstreaming` | `1.0.0` |
-| `swift-asn1` | `1.7.6` |
+| `swift-asn1` | `1.8.1` |
 | `swift-atomics` | `1.3.1` |
-| `swift-collections` | `1.7.7` |
+| `swift-collections` | `1.7.8` |
 | `swift-crypto` | `4.5.2` |
-| `swift-huggingface` | `1.0.2` |
-| `swift-jinja` | `3.4.0` |
+| `swift-huggingface` | `1.0.3` |
+| `swift-jinja` | `3.6.0` |
 | `swift-log` | `1.18.0` |
-| `swift-nio` | `2.106.0` |
+| `swift-nio` | `2.106.1` |
 | `swift-sdk` | `0.12.1` |
 | `swift-system` | `1.9.1` |
 | `swift-transformers` | `1.4.0` |
@@ -452,7 +452,7 @@ Follow these steps for every release:
    local until step 5, so you can move it if a fix is needed.
 
    ```bash
-   git tag -a v3.5.6-498 -m "RawCull 3.5.6 (498)"
+   git tag -a v3.5.6-499 -m "RawCull 3.5.6 (499)"
    ```
 
    ```bash
@@ -518,7 +518,7 @@ Follow these steps for every release:
    the upload commands do not do that. Then push the tag:
 
    ```bash
-   git push origin v3.5.6-498
+   git push origin v3.5.6-499
    ```
 
 ### App Store Connect and TestFlight uploads

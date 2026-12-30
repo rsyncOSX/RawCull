@@ -64,7 +64,19 @@ nonisolated enum BurstCloseUpEvidencePresenter {
                 + "Close-up shows \(shownAsRAW ? "the developed RAW" : "the embedded preview"). "
                 + "Values are relative to this burst only.",
             explanation: explanation.isEmpty ? withheldReason(evidence).map { [$0] } ?? [] : explanation,
+            summary: summary(evidence),
         )
+    }
+
+    /// Shown while the card's scoring is folded. Nil falls back to the sharpness
+    /// row, which says why there is no score.
+    static func summary(_ evidence: BurstFrameEvidence) -> String? {
+        guard evidence.sharpness.availability.isAvailable else { return nil }
+        let sharpness = percent(evidence.sharpness.value)
+        guard evidence.burstRelativeSharpness.availability.isAvailable, let rank = evidence.sharpnessRank else {
+            return sharpness
+        }
+        return "\(sharpness) · #\(rank) of \(evidence.burstSize)"
     }
 
     /// The full reason behind a withheld or stale value, shown once per card;

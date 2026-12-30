@@ -221,4 +221,25 @@ struct BurstFrameEvidenceTests {
         #expect(card.lines[0].help.contains("not on the Close-up region"))
         #expect(card.provenance == "Scored on embedded preview; shown as developed RAW")
     }
+
+    @Test func `folded scoring shows sharpness and rank`() {
+        let card = BurstCloseUpEvidencePresenter.frameEvidence(
+            Fixture.evidence(Fixture.a), confidence: nil, explanation: [], isOtherBurst: false,
+            scoredWith: Fixture.signature, shownAsRAW: false,
+        )
+        #expect(card.collapsedSummary == "100% · #1 of 3")
+        let loading = Fixture.evidence(Fixture.a, progress: BurstAnalysisProgress(step: .scoringSharpness))
+        #expect(BurstCloseUpEvidencePresenter.summary(loading) == nil)
+    }
+
+    @Test func `detected faces stay hidden until there is something to show`() {
+        let a = URL(filePath: "/a.arw"), b = URL(filePath: "/b.arw")
+        typealias Presence = BurstDetectedFacesPresence
+        #expect(!Presence.showsSection(urls: [a], presence: [:]))
+        #expect(!Presence.showsSection(urls: [a], presence: [a: .empty]))
+        #expect(Presence.showsSection(urls: [a], presence: [a: .content]))
+        #expect(Presence.showsSection(urls: [a, b], presence: [a: .empty]))
+        #expect(!Presence.showsSection(urls: [a, b], presence: [a: .empty, b: .empty]))
+        #expect(!Presence.showsSection(urls: [], presence: [:]))
+    }
 }
