@@ -43,14 +43,19 @@ RawCull also reads core EXIF data, supports developed RAW previews, caches compa
 
 ## Finding your way
 
-The toolbar has four places, also in the **View** menu:
+The four places are in the middle of the toolbar, also in the **View** menu:
 
 | Place | Shortcut | What it shows |
 |---|---|---|
-| **Photos** | ⌘1 | All photos, as a grid or one at a time in the loupe |
+| **Photos** | ⌘1 | All photos, one at a time in the loupe or as a grid |
 | **Bursts** | ⌘2 | Similar shots grouped into bursts, and search |
 | **Rated** | ⌘3 | Rated photos |
 | **AI Review** | ⌘4 | AI review of selected or tagged photos |
+
+In Photos, the buttons on the right switch between **Loupe** and **Grid**. To compare photos,
+⌘-click or ⇧-click them in the grid, then click **Compare**; it shows up to four. **Esc** closes
+the comparison and goes back to where you opened it. A click beside the thumbnails deselects the
+photos, and so does leaving the grid, except for AI Review, which uses them as its input.
 
 In Photos and Rated, the **Rating** menu filters by rating. Statistics and Scoring Parameters
 are under **More**. The **Actions** menu can also start **Score Sharpness** and **Find Burst
@@ -483,9 +488,9 @@ Follow these steps for every release:
    (see [Architecture](#architecture)). The automated tests do not run the full UI,
    so check these by hand:
    - Download the AI models from the app and check that they install and load.
-   - Open a catalog. Switch between Photos (grid and loupe), Bursts, Rated and
-     AI Review from the toolbar and with ⌘1–⌘4, and open a comparison. Open and
-     close the zoom overlay.
+   - Open a catalog. Switch between Photos (loupe and grid), Bursts, Rated and
+     AI Review from the toolbar and with ⌘1–⌘4. Open a comparison, check that nothing
+     covers the top of the photo, and close it with Esc. Open and close the zoom overlay.
    - Rate, tag and reject a photo. Check that the grid, filters and selection update
      and that the next photo is selected.
    - Group bursts and open the burst workspace. Run a Focus check Review on one
