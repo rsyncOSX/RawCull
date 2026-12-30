@@ -376,7 +376,6 @@ struct RawCullMainView: View {
                                        selectedFileID: Bindable(viewModel.selection).selectedFileID,
                                        abort: abort)
         }
-        .toolbar(removing: .sidebarToggle)
         .task {
             columnVisibility = .doubleColumn
         }
@@ -495,7 +494,6 @@ struct RawCullMainView: View {
                     CandidateInspectorView(context: candidateInspectorContext)
                 }
             }
-            .toolbar(removing: .sidebarToggle)
             .task {
                 columnVisibility = .detailOnly
             }

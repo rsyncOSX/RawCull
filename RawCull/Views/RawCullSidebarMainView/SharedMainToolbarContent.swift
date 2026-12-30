@@ -23,24 +23,27 @@ struct SharedMainToolbarContent: ToolbarContent {
     let toggleMetadataPanel: () -> Void
 
     var body: some ToolbarContent {
-        ToolbarItemGroup(placement: .navigation) {
-            ForEach(WorkspacePlace.allCases) { place in
-                // A toggle shows where you are, and can be clicked again to leave a comparison.
-                Toggle(isOn: Binding(
-                    get: { viewModel.currentPlace == place },
-                    set: { _ in viewModel.show(place) },
-                )) {
-                    Text(place.title)
-                }
-                .toggleStyle(.button)
-                .help(help(for: place))
-                .disabled(isDisabled || !viewModel.canShow(place))
-            }
+        // Centered, so the places stay put when the sidebar button comes and goes.
+        ToolbarItem(placement: .principal) {
+            ToolbarSegmentedControl(
+                label: "Place",
+                segments: WorkspacePlace.allCases.map { place in
+                    ToolbarSegment(
+                        id: place,
+                        title: place.title,
+                        help: help(for: place),
+                        isEnabled: !isDisabled && viewModel.canShow(place),
+                    )
+                },
+                selection: viewModel.currentPlace,
+                // Choosing the current place again leaves a comparison.
+                onSelect: { viewModel.show($0) },
+            )
         }
 
         if let summary = semanticSearchFeature.resultSummary,
            summary.resultCount > 0 {
-            ToolbarItemGroup(placement: .status) {
+            ToolbarItemGroup(placement: .primaryAction) {
                 Button {
                     Task {
                         await semanticSearchFeature.adjustSelection(by: -1)
@@ -85,20 +88,19 @@ struct SharedMainToolbarContent: ToolbarContent {
 
         if !usesBurstWorkspaceChrome {
             if viewModel.currentPlace == .photos {
-                ToolbarItemGroup(placement: .status) {
-                    layoutToggle(.grid, "Grid", systemImage: "square.grid.2x2", help: "Thumbnail grid")
-                    layoutToggle(.loupe, "Loupe", systemImage: "rectangle.center.inset.filled", help: "Loupe view")
+                ToolbarItem(placement: .primaryAction) {
+                    layoutControl
                 }
             }
 
             if viewModel.currentPlace == .photos || viewModel.currentPlace == .rated {
-                ToolbarItem(placement: .status) {
+                ToolbarItem(placement: .primaryAction) {
                     ratingFilterMenu
                 }
             }
 
             if viewModel.currentPlace == .photos || selection.selectedFileIDs.count > 1 {
-                ToolbarItem(placement: .status) {
+                ToolbarItem(placement: .primaryAction) {
                     Button(action: selectComparisonGridMode) {
                         Label("Compare", systemImage: "rectangle.split.2x1")
                     }
@@ -111,7 +113,7 @@ struct SharedMainToolbarContent: ToolbarContent {
             }
 
             if viewModel.currentPlace == .bursts, semanticSelectionCount != nil {
-                ToolbarItem(placement: .status) {
+                ToolbarItem(placement: .primaryAction) {
                     Button(action: showSearchBursts) {
                         Label("Show Bursts", systemImage: "tray.full")
                     }
@@ -120,7 +122,7 @@ struct SharedMainToolbarContent: ToolbarContent {
                 }
             }
 
-            ToolbarItem(placement: .status) {
+            ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Button("Statistics", systemImage: "info.circle") {
                         presentation.activeSheet = .stats
@@ -151,26 +153,29 @@ struct SharedMainToolbarContent: ToolbarContent {
         }
     }
 
-    private func layoutToggle(
-        _ layout: MainViewMode,
-        _ title: LocalizedStringResource,
-        systemImage: String,
-        help: LocalizedStringResource,
-    ) -> some View {
-        Toggle(isOn: Binding(
-            get: { viewModel.navigation.mainViewMode == layout },
-            set: { _ in viewModel.showPhotos(as: layout) },
-        )) {
-            Label {
-                Text(title)
-            } icon: {
-                Image(systemName: systemImage)
-            }
-        }
-        .toggleStyle(.button)
-        .labelStyle(.iconOnly)
-        .help(help)
-        .disabled(isDisabled || (layout == .grid && !viewModel.canShow(.bursts)))
+    private var layoutControl: some View {
+        ToolbarSegmentedControl(
+            label: "Layout",
+            segments: [
+                ToolbarSegment(
+                    id: MainViewMode.grid,
+                    title: "Grid",
+                    systemImage: "square.grid.2x2",
+                    help: "Thumbnail grid",
+                    isEnabled: !isDisabled && viewModel.canShow(.bursts),
+                ),
+                ToolbarSegment(
+                    id: MainViewMode.loupe,
+                    title: "Loupe",
+                    systemImage: "rectangle.center.inset.filled",
+                    help: "Loupe view",
+                    isEnabled: !isDisabled,
+                )
+            ],
+            // Neither is highlighted while photos are compared.
+            selection: viewModel.navigation.mainViewMode,
+            onSelect: { viewModel.showPhotos(as: $0) },
+        )
     }
 
     private var ratingFilterMenu: some View {
