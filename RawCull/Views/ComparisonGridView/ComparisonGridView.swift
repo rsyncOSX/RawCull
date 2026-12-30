@@ -11,6 +11,7 @@ struct ComparisonGridView: View {
     @Environment(CullingController.self) private var culling
     @Environment(SharpnessScoringModel.self) private var sharpnessModel
     @Binding var showCandidateInspector: Bool
+    private let onClose: () -> Void
 
     @State private var keyboardScope = ReviewKeyboardScope()
     @State private var session: ComparisonSessionModel
@@ -21,9 +22,11 @@ struct ComparisonGridView: View {
         sharpnessModel: SharpnessScoringModel,
         selection: SelectionModel,
         showCandidateInspector: Binding<Bool>,
+        onClose: @escaping () -> Void,
         imageService: (any ComparisonSessionImageServing)? = nil,
     ) {
         _showCandidateInspector = showCandidateInspector
+        self.onClose = onClose
         _session = State(
             initialValue: ComparisonSessionModel(
                 imageService: imageService ?? LiveComparisonSessionImageService(sharpnessModel: sharpnessModel),
@@ -125,7 +128,7 @@ struct ComparisonGridView: View {
                 catalog: catalog, selection: selection,
                 burstWorkflow: burstWorkflow, navigation: navigation,
                 culling: culling, sharpnessModel: sharpnessModel,
-                session: session, showCandidateInspector: $showCandidateInspector,
+                session: session, onClose: onClose, showCandidateInspector: $showCandidateInspector,
             ).handleKeyEvent(event)
         }
     }

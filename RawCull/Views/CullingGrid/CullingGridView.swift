@@ -115,6 +115,9 @@ struct CullingGridView<Header: View>: View {
                         .padding(.horizontal, 20)
                         .padding(.bottom, 20)
                     }
+                    // A click on a thumbnail or button is handled there, so this is a click beside them.
+                    .contentShape(.rect)
+                    .onTapGesture { selection.clearMultiSelection() }
                     .onAppear {
                         guard let id = selection.selectedFileID else { return }
                         // Defer one runloop cycle so LazyVGrid has laid out before scrolling

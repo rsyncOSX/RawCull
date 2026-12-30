@@ -104,6 +104,17 @@ extension RawCullViewModel {
         }
     }
 
+    /// Goes back to the place a comparison of photos picked by hand was opened from.
+    func closeComparison() {
+        let place: WorkspacePlace = switch navigation.modeBeforeComparison {
+        case .similarityGrid: .bursts
+        case .ratedGrid: .rated
+        case .loupe, .grid, .comparisonGrid, .combinedReview: .photos
+        }
+        // Rated is gone when the comparison removed the last rating.
+        show(canShow(place) ? place : .photos)
+    }
+
     /// The grid needs photos to show, and starts without a rating filter.
     func showPhotos(as layout: MainViewMode) {
         let usesGrid = layout == .grid && canShow(.bursts)

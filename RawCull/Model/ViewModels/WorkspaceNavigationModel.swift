@@ -10,6 +10,7 @@ final class WorkspaceNavigationModel {
     @ObservationIgnored private let zoomOverlay: ZoomOverlayModel
     @ObservationIgnored private let catalog: CatalogWorkspace
     @ObservationIgnored private let similarityModel: SimilarityScoringModel
+    @ObservationIgnored private let selection: SelectionModel
 
     /// Main content mode — drives which view fills the main window.
     var mainViewMode: MainViewMode = .loupe {
@@ -17,16 +18,32 @@ final class WorkspaceNavigationModel {
             if mainViewMode == .loupe || mainViewMode == .grid {
                 photosLayout = mainViewMode
             }
+            if mainViewMode == .comparisonGrid, oldValue != .comparisonGrid {
+                modeBeforeComparison = oldValue
+            }
+            // Photos picked in the grid belong to the grid. Only AI Review needs them afterwards, as its input.
+            if oldValue == .grid, mainViewMode != .grid, mainViewMode != .combinedReview {
+                selection.clearMultiSelection()
+            }
         }
     }
 
     /// Loupe or grid, whichever Photos showed last.
     private(set) var photosLayout: MainViewMode = .loupe
 
-    init(zoomOverlay: ZoomOverlayModel, catalog: CatalogWorkspace, similarityModel: SimilarityScoringModel) {
+    /// The view a comparison was opened from.
+    private(set) var modeBeforeComparison: MainViewMode = .loupe
+
+    init(
+        zoomOverlay: ZoomOverlayModel,
+        catalog: CatalogWorkspace,
+        similarityModel: SimilarityScoringModel,
+        selection: SelectionModel,
+    ) {
         self.zoomOverlay = zoomOverlay
         self.catalog = catalog
         self.similarityModel = similarityModel
+        self.selection = selection
     }
 
     var canShowThumbnailWorkspace: Bool {

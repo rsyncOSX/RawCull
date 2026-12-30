@@ -161,7 +161,10 @@ final class RawCullViewModel {
         self.semanticSearchFeature = semanticSearchFeature
         self.subjectMasks = subjectMasks
         navigation = WorkspaceNavigationModel(
-            zoomOverlay: zoomOverlay, catalog: catalog, similarityModel: similarityModel,
+            zoomOverlay: zoomOverlay,
+            catalog: catalog,
+            similarityModel: similarityModel,
+            selection: selection,
         )
         burstWorkflow = BurstWorkflowController(
             navigation: navigation,

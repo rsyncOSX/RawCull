@@ -487,6 +487,7 @@ struct RawCullMainView: View {
                     sharpnessModel: viewModel.sharpnessModel,
                     selection: viewModel.selection,
                     showCandidateInspector: $showCandidateInspector,
+                    onClose: viewModel.closeComparison,
                 )
                 .navigationTitle("Compare images")
                 .toolbar { toolbarContent }

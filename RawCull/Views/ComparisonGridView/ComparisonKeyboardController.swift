@@ -11,6 +11,8 @@ struct ComparisonKeyboardController {
     let culling: CullingController
     let sharpnessModel: SharpnessScoringModel
     let session: ComparisonSessionModel
+    /// Closes a comparison of photos picked by hand.
+    let onClose: () -> Void
     @Binding var showCandidateInspector: Bool
 
     private var presentation: ComparisonSessionPresentation {
@@ -99,9 +101,10 @@ struct ComparisonKeyboardController {
         case .escape:
             if burstWorkflow.activeBurstComparisonGroupID != nil {
                 burstWorkflow.returnToActiveBurstGroupView()
-                return .handled
+            } else {
+                onClose()
             }
-            return .ignored
+            return .handled
 
         case .zoomIn:
             return increaseZoom()

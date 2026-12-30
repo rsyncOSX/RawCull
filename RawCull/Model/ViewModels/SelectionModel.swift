@@ -19,6 +19,12 @@ final class SelectionModel: ImageReviewSelectionActing, ComparisonSessionSelecti
         selectedFileID = file.id
     }
 
+    /// Deselects the photos picked together. The current photo stays, as every view needs one.
+    func clearMultiSelection() {
+        guard !selectedFileIDs.isEmpty else { return }
+        selectedFileIDs = []
+    }
+
     /// Selects the first of `files` in name order, or nothing when empty.
     func selectFirstByName(in files: [FileItem]) {
         selectedFileID = files
