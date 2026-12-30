@@ -125,6 +125,7 @@ struct ExecuteCopyFilesStartupTests {
         }
         let directory = try temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
+        try Data("raw".utf8).write(to: directory.appendingPathComponent("A.ARW"))
         let sourceBookmark = try directory.bookmarkData(options: .withSecurityScope)
         var sourceBookmarkIsStale = false
         let scopedSource = try URL(
@@ -142,16 +143,49 @@ struct ExecuteCopyFilesStartupTests {
         let manager = ExecuteCopyFiles(configuration: SynchronizeConfiguration(), rating: 0, copyKeepers: false,
                                        catalogController: viewModel.catalogController, includeListDirectory: directory,
                                        bookmarkStore: bookmarkStore)
-        guard case .failure(.destinationAccessFailed) = manager.startCopyFiles() else {
-            Issue.record("Expected copy startup to accept the selected catalog and reach destination validation")
+        let result = manager.startCopyFiles()
+        guard case .failure(.destinationAccessFailed) = result else {
+            Issue.record("Expected copy startup to accept the selected catalog and reach destination validation, got \(result)")
             return
         }
         #expect(manager.includeListURL == nil)
-        #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path).isEmpty)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path) == ["A.ARW"])
         #expect(throws: CopyBookmarkFailure.self) { try bookmarkStore.acquireDestination() }
         #expect(CopyStartupFailure.sourceAccessFailed.localizedDescription.contains("reopen the catalog"))
         #expect(CopyStartupFailure.destinationAccessFailed.localizedDescription.contains("reselect the destination"))
         manager.close()
+    }
+
+    @Test
+    func `copy does not start when every selected file is gone`() throws {
+        let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let suite = "RawCullCopyMissing-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let bookmarkStore = CopyBookmarkStore(defaults: defaults, operations: CopyBookmarkOperations(
+            makeBookmark: { _ in Data() },
+            resolveBookmark: { _ in (directory, false) },
+            startAccessing: { _ in true },
+            stopAccessing: { _ in },
+        ))
+        let viewModel = makeRawCullViewModel()
+        viewModel.catalog.selectedSource = ARWSourceCatalog(name: "Current", url: directory)
+        viewModel.catalog.filteredFiles = [FileItem(url: directory.appendingPathComponent("A.ARW"), name: "A.ARW", size: 1,
+                                                    dateModified: Date(), exifData: nil, afFocusNormalized: nil)]
+        let manager = ExecuteCopyFiles(
+            configuration: SynchronizeConfiguration(), rating: 0, copyKeepers: false,
+            catalogController: viewModel.catalogController, includeListDirectory: directory, bookmarkStore: bookmarkStore,
+        )
+
+        let result = manager.startCopyFiles()
+
+        guard case .failure(.sourceFilesMissing) = result else {
+            Issue.record("Expected sourceFilesMissing, got \(result)")
+            return
+        }
+        #expect(manager.includeListURL == nil)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path).isEmpty)
     }
 
     @Test
