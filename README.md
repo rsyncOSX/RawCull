@@ -28,7 +28,7 @@ See [Test](#test) for the commands and the full breakdown.
 | ⚡️ | **Fast RAW review** | Scan catalogs and browse cached thumbnails or full-size embedded previews. |
 | 🎯 | **Focus intelligence** | See Sony and Nikon AF points, focus masks, saliency, and sharpness evidence. |
 | 🏆 | **Burst ranking** | Group similar frames and surface the strongest candidate with confidence and cautions. |
-| 🔍 | **Close-ups** | Compare magnified crops across selected burst frames using recorded autofocus points, detected faces, or manually selected regions. |
+| 🔍 | **Close-ups** | Compare magnified crops across selected burst frames using recorded autofocus points, detected faces, or manually selected regions. The photo comes first; scoring and region controls fold away and stay as you left them. |
 | 🔎 | **Search by meaning** | Find photos with natural-language queries using local CLIP embeddings. |
 | 🖼️ | **Review** | Ask what is wrong with a photo. Focus check measures subject sharpness with SAM 3 masks; Describe gives a Qwen assessment; Full adds per-object crops and a written report. Tag, rate and mark reviewed from the result. |
 | 🤖 | **Burst checks** | See which checks your bursts have had, and run the rest with one button: soft frames with SAM 3, and AI comments from a local Qwen model on the best two frames of each burst. Results open in the AI Assessment view. |
@@ -64,6 +64,18 @@ Groups**.
 In an open burst, the **Checks** menu has the soft-frame check, People Ranking and the AI
 comments. The **Display** menu sets the frame order, the highlighted marks and the close-up
 source.
+
+In a burst, **Close-ups** shows a magnified crop of each selected frame; ⌘-click or ⇧-click
+thumbnails to add frames. Drag the crop to pan, or drag the blue box in the small overview to
+choose another region. Below each photo:
+
+- **Zoom** sets the magnification.
+- **Scoring** shows sharpness and rank, and opens to every measurement and the reason for a
+  recommendation.
+- **Region** sets the crop size and can center it on the AF point.
+- **•••** pins the frame as a reference, shows it in the main view or resets the view.
+
+At the top, **Fit** and **Pixels** set the scale, and **Link** pans and zooms all frames together.
 
 ## Local AI
 
