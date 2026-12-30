@@ -495,6 +495,9 @@ struct RawCullMainView: View {
                     CandidateInspectorView(context: candidateInspectorContext)
                 }
             }
+            // The inspector adds a split view that draws its own toolbar background. The Next Step
+            // bar pushes that split view down, so the background would cover the top of the photo.
+            .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
             .task {
                 columnVisibility = .detailOnly
             }

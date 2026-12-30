@@ -158,18 +158,18 @@ struct SharedMainToolbarContent: ToolbarContent {
             label: "Layout",
             segments: [
                 ToolbarSegment(
-                    id: MainViewMode.grid,
-                    title: "Grid",
-                    systemImage: "square.grid.2x2",
-                    help: "Thumbnail grid",
-                    isEnabled: !isDisabled && viewModel.canShow(.bursts),
-                ),
-                ToolbarSegment(
                     id: MainViewMode.loupe,
                     title: "Loupe",
                     systemImage: "rectangle.center.inset.filled",
                     help: "Loupe view",
                     isEnabled: !isDisabled,
+                ),
+                ToolbarSegment(
+                    id: MainViewMode.grid,
+                    title: "Grid",
+                    systemImage: "square.grid.2x2",
+                    help: "Thumbnail grid",
+                    isEnabled: !isDisabled && viewModel.canShow(.bursts),
                 )
             ],
             // Neither is highlighted while photos are compared.
