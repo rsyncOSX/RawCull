@@ -11,7 +11,7 @@ import Foundation
 /// The outline score only compares frames within a burst, so it can't see that a whole burst is
 /// soft. The head has eyes, bill and fine feathers in nearly every pose, so one limit works
 /// across bursts. The limit comes from 106 tagged photos from two cameras; see
-/// Docs/Results/2026-12-19-soft-frames-tagged.md in RawCull-test.
+/// Docs/BurstMeasurements.md in RawCull-test.
 nonisolated enum SubjectHeadDetail {
     /// Raise it when a change alters the numbers.
     static let version = 1

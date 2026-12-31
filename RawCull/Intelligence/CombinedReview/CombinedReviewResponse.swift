@@ -178,9 +178,15 @@ nonisolated enum CombinedReviewResponse {
             || ["crop.supportedDomain", "crop.criterionLength", "crop.criterionTargetConsistency"].contains(issue.check)
     }
 
-    static func repairInstruction(for issue: ReviewValidationIssue) -> String {
+    /// What to correct in a comparison answer. Qwen has written one claim per image for
+    /// unrelated images until the answer was cut off, and cited image IDs as evidence.
+    static let comparisonRepair = "Return the complete JSON, shorter. claims must be [] unless comparability is comparable; then at most 3, never one per image. Copy each evidence {id,kind} object exactly from the rows; an image ID is not evidence."
+
+    static func repairInstruction(for issue: ReviewValidationIssue, comparison: Bool = false) -> String {
         let field = issue.fieldPath ?? "JSON"
-        let action = if field.hasPrefix("selection") || issue.check.hasPrefix("selection.") {
+        let action = if comparison {
+            comparisonRepair
+        } else if field.hasPrefix("selection") || issue.check.hasPrefix("selection.") {
             "Return composition, exposure, visibility and detail keys, each exactly ONE eligible row ID STRING or null, never a list such as \"o2,o3\". Use only the allowed IDs for that category. Never return claim prose or evidence objects."
         } else if field.hasPrefix("criteria") || issue.check.hasPrefix("crop.") {
             switch issue.check {

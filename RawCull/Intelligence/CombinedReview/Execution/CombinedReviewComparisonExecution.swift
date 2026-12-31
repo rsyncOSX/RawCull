@@ -11,6 +11,9 @@ nonisolated struct CombinedReviewPair: Sendable {
 
 /// Selection-wide and paired comparison of completed image evidence.
 extension CombinedReviewFeature {
+    /// Bytes kept free in a comparison prompt for the one retry's validation feedback.
+    nonisolated static let comparisonFeedbackReserve = 360
+
     func comparisonPrompt(_ values: [CombinedReviewResult], model: ReviewModelSnapshot, pair: Bool = false) throws -> (text: String, pruned: Bool) {
         let snapshot = try currentManifest().snapshot
         let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
@@ -19,7 +22,7 @@ extension CombinedReviewFeature {
         Require shared scene AND subject evidence; generic concepts do not establish identity. Unrelated/missing/conflicting evidence: abstain. Technical detail requires compatible fidelity/scale and cited crop observations from EACH image. CLIP is not quality. No eye/RAW recovery/identity claims. Suggestions are untested.
         JSON only: {"comparability":"insufficient","decision":"abstain","preferred":[],"reason":"Different scenes; retain individual reports.","claims":[]}
         comparability=comparable/unrelated/insufficient; decision=preferred/tie/abstain; preferred=image IDs (1/2+/0). Reason: ONE sentence, max 200 chars; never enumerate photographs there.
-        At most 3 claims: {"imageIDs":["ID"],"claim":{"text":"strength/weakness/tradeoff","type":"composition","evidence":[{"kind":"observation","id":"ID"}],"uncertainty":"limits","contradictions":[]}}. Each named image must contribute evidence. Types: composition/exposure/visibility/detail/suggestion. Unresolved ties stay ties. Rows are excerpts; omitted evidence cannot support claims.
+        claims=[] unless comparable, then at most 3: {"imageIDs":["ID"],"claim":{"text":"strength/weakness/tradeoff","type":"composition","evidence":[{"kind":"observation","id":"ID"}],"uncertainty":"limits","contradictions":[]}}. Each named image must contribute evidence. Types: composition/exposure/visibility/detail/suggestion. Unresolved ties stay ties. Rows are excerpts; omitted evidence cannot support claims.
         """
         func mandatoryRows(excerptLimit: Int) throws -> [String] {
             var rows: [String] = []
@@ -32,11 +35,18 @@ extension CombinedReviewFeature {
             }
             return rows
         }
+        // Leave room for validation feedback, so that a rejected answer can be retried.
+        // Every image must have a row: give the room up when they don't fit otherwise.
+        func fits(_ text: String, reserve: Int = Self.comparisonFeedbackReserve) -> Bool {
+            (try? CombinedReviewResponse.admitted(text, model: model, outputTokens: snapshot.responseTokens + reserve)) != nil
+        }
         var prompt = "", excerptLimit = 80
-        for limit in [80, 60, 40, 20] {
-            let candidate = try schema + "\n" + mandatoryRows(excerptLimit: limit).joined(separator: "\n")
-            if (try? CombinedReviewResponse.admitted(candidate, model: model, outputTokens: snapshot.responseTokens)) != nil {
-                prompt = candidate; excerptLimit = limit; break
+        search: for reserve in [Self.comparisonFeedbackReserve, 0] {
+            for limit in [80, 60, 40, 20] {
+                let candidate = try schema + "\n" + mandatoryRows(excerptLimit: limit).joined(separator: "\n")
+                if fits(candidate, reserve: reserve) {
+                    prompt = candidate; excerptLimit = limit; break search
+                }
             }
         }
         guard !prompt.isEmpty else { throw ReviewValidationIssue(.responseLength, "comparison.mandatoryPromptFits") }
@@ -48,7 +58,7 @@ extension CombinedReviewFeature {
             for (index, observations) in crops.enumerated() where round < observations.count {
                 let observation = observations[round]
                 let row = try values[index].file.id.rawValue + " " + String(decoding: encoder.encode(ReviewEvidenceReference(kind: .observation, id: observation.id.rawValue)), as: UTF8.self) + " " + observation.text + " Limits: " + observation.uncertainty
-                if (try? CombinedReviewResponse.admitted(prompt + "\n" + row, model: model, outputTokens: snapshot.responseTokens)) != nil {
+                if fits(prompt + "\n" + row) {
                     prompt += "\n" + row
                 } else {
                     pruned = true
@@ -59,7 +69,7 @@ extension CombinedReviewFeature {
             for measurement in value.measurements where measurement.hasCurrentMaskSemantics {
                 let reference = try String(decoding: encoder.encode(ReviewEvidenceReference(kind: .measurement, id: measurement.id.rawValue)), as: UTF8.self)
                 let row = try value.file.id.rawValue + " " + reference + " technical; uncalibrated " + String(decoding: encoder.encode(measurement.values), as: UTF8.self)
-                if (try? CombinedReviewResponse.admitted(prompt + "\n" + row, model: model, outputTokens: snapshot.responseTokens)) != nil {
+                if fits(prompt + "\n" + row) {
                     prompt += "\n" + row
                 } else {
                     pruned = true
@@ -96,8 +106,8 @@ extension CombinedReviewFeature {
             let input = await retain(board)
             comparisonInputReference = input
             let prompt = try comparisonPrompt(results, model: qwen)
-            let response = try await backend.respond(instruction: prompt.text, image: board, tokens: snapshot.responseTokens)
-            var report = try CombinedReviewResponse.validated(response) { response in
+            var report = try await validatedResponse(instruction: prompt.text, image: board, model: qwen, tokens: snapshot.responseTokens,
+                                                     backend: backend, comparisonOwner: snapshot.files[0]) { response in
                 let report = try ReviewSelectionReport.decode(response)
                 try report.validate(results: results)
                 try Self.validatePromptReferences(report, prompt: prompt.text)
@@ -147,8 +157,8 @@ extension CombinedReviewFeature {
                 }
                 let (board, cells) = try Self.comparisonBoard(crops)
                 let prompt = try comparisonPrompt([left, right], model: model, pair: true)
-                let response = try await backend.respond(instruction: prompt.text, image: board, tokens: snapshot.responseTokens)
-                var value = try CombinedReviewResponse.validated(response) { response in
+                var value = try await validatedResponse(instruction: prompt.text, image: board, model: model, tokens: snapshot.responseTokens,
+                                                        backend: backend, comparisonOwner: snapshot.files[0]) { response in
                     let value = try ReviewSelectionReport.decode(response)
                     try value.validate(results: [left, right]); try Self.validatePromptReferences(value, prompt: prompt.text)
                     return value

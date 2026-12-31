@@ -46,16 +46,19 @@ extension CombinedReviewFeature {
 
     /// One fresh response may repair a malformed request-boundary payload. Every
     /// additional model call is charged and the original rejection is retained.
+    /// `comparisonOwner` is the file that carries a comparison's work item, since no
+    /// single file is active while images are compared.
     func validatedResponse<Value>(instruction: String, image: CGImage, model: ReviewModelSnapshot,
                                   tokens: Int, backend: any CombinedReviewBackendServing,
+                                  comparisonOwner: ReviewFileSnapshot? = nil,
                                   validation: (String) throws -> Value) async throws -> Value {
         let text = try await backend.respond(instruction: instruction, image: image, tokens: tokens)
         do {
             return try CombinedReviewResponse.validated(text, validation)
         } catch let rejection as ReviewResponseRejection {
             guard CombinedReviewResponse.canRepair(rejection.issue),
-                  let file = activeFile else { throw rejection }
-            let correction = CombinedReviewResponse.repairInstruction(for: rejection.issue)
+                  let file = comparisonOwner ?? activeFile else { throw rejection }
+            let correction = CombinedReviewResponse.repairInstruction(for: rejection.issue, comparison: comparisonOwner != nil)
             // Keep the full original schema and evidence; never truncate to fit a repair.
             guard let prompt = try? CombinedReviewResponse.admitted(instruction + "\n" + correction, model: model, outputTokens: tokens) else { throw rejection }
             do { try manifest?.budget.consume(.repair, imageID: file.id) } catch { throw rejection }
