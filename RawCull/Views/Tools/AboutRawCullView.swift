@@ -287,7 +287,7 @@ private struct ShortcutSection: Identifiable {
         shortcuts: [
             ShortcutRow(["Return"], "Open the selected burst for comparison"),
             ShortcutRow(["B"], "Give the suggested photo three stars"),
-            ShortcutRow(["2"], "Give the top two photos three and two stars"),
+            ShortcutRow(["K"], "Give the top two photos three and two stars"),
             ShortcutRow(["U"], "Undo the last burst action"),
             ShortcutRow(["Esc"], "Leave burst grouping")
         ],
@@ -355,9 +355,8 @@ private struct ShortcutSection: Identifiable {
         shortcuts: [
             ShortcutRow(["P", "N"], "Show the previous or next frame"),
             ShortcutRow(["←", "→"], "Show the previous or next frame"),
-            ShortcutRow(["G"], "Advance to the next burst group"),
             ShortcutRow(["+", "-"], "Zoom the selected frame"),
-            ShortcutRow(["J", "R"], "Choose JPEG or RAW"),
+            ShortcutRow(["J"], "Show the embedded JPEG"),
             ShortcutRow(["F", "A"], "Toggle the focus mask or AF point"),
             ShortcutRow(["S"], "Toggle the subject outline"),
             ShortcutRow(["X"], "Reject and advance"),
@@ -365,7 +364,11 @@ private struct ShortcutSection: Identifiable {
             ShortcutRow(["1", "2"], "Apply rating 2 and advance"),
             ShortcutRow(["3", "T"], "Apply rating 3 and advance"),
             ShortcutRow(["4", "5"], "Apply rating 4 or 5 and advance"),
-            ShortcutRow(["Esc"], "Return to the burst group")
+            ShortcutRow(["B"], "Give the suggested photo three stars"),
+            ShortcutRow(["L"], "Save the burst for later"),
+            ShortcutRow(["C"], "Check the burst for soft frames"),
+            ShortcutRow(["V"], "Show the next possibly soft frame"),
+            ShortcutRow(["R", "Esc"], "Return to the burst list")
         ],
     )
 }
