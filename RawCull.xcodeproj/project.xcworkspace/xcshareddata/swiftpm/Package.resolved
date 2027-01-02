@@ -42,8 +42,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/rsyncOSX/PhotoAIKit.git",
       "state" : {
-        "revision" : "26647c62d9933968d92bd00b162290cdd7c78fee",
-        "version" : "3.1.0"
+        "revision" : "f85b42c83a7122b4e6d42404ec147ce3ec3876ba",
+        "version" : "3.1.1"
       }
     },
     {
@@ -69,8 +69,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/rsyncOSX/RawCullCore.git",
       "state" : {
-        "revision" : "ea8ac2fc6611949af2b55ec433456bfe502cf886",
-        "version" : "1.1.5"
+        "revision" : "93131495670aff542817ce8097ea641d0de4fe8b",
+        "version" : "1.1.6"
       }
     },
     {
@@ -78,8 +78,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/rsyncOSX/RawParserKit",
       "state" : {
-        "revision" : "3c556c949de497c0cfb2c6d07c1bee9f183fd6da",
-        "version" : "1.3.4"
+        "revision" : "6ddb709c710a368f36283df32d3d62c128208f14",
+        "version" : "1.3.5"
       }
     },
     {
