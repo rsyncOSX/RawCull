@@ -51,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/rsyncOSX/PhotoAnalysisKit.git",
       "state" : {
-        "revision" : "88c7fa67348607063d47d588b922b056195dc542",
-        "version" : "1.4.3"
+        "revision" : "1b7900cb446162ee5a12906cc9db0c6c15896dfc",
+        "version" : "1.4.4"
       }
     },
     {
@@ -78,8 +78,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/rsyncOSX/RawParserKit",
       "state" : {
-        "revision" : "26df4abc2178d5c07d08f3883d84d0648f5141d3",
-        "version" : "1.3.3"
+        "revision" : "3c556c949de497c0cfb2c6d07c1bee9f183fd6da",
+        "version" : "1.3.4"
       }
     },
     {

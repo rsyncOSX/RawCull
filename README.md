@@ -265,10 +265,10 @@ Remote dependencies are pinned in [`Package.resolved`](RawCull.xcodeproj/project
 | `eventsource` | `1.6.1` |
 | `parsersyncoutput` | `1.0.2` |
 | `photoaikit` | `3.1.0` |
-| `photoanalysiskit` | `1.4.3` |
+| `photoanalysiskit` | `1.4.4` |
 | `photoevidencekit` | `1.1.7` |
 | `rawcullcore` | `1.1.5` |
-| `rawparserkit` | `1.3.3` |
+| `rawparserkit` | `1.3.4` |
 | `rsyncarguments` | `1.0.0` |
 | `rsyncprocessstreaming` | `1.0.0` |
 | `swift-asn1` | `1.8.1` |
